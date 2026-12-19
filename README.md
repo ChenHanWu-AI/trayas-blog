@@ -6,7 +6,7 @@
 
 ![Astro 5](https://img.shields.io/badge/Astro-5-6d3ef0) ![Markdown](https://img.shields.io/badge/Markdown-ZH%20%2B%20EN-1762ce) ![Static](https://img.shields.io/badge/Static-No%20database-167455) ![MIT](https://img.shields.io/badge/Code-MIT-303744)
 
-**[English](README.en.md)** · [阅读器实站](https://www.trayas.cn/series/claude-code/00/) · [部署指南](docs/deploy.md) · [★ Star](https://github.com/ChenHanWu-AI/trayas-blog)
+**[English](README.en.md)** · [AI 本地启动](#让-ai-在本地启动博客) · [阅读器实站](https://www.trayas.cn/series/claude-code/00/) · [部署指南](docs/deploy.md) · [★ Star](https://github.com/ChenHanWu-AI/trayas-blog)
 
 </div>
 
@@ -20,6 +20,31 @@
 为写技术博客、连载教程和双语笔记的人做的 **Astro 静态博客**。每种语言只写一份 Markdown。读者可以从搜索结果打开单篇文章，也可以切到三栏阅读器，接着读完整个系列。
 
 **默认无需数据库、AI 密钥或评论服务。** 仓库使用示例文章，沿用 [Trayas 官网](https://www.trayas.cn/) 的界面。官网的私有后台、统计和文章没有打包进来。
+
+## 让 AI 在本地启动博客
+
+**复制下面整段话，发给能操作本机终端的 Codex、Claude Code 或 Cursor Agent。** 在电脑上打开一个空文件夹，允许助手在里面运行命令。只想看效果可以直接复制。想保留自己的版本，先 [Fork 一份](https://github.com/ChenHanWu-AI/trayas-blog/fork)，把下方仓库地址换成你的 Fork 地址。
+
+~~~text
+请直接帮我在这台电脑上运行 Trayas Blog，并打开浏览器预览。
+仓库 https://github.com/ChenHanWu-AI/trayas-blog.git
+
+1. 如果当前目录已是这个项目，先检查并保留现有改动。
+   否则用 Git 把仓库克隆到一个新子目录，进入项目根目录。
+2. 先读 AGENTS.md 和 README。检查 Git、Node.js 和 npm。
+   推荐 Node 22.x（至少 22.22.1）和 npm 10.8.2+。
+   缺工具时先说明，安装系统软件前征得我同意。
+3. 新克隆的项目运行 npm ci。已有项目先检查依赖，避免重置环境。
+   使用示例内容，跳过 setup，不改配置，不提交，不发布到公网。
+4. 运行 npm run dev -- --host 127.0.0.1，保持服务运行。
+   按终端实际输出的端口访问 / 和 /en/，确认两个首页能打开。
+   如有错误，请排查并重试。无法解决时说明卡在哪一步。
+5. 打开中文首页，发我可点击的本地链接、项目目录和停止、重启方法。
+~~~
+
+打开后试试 **中英文切换**，再从「系列」进入三栏阅读器。预览只在这台电脑上运行，关闭服务后链接就会失效。[准备公开上线？查看部署指南](docs/deploy.md)
+
+### 阅读效果
 
 ![同一份 Markdown 的普通文章与系列阅读模式](docs/layouts.png)
 

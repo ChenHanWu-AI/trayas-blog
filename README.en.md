@@ -6,7 +6,7 @@
 
 ![Astro 5](https://img.shields.io/badge/Astro-5-6d3ef0) ![Markdown](https://img.shields.io/badge/Markdown-ZH%20%2B%20EN-1762ce) ![Static](https://img.shields.io/badge/Static-No%20database-167455) ![MIT](https://img.shields.io/badge/Code-MIT-303744)
 
-**[中文](README.md)** · [Try the reader](https://www.trayas.cn/en/series/claude-code/00/) · [Deploy](docs/deploy.md) · [★ Star](https://github.com/ChenHanWu-AI/trayas-blog)
+**[中文](README.md)** · [AI quick start](#preview-locally-with-ai) · [Try the reader](https://www.trayas.cn/en/series/claude-code/00/) · [Deploy](docs/deploy.md) · [★ Star](https://github.com/ChenHanWu-AI/trayas-blog)
 
 </div>
 
@@ -20,6 +20,33 @@
 A lightweight Astro blog for writers who publish in Chinese and English. Maintain one Markdown file per language. Readers can land on a standalone post, then switch to a chapter view with the series outline on the left and section links on the right.
 
 **No database, model API key or analytics service required.** The starter uses the [live site's layouts](https://www.trayas.cn/en/) with sample posts. Production content, private services and analytics are excluded.
+
+## Preview locally with AI
+
+**Open an empty folder in a coding assistant with local terminal access**, such as Codex, Claude Code or Cursor Agent. Copy the entire prompt below and allow the assistant to run commands. To keep your own copy, [fork the repo](https://github.com/ChenHanWu-AI/trayas-blog/fork) and replace the URL with your fork’s clone URL. For a quick look, use the prompt as written.
+
+~~~text
+Run Trayas Blog on this computer and open a preview in my browser.
+Repository https://github.com/ChenHanWu-AI/trayas-blog.git
+
+1. If this workspace already contains the project, preserve my changes.
+   Otherwise, clone the repo into a new folder and enter the project root.
+2. Read AGENTS.md and the English README. Check Git, Node.js and npm.
+   Use Node 22.x (22.22.1 or later) and npm 10.8.2+.
+   Ask before installing any missing system tools.
+3. Run npm ci in a fresh clone. In an existing checkout, inspect the
+   dependencies first. Use the demo content and skip setup.
+   Leave the config alone. Do not commit, push or deploy publicly.
+4. Run npm run dev -- --host 127.0.0.1 and keep it running.
+   Use the port printed by Astro. Verify that / and /en/ both load.
+   Troubleshoot errors and retry. Explain any remaining blocker.
+5. Open /en/ in my browser. Give me clickable local links, the project
+   path and instructions for stopping and restarting the server.
+~~~
+
+Try switching languages, then open a chapter under **Series**. The preview is available on this computer while the server runs. [Ready to publish? Read the deployment guide](docs/deploy.md).
+
+### Reader preview
 
 ![English series reader in dark mode](docs/night.png)
 

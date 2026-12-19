@@ -2,6 +2,8 @@
 
 Use the author's language. Read site.config.mjs, docs/guide.md and the example posts first. Never request production credentials or publish without approval.
 
+For a local demo, skip setup, bind the dev server to 127.0.0.1, and verify both / and /en/ on the actual port. Keep the server running for the user. Never expose it publicly for a local preview.
+
 For a fresh Fork, offer `npm run setup` or `npm run setup -- --en` after npm ci. Keep existing settings on configured sites. Run `npm run check` before publishing.
 
 1. Check available columns with `npm run new -- --help` and tags with `npm run tags`. Preview paths with `npm run new -- harness slug --dry-run`. For a new post, run npm run new -- harness slug. Keep the Chinese and English paths paired. Verify the date and author. Do not overwrite existing files.

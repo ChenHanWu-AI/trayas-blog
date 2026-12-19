@@ -1,74 +1,78 @@
+![Trayas Blog · 写一篇博客，连成一本书](docs/cover.png)
+
+<p align="center">
+  <a href="https://github.com/ChenHanWu-AI/trayas-blog/fork"><img src="docs/fork.svg" width="136" alt="Fork on GitHub"></a>
+  <a href="https://www.trayas.cn/"><img src="docs/demo.svg" width="116" alt="Live demo"></a>
+</p>
+
 <div align="center">
 
-# Trayas Blog
-
-**AI 时代的轻量个人博客 · A bilingual Astro blog for people and AI tools**
-
-中文 · [English](README.en.md)　|　[官网实站](https://www.trayas.cn/)　|　[三栏阅读](https://www.trayas.cn/series/claude-code/00/)　|　[**Fork 一份**](https://github.com/ChenHanWu-AI/trayas-blog/fork)
-
-![Astro 5](https://img.shields.io/badge/Astro-5-6d3ef0) ![Markdown](https://img.shields.io/badge/Markdown-ZH%20%2B%20EN-1762ce) ![Static](https://img.shields.io/badge/Static-No%20database-167455) ![MIT](https://img.shields.io/badge/Code-MIT-303744)
+**[English](README.en.md)**　·　[阅读器实站](https://www.trayas.cn/series/claude-code/00/)　·　[部署指南](docs/deploy.md)　·　[版本说明](CHANGELOG.md)
 
 </div>
 
-![开源版中文首页](docs/home-1440.png)
+# Trayas Blog
 
-写一篇教程，既可以放在博客里，也可以编入一本带章节导航的在线手册。两种阅读界面共用一份 Markdown。每种语言都有自己的网页、RSS、搜索和纯文本全文。
+为写技术博客、连载教程和双语笔记的人做的 **Astro 静态博客**。每种语言只写一份 Markdown。读者可以从搜索结果打开单篇文章，也可以切到三栏阅读器，接着读完整个系列。
 
-**默认不需要数据库、模型 API Key 或统计服务。** 项目从 Trayas 官网提取，沿用官网布局，替换为可编辑的示例文章。官网另有独立后台和统计服务。
+**默认无需数据库、AI 密钥或评论服务。** 仓库使用示例文章，沿用 [Trayas 官网](https://www.trayas.cn/) 的界面。官网的私有后台、统计和文章没有打包进来。
 
-## 先跑起来
+![同一份 Markdown 的普通文章与系列阅读模式](docs/layouts.png)
 
-1. [Fork](https://github.com/ChenHanWu-AI/trayas-blog/fork) 后克隆自己的仓库。建议使用 Node.js 22.19+ 的 22.x 版本和 npm。
-2. 在仓库根目录运行以下命令，打开终端显示的地址。
+## 把它变成你的博客
+
+1. [Fork 到你的 GitHub](https://github.com/ChenHanWu-AI/trayas-blog/fork)，克隆自己的副本。推荐 Node.js 22.19+ 的 22.x 版本与 npm。
+2. 在仓库根目录启动预览。
 
 ~~~sh
 npm ci
 npm run dev
 ~~~
 
-3. 打开 [site.config.mjs](site.config.mjs)，填写域名、名称、作者和中英文简介。把 `logo` 设为空字符串可以直接用站名。上线前替换示例标识、图标和分享图。
-
-## 试着发一篇
+3. 修改 [site.config.mjs](site.config.mjs) 中的域名、站名、署名和双语简介。把 `logo` 留空，导航就会显示你的站名。用下面的命令创建第一对草稿。
 
 ~~~sh
 npm run new -- harness my-first-post
 ~~~
 
-这会生成一对中文和英文草稿。编辑两个文件，填写标题和摘要，同时改为 `draft: false`。可使用 [AI 助手指南](AGENTS.md) 辅助翻译。私密稿件不要提交到公开 Git 仓库。
+中文在 `src/content/blog/harness/`，英文在 `src/content/en/blog/harness/`。编辑两份文件，核对标签和摘要，同时改为 `draft: false`。运行 `npm run check` 后用 `npm run preview` 检查正式构建。
 
-~~~sh
-npm run check
-npm run preview
-~~~
+**准备上线？** [从自己的 Fork 部署](docs/deploy.md) 可以保留上下游关系。[直接在 Vercel 复制模板](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FChenHanWu-AI%2Ftrayas-blog) 会走新项目流程。上线前请换掉 `example.com`、样稿、图标和分享图。
 
-在 Vercel 或 Cloudflare Pages 导入你的 Fork，构建命令为 `npm run build`，输出目录为 `dist`。使用域名根路径，正式发布前替换 example.com。详见[操作手册](docs/guide.md)。
+## 值得先试的三个地方
 
-## 从文章切换到系列
+| 试一试 | 你会看到 |
+| --- | --- |
+| [打开导论](https://www.trayas.cn/harness/harness-engineering/)，点击「进入系列阅读」 | 同一篇文章多了章节大纲和小节目录。手机上用抽屉导航，切换模式保留当前小节。 |
+| 按 Ctrl / ⌘ + K，再切到英文 | 两种语言分别搜索。构建时检查缺失的译文、章节编号和[标签对应关系](src/data/tag-pairs.json)。 |
+| 打开 [llms.txt](https://www.trayas.cn/llms.txt) 和 [llms-full.txt](https://www.trayas.cn/llms-full.txt) | 前者给出目录与摘要，后者汇集公开文章的 Markdown 和来源链接。英文入口在 `/en/` 下。 |
 
-![三栏阅读器](docs/reader-1440.png)
+### SEO 与 GEO，直接看输出
 
-左侧是系列大纲，右侧是当前文章的目录。手机端通过抽屉访问。上下章跳过草稿，切换模式跟随当前小节，回到顶部时清除旧锚点。
+- **搜索与分享** · 自动生成 canonical、hreflang、JSON-LD、Open Graph、[站点地图](https://www.trayas.cn/sitemap-index.xml) 和 [RSS](https://www.trayas.cn/rss.xml)。系列阅读页指向原文，避免在站点地图中重复列出。
+- **AI 阅读** · 可以把公开全文直接交给 AI 工具整理。导出文件不保证搜索排名或 AI 引用。草稿不会进入发布页面，公开仓库里的草稿源文件仍然可见。
+- **项目知识库** · 用 [YAML](src/data/solutions/README.md) 按行业、场景和平台组织已有文章。默认展示空目录。
 
 <details>
-<summary>查看系列目录、英文首页与手机端</summary>
+<summary><b>看更多界面 · 中文首页、系列目录、英文夜间模式和手机端</b></summary>
 
+![中文首页](docs/home-1440.png)
 ![系列目录](docs/series-1440.png)
-![English homepage](docs/home-1440en.png)
-<img src="docs/home-390.png" width="320" alt="手机端首页">
+![英文夜间阅读](docs/night.png)
+<img src="docs/home-390.png" width="320" alt="手机首页">
 
 </details>
 
-## 你可以直接验证的功能
+## 给 AI 助手的第一条任务
 
-| 体验 | 在本地打开 |
-| --- | --- |
-| 双语博客 | / 和 /en/，使用 Ctrl / ⌘ + K 搜索本语言文章 |
-| 系列教程 | /series/claude-code/00/，原文、系列阅读共用规范地址 |
-| 项目知识库 | /solutions/，按行业、场景和平台整理文章 |
-| SEO | /sitemap-index.xml、/rss.xml，页面含 canonical、hreflang、JSON-LD、Open Graph |
-| GEO | /llms.txt 提供目录和摘要，/llms-full.txt 提供公开文章全文，英文版加 /en 前缀 |
-| 自动验收 | npm run check 检查配对、链接、站点地图、结构化数据和阅读页 |
+在自己的 Fork 里打开 Codex 或 Claude Code，粘贴下面这段话。
 
-全文导出便于 AI 工具读取，不保证收录、排名或引用。可选自托管 Artalk 评论默认关闭。
+> 先读 AGENTS.md 和 site.config.mjs。把站名改成「我的技术笔记」，用文字代替 Logo。根据我提供的笔记生成一对中英文草稿，按标签表核对翻译，运行 npm run check，告诉我修改了哪些文件。先不要发布。
 
-[使用手册](docs/guide.md) · [AI 工作流](AGENTS.md) · [反馈问题](https://github.com/ChenHanWu-AI/trayas-blog/issues) · [代码许可](LICENSE) · [素材说明](NOTICE.md)
+也可以全程手动写作。[使用手册](docs/guide.md) 说明了系列骨架、可选 Artalk 评论和撤稿流程。首版提供中英配对发布、七个示例栏目和一个系列骨架。
+
+## 参与项目
+
+[报告问题](https://github.com/ChenHanWu-AI/trayas-blog/issues/new/choose) · [贡献指南](CONTRIBUTING.md) · [近期计划](CHANGELOG.md) · [MIT 代码许可](LICENSE) · [字体与品牌素材](NOTICE.md)
+
+如果你用它搭了站，欢迎在 Issues 分享你的改造和第一次发文时遇到的问题。

@@ -43,6 +43,11 @@ for (const prefix of ['', 'en/']) {
   const links = [...feed.matchAll(/<link>([^<]+)<\/link>/g)].map(match => match[1])
   assert.equal(links.shift(), config.url + '/' + prefix, 'RSS channel URL')
   assert.deepEqual(links.sort(), posts.map(post => config.url + post.url).sort(), prefix + 'RSS article URLs')
+  const index = read(prefix + 'llms.txt')
+  for (const endpoint of ['llms-full.txt', 'rss.xml']) {
+    const target = config.url + '/' + prefix + endpoint
+    assert(index.includes(target), 'Missing from ' + prefix + 'llms.txt: ' + target)
+  }
   const text = read(prefix+'llms-full.txt')
   for (const post of posts) {
     const link = config.url+post.url

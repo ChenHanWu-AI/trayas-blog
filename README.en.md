@@ -1,17 +1,21 @@
-![Trayas Blog — One post. Two ways to read.](docs/cover-en.png)
+<div align="center">
+
+# Trayas Blog
+
+**A lightweight bilingual Astro blog for people and AI tools**
+
+![Astro 5](https://img.shields.io/badge/Astro-5-6d3ef0) ![Markdown](https://img.shields.io/badge/Markdown-ZH%20%2B%20EN-1762ce) ![Static](https://img.shields.io/badge/Static-No%20database-167455) ![MIT](https://img.shields.io/badge/Code-MIT-303744)
+
+**[中文](README.md)** · [Try the reader](https://www.trayas.cn/en/series/claude-code/00/) · [Deploy](docs/deploy.md) · [★ Star](https://github.com/ChenHanWu-AI/trayas-blog)
+
+</div>
 
 <p align="center">
   <a href="https://github.com/ChenHanWu-AI/trayas-blog/fork"><img src="docs/fork.svg" width="136" alt="Fork on GitHub"></a>
   <a href="https://www.trayas.cn/en/"><img src="docs/demo.svg" width="116" alt="Live demo"></a>
 </p>
 
-<div align="center">
-
-**[中文](README.md)** · [Try the reader](https://www.trayas.cn/en/series/claude-code/00/) · [Deploy](docs/deploy.md) · [Release notes](CHANGELOG.md)
-
-</div>
-
-# Trayas Blog
+![Trayas Blog — One post. Two ways to read.](docs/cover-en.png)
 
 A lightweight Astro blog for writers who publish in Chinese and English. Maintain one Markdown file per language. Readers can land on a standalone post, then switch to a chapter view with the series outline on the left and section links on the right.
 
@@ -21,15 +25,18 @@ A lightweight Astro blog for writers who publish in Chinese and English. Maintai
 
 ## Publish your first pair of posts
 
-1. [Fork the repository](https://github.com/ChenHanWu-AI/trayas-blog/fork) and clone your copy. Use Node 22.19+ on the 22.x line and npm.
-2. Start the local site.
+1. [Fork the repository](https://github.com/ChenHanWu-AI/trayas-blog/fork). Keep the name `trayas-blog` or adjust both commands below.
+2. Replace `YOUR-USERNAME` with your GitHub username. Use Node.js 22.22.1+ (22.x) and npm.
 
 ~~~sh
+git clone https://github.com/YOUR-USERNAME/trayas-blog.git
+cd trayas-blog
 npm ci
+npm run setup -- --en
 npm run dev
 ~~~
 
-3. Set your domain, author, name and introductions in [site.config.mjs](site.config.mjs). An empty logo string displays the site name. Create two matching drafts.
+3. The optional setup wizard previews your domain, title, author and bilingual descriptions before saving. Skip it to try the demo. To change settings later, edit [site.config.mjs](site.config.mjs). Create your first drafts.
 
 ~~~sh
 npm run new -- harness my-first-post

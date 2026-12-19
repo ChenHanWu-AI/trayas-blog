@@ -1,5 +1,10 @@
 # Releases / 版本记录
 
+## Unreleased / 待发布
+
+- 首次配置向导、双语 README 页头和克隆说明。向导测试已加入 npm run check。
+- Added a bilingual setup wizard, restored the README header and documented cloning a Fork.
+
 ## v1.0.0 · First public release
 
 - 基于 Astro 5 的中英双语博客，支持键盘搜索、标签、分页和项目知识库。

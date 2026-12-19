@@ -2,10 +2,14 @@
 
 [中文 README](../README.md) · [English README](../README.en.md)
 
+首次配置可在 npm ci 后运行 `npm run setup`，确认预览后提交 site.config.mjs。已配置过的站点请手动修改。
+
+For a fresh Fork, run `npm run setup -- --en` after npm ci. Review and commit site.config.mjs. Edit it directly for later changes.
+
 ## 从 Fork 发布 / Deploy an existing Fork
 
 1. [Fork Trayas Blog](https://github.com/ChenHanWu-AI/trayas-blog/fork)。在自己的仓库修改 [site.config.mjs](../site.config.mjs)，url 填完整域名，例如 `https://notes.example.org`，不加尾斜杠。部署在域名根目录，暂不支持 /repo/ 子路径。
-2. 在本地用 Node 22.19+（22.x）运行 `npm ci` 和 `npm run check`。提交修改后，在托管平台导入自己的 Fork。
+2. 在本地用 Node 22.22.1+（22.x）运行 `npm ci` 和 `npm run check`。提交修改后，在托管平台导入自己的 Fork。
 3. Vercel 使用 [Import Git Repository](https://vercel.com/new)，Cloudflare Pages 参照 [Astro 指南](https://developers.cloudflare.com/pages/framework-guides/deploy-an-astro-site/)。构建命令为 `npm run build`，输出目录为 `dist`。无需配置数据库或 API Key。
 4. 如果平台首次部署才分配域名，把地址写回配置再构建。打开 /sitemap-0.xml、/rss.xml、/en/llms-full.txt，核对域名、署名和文章。不要发布使用 example.com 的正式站点。
 

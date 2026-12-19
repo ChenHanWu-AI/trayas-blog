@@ -1,8 +1,12 @@
 # 使用手册
 
+## 首次配置
+
+在 Fork 根目录执行 `npm ci` 后运行 `npm run setup`，英文界面使用 `npm run setup -- --en`。使用 nvm 时可先运行 `nvm use` 读取 .nvmrc。向导仅适用于默认配置，输入 y 确认后写入 site.config.mjs，使用文字站名，保留评论开关。取消不会更改配置。预览运行 `npm run dev`，检查运行 `npm run check`。向导不替换文章、分享图或图标，也不部署。
+
 ## 换成自己的站
 
-- 使用 Node 22.19+ 的 22.x 版本。首次运行 npm ci。站点只支持部署在域名根目录。
+- 使用 Node 22.22.1+ 的 22.x 版本。首次运行 npm ci。站点只支持部署在域名根目录。
 - 在 site.config.mjs 设置 url（包含协议，无尾斜杠）、name、author、logo、zh、en。默认关闭评论，需要 Artalk 时部署自己的同源 /artalk/ 服务并启用 comments。评论服务不随仓库安装。
 - 替换 public/brand、public/og、favicon 及触屏图标，检查中英文 About、Privacy、Contribute 和 RSS。Logo 留空会显示文字。静态分享图不会自动重绘。
 - 栏目资料在 src/data/columns.ts。默认提供七个技术栏目。可直接改展示文案。调整栏目 ID 或数量须同步检查英文首页、结构化数据、导出文案及已有文章路径。

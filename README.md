@@ -1,17 +1,21 @@
-![Trayas Blog · 写一篇博客，连成一本书](docs/cover.png)
+<div align="center">
+
+# Trayas Blog
+
+**AI 时代的轻量个人博客 · A bilingual Astro blog for people and AI tools**
+
+![Astro 5](https://img.shields.io/badge/Astro-5-6d3ef0) ![Markdown](https://img.shields.io/badge/Markdown-ZH%20%2B%20EN-1762ce) ![Static](https://img.shields.io/badge/Static-No%20database-167455) ![MIT](https://img.shields.io/badge/Code-MIT-303744)
+
+**[English](README.en.md)** · [阅读器实站](https://www.trayas.cn/series/claude-code/00/) · [部署指南](docs/deploy.md) · [★ Star](https://github.com/ChenHanWu-AI/trayas-blog)
+
+</div>
 
 <p align="center">
   <a href="https://github.com/ChenHanWu-AI/trayas-blog/fork"><img src="docs/fork.svg" width="136" alt="Fork on GitHub"></a>
   <a href="https://www.trayas.cn/"><img src="docs/demo.svg" width="116" alt="Live demo"></a>
 </p>
 
-<div align="center">
-
-**[English](README.en.md)**　·　[阅读器实站](https://www.trayas.cn/series/claude-code/00/)　·　[部署指南](docs/deploy.md)　·　[版本说明](CHANGELOG.md)
-
-</div>
-
-# Trayas Blog
+![Trayas Blog · 写一篇博客，连成一本书](docs/cover.png)
 
 为写技术博客、连载教程和双语笔记的人做的 **Astro 静态博客**。每种语言只写一份 Markdown。读者可以从搜索结果打开单篇文章，也可以切到三栏阅读器，接着读完整个系列。
 
@@ -21,15 +25,18 @@
 
 ## 把它变成你的博客
 
-1. [Fork 到你的 GitHub](https://github.com/ChenHanWu-AI/trayas-blog/fork)，克隆自己的副本。推荐 Node.js 22.19+ 的 22.x 版本与 npm。
-2. 在仓库根目录启动预览。
+1. [Fork 到你的 GitHub](https://github.com/ChenHanWu-AI/trayas-blog/fork)。建议保留仓库名 `trayas-blog`，改名后记得同步修改下面两行命令。
+2. 将 `YOUR-USERNAME` 换成你的 GitHub 用户名。推荐使用 Node.js 22.22.1+ 的 22.x 版本与 npm。
 
 ~~~sh
+git clone https://github.com/YOUR-USERNAME/trayas-blog.git
+cd trayas-blog
 npm ci
+npm run setup
 npm run dev
 ~~~
 
-3. 修改 [site.config.mjs](site.config.mjs) 中的域名、站名、署名和双语简介。把 `logo` 留空，导航就会显示你的站名。用下面的命令创建第一对草稿。
+3. 配置向导会预览域名、站名、署名和双语简介，输入 `y` 后保存。只想体验可跳过 setup。后续直接编辑 [site.config.mjs](site.config.mjs)。用下面的命令创建第一对草稿。
 
 ~~~sh
 npm run new -- harness my-first-post

@@ -1,0 +1,58 @@
+import { createInterface } from 'node:readline'
+import { readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
+
+const file = 'site.config.mjs'
+const source = readFileSync(file, 'utf8')
+const input = createInterface({ input: process.stdin, crlfDelay: Infinity })
+const lines = input[Symbol.asyncIterator]()
+async function ask(label) {
+  process.stdout.write(label + ' > ')
+  const { value, done } = await lines.next()
+  if (done) throw new Error('Input closed / 输入中断')
+  return value.trim()
+}
+
+async function setup() {
+  if (!source.includes("  url: 'https://example.com',")) {
+    throw new Error('Already configured. Edit site.config.mjs directly. / 已配置，请直接编辑 site.config.mjs')
+  }
+  const en = process.argv.includes('--en')
+  const fields = en ? {
+    url: 'Site origin (https://notes.example.org)', name: 'Site name', author: 'Author',
+    zh: 'Chinese description', en: 'English description',
+  } : {
+    url: '站点域名（含协议，例如 https://notes.example.org）', name: '站名', author: '署名',
+    zh: '中文简介', en: '英文简介',
+  }
+  const values = {}
+  for (const [key, label] of Object.entries(fields)) {
+    const value = await ask(label)
+    if (!value) throw new Error('Required / 必填项 ' + label)
+    if (key === 'url') {
+      const u = new URL(value)
+      if (!['https:', 'http:'].includes(u.protocol) || u.username || u.password ||
+          u.pathname !== '/' || u.href !== u.origin + '/' || u.hostname === 'example.com')
+        throw new Error('Use your own HTTP(S) origin only / 请使用自己的域名，不含路径或参数')
+      values.url = u.origin
+    } else values[key] = value
+  }
+  values.logo = ''
+  let next = source
+  for (const [key, value] of Object.entries(values)) {
+    const pattern = new RegExp("^  " + key + ": '(?:[^'\\\\\\r\\n]|\\\\.)*',", 'gm')
+    if (next.match(pattern)?.length !== 1) throw new Error('Custom config / 请手动配置 ' + key)
+    next = next.replace(pattern, () => '  ' + key + ': ' + JSON.stringify(value) + ',')
+  }
+  console.table(values)
+  const confirm = await ask(en ? 'Use text logo and save? [y/N]' : '使用文字标志并保存？[y/N]')
+  if (!/^y(es)?$/i.test(confirm)) return console.log('Cancelled / 已取消')
+  if (readFileSync(file, 'utf8') !== source) throw new Error('Config changed / 配置已变化')
+  const temp = file + '.' + process.pid + '.tmp'
+  writeFileSync(temp, next, { flag: 'wx' })
+  try { renameSync(temp, file) } catch (error) { unlinkSync(temp); throw error }
+  console.log('Saved / 已保存 → npm run dev')
+}
+
+try { await setup() }
+catch (error) { console.error(error.message); process.exitCode = 1 }
+finally { input.close() }

@@ -39,6 +39,10 @@ for (const prefix of ['', 'en/']) {
     assert(!seen.has(post.url), 'Duplicate search result ' + post.url)
     seen.add(post.url)
   }
+  const feed = read(prefix + 'rss.xml').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
+  const links = [...feed.matchAll(/<link>([^<]+)<\/link>/g)].map(match => match[1])
+  assert.equal(links.shift(), config.url + '/' + prefix, 'RSS channel URL')
+  assert.deepEqual(links.sort(), posts.map(post => config.url + post.url).sort(), prefix + 'RSS article URLs')
   const text = read(prefix+'llms-full.txt')
   for (const post of posts) {
     const link = config.url+post.url

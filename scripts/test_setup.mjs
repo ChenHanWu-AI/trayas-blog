@@ -15,7 +15,7 @@ const run = input => spawnSync(process.execPath, [resolve('scripts/setup.mjs'), 
 })
 try {
   writeFileSync(file, fixture)
-  for (const invalid of ['ftp://host', 'https://host/path', 'https://host/?x', 'https://user@host', '']) {
+  for (const invalid of ['https://host/path/..', 'https://host/./', 'ftp://host', 'https://host/path', 'https://host/?x', 'https://user@host', '']) {
     assert.equal(run(invalid + '\n').status, 1)
   }
   const data = "https://notes.example.org/\n小站 $&\nO'Neil\n读书笔记\nA \"quote\" and a backslash \\\n"

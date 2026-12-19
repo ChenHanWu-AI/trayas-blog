@@ -29,6 +29,8 @@ async function setup() {
     const value = await ask(label)
     if (!value) throw new Error('Required / 必填项 ' + label)
     if (key === 'url') {
+      if (!/^https?:\/\/[^\\/?#\s@]+\/?$/i.test(value))
+        throw new Error('Expected an origin such as https://notes.example.org / 域名不能包含路径或凭据')
       const u = new URL(value)
       if (!['https:', 'http:'].includes(u.protocol) || u.username || u.password ||
           u.pathname !== '/' || u.href !== u.origin + '/' || u.hostname === 'example.com')

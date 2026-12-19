@@ -32,6 +32,13 @@ for (const file of html) {
 }
 for (const prefix of ['', 'en/']) {
   const posts = JSON.parse(read(prefix+'search-index.json')).filter(p=>p.commentKey)
+  const seen = new Set()
+  for (const post of posts) {
+    assert.equal(post.lang, prefix ? 'en' : 'zh', post.url)
+    assert.equal(post.url.startsWith('/en/'), Boolean(prefix), post.url)
+    assert(!seen.has(post.url), 'Duplicate search result ' + post.url)
+    seen.add(post.url)
+  }
   const text = read(prefix+'llms-full.txt')
   for (const post of posts) {
     const link = config.url+post.url

@@ -4,6 +4,9 @@ import { parse } from 'parse5'
 import { config } from '../site.config.mjs'
 
 const read = path => readFileSync('dist/' + path,'utf8')
+const directives = read('robots.txt').split(/\r?\n/).map(line => line.trim())
+assert(directives.includes('Sitemap: ' + config.url + '/sitemap-index.xml'), 'robots.txt sitemap origin')
+assert(existsSync('dist/sitemap-index.xml'), 'Missing sitemap index')
 const sitemap = read('sitemap-0.xml')
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]))
 assert.equal(urls.filter(u=>u.pathname.startsWith('/en/')).length * 2, urls.length)

@@ -1,11 +1,16 @@
 import fs from 'node:fs'
-const [, , column, slug] = process.argv
+const args = process.argv.slice(2)
+const [column, slug] = args
 const ids = [...fs.readFileSync('src/data/columns.ts','utf8').matchAll(/^    id: '([a-z-]+)'/gm)].map(m => m[1])
 if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(slug)) {
   console.error('Reserved filename / Windows 保留文件名，请更换 slug')
   process.exit(1)
 }
-if (!ids.includes(column) || !slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+if (args.includes('--help')) {
+  console.log('npm run new -- <column> <slug>\nColumns / 栏目: ' + ids.join(', '))
+  process.exit(0)
+}
+if (args.length !== 2 || !ids.includes(column) || !slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
   console.error('Usage: npm run new -- harness my-first-post\nColumns: ' + ids.join(', '))
   process.exit(1)
 }

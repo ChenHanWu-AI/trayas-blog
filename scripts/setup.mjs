@@ -1,6 +1,10 @@
 import { createInterface } from 'node:readline'
 import { readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
 
+if (process.argv.includes('--help')) {
+  console.log('npm run setup [-- --en]\n首次配置站点，确认后保存。\nConfigure a new site. Confirm to save, or press Enter at the final prompt to cancel.')
+  process.exit(0)
+}
 const file = 'site.config.mjs'
 const source = readFileSync(file, 'utf8')
 const input = createInterface({ input: process.stdin, crlfDelay: Infinity })

@@ -1,6 +1,6 @@
 <div align="center">
 
-# Trayas Blog
+# Trayas Blog 🎆
 
 **A lightweight bilingual Astro blog for people and AI tools**
 

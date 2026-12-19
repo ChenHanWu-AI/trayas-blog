@@ -42,6 +42,8 @@ npm run dev
 npm run new -- harness my-first-post
 ~~~
 
+创建前可用 `npm run new -- harness my-first-post --dry-run` 预览路径。运行 `npm run tags -- 循环` 查询中英文标签。
+
 中文在 `src/content/blog/harness/`，英文在 `src/content/en/blog/harness/`。编辑两份文件，核对标签和摘要，同时改为 `draft: false`。运行 `npm run check` 后用 `npm run preview` 检查正式构建。
 
 **准备上线？** [从自己的 Fork 部署](docs/deploy.md) 可以保留上下游关系。[直接在 Vercel 复制模板](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FChenHanWu-AI%2Ftrayas-blog) 会走新项目流程。上线前请换掉 `example.com`、样稿、图标和分享图。

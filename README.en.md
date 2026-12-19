@@ -42,6 +42,8 @@ npm run dev
 npm run new -- harness my-first-post
 ~~~
 
+Preview paths with `npm run new -- harness my-first-post --dry-run` before creating files. Run `npm run tags -- loops` to look up a bilingual tag.
+
 Edit the files under `src/content/blog/harness/` and `src/content/en/blog/harness/`. Check the [tag glossary](src/data/tag-pairs.json), set both drafts to false and run `npm run check`. Use `npm run preview` to inspect the build.
 
 [Deploy your Fork](docs/deploy.md) to retain the upstream connection, or [copy the template to Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FChenHanWu-AI%2Ftrayas-blog). Replace example.com, sample posts, icons and social cards first.

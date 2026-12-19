@@ -4,7 +4,7 @@ Use the author's language. Read site.config.mjs, docs/guide.md and the example p
 
 For a fresh Fork, offer `npm run setup` or `npm run setup -- --en` after npm ci. Keep existing settings on configured sites. Run `npm run check` before publishing.
 
-1. For a new post, run npm run new -- harness slug. Keep the Chinese and English paths paired. Verify the date and author. Do not overwrite existing files.
+1. Check available columns with `npm run new -- --help` and tags with `npm run tags`. Preview paths with `npm run new -- harness slug --dry-run`. For a new post, run npm run new -- harness slug. Keep the Chinese and English paths paired. Verify the date and author. Do not overwrite existing files.
 2. Preserve the supplied facts. Translate naturally. Suggest an independent summary in each language. Map tags through src/data/tag-pairs.json. Never invent sources.
 3. Keep draft true until approved. Published posts are exported in full to RSS and llms-full.txt. Do not commit confidential drafts to public repositories.
 4. For chapters, match series, order and commentKey in both versions. Never change an existing public slug or chapter number casually.

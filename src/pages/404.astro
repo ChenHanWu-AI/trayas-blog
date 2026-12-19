@@ -1,0 +1,40 @@
+---
+import { config } from '../../site.config.mjs';
+import Base from '../layouts/Base.astro';
+import { COLUMNS } from '../content.config';
+---
+<Base
+  noindex
+  title={"页面不存在 · " + config.name}
+  description="这个地址没有内容，可能是链接过期或拼写错误。"
+  variant="wide"
+>
+  <section class="page-head">
+    <h1>404</h1>
+    <p class="tagline">这个地址没有内容 —— 可能是链接过期，或者拼错了。</p>
+  </section>
+
+  <div class="page-body">
+    <div class="notfound">
+      <p>你可以试试：</p>
+      <div class="nf-links">
+        <a href="/">回首页</a>
+        <a href="/posts/">全部文章</a>
+        <a href="/tags/">标签</a>
+      </div>
+
+      <p style="margin-top:32px;color:var(--ink-2);font-size:14px;">或者从某一层开始看：</p>
+      <ul class="nf-cols">
+        {COLUMNS.map((c) => (
+          <li>
+            <a href={`/${c.id}/`}>
+              <span class="mono">{c.no}</span>
+              <b>{c.name}</b>
+              <span class="d">{c.desc}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</Base>

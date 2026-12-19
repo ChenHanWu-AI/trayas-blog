@@ -1,0 +1,51 @@
+---
+import { config } from '../../../site.config.mjs';
+import Base from '../../layouts/Base.astro';
+import ColumnBody from '../../components/ColumnBody.astro';
+import { getCollection } from 'astro:content';
+import { COLUMNS } from '../../content.config';
+
+import { PAGE_SIZE } from '../../lib/column-pages';
+
+export async function getStaticPaths() {
+  return COLUMNS.map((c) => ({ params: { column: c.id }, props: { col: c } }));
+}
+
+const { col } = Astro.props as { col: (typeof COLUMNS)[number] };
+const posts = (await getCollection('blog', ({ data }) => data.column === col.id && !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const totalPages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+const slice = posts.slice(0, PAGE_SIZE);
+---
+<Base
+  title={`${col.name} · ${config.name}`}
+  description={`${col.tagline}。${col.desc}。${config.name} 的${col.name}专栏，共 ${posts.length} 篇。`}
+  variant="wide"
+  altHref={`/en/${col.id}/`}
+  breadcrumb={[{ label: '首页', href: '/' }, { label: `${col.no} ${col.name}` }]}
+  noindex={posts.length === 0}
+  jsonLd={[
+    {
+      '@type': 'CollectionPage',
+      '@id': `${config.url}/${col.id}/#page`,
+      name: `${col.no} ${col.name} · ${config.name}`,
+      description: col.desc,
+      inLanguage: 'zh-CN',
+      url: `${config.url}/${col.id}/`,
+      isPartOf: { '@id': config.url + '/#website' },
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: slice.length,
+        itemListElement: slice.map((p, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          url: `${config.url}/${p.id}/`,
+          name: p.data.title,
+        })),
+      },
+    },
+  ]}
+>
+  <ColumnBody col={col} posts={slice} page={1} totalPages={totalPages} base={`/${col.id}/`} />
+</Base>

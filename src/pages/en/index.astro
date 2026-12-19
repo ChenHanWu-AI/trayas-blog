@@ -1,0 +1,108 @@
+---
+import { config } from '../../../site.config.mjs';
+import Base from '../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { COLUMNS, layerNamesEn } from '../../content.config';
+
+const enPosts = (await getCollection('blogEn', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const featured = enPosts[0];
+const listPosts = enPosts.slice(0, 6);
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+
+const layerDescEn: Record<string, string> = {
+  foundations: 'Math intuition, ML basics, deep learning, languages',
+  compute: 'Chips, HBM, interconnect, clusters, cost',
+  models: 'Architecture, training, capability, evaluation',
+  harness: 'Loops, tools, permissions, context, memory, multi-agent',
+  engineering: 'Evals, observability, cost, deployment',
+  delivery: 'Scenarios, delivery methods, FDE role, ROI',
+  observations: 'Industry, product reviews, notes',
+};
+
+const countEn = (id: string) => enPosts.filter((p) => p.data.column === id).length;
+---
+<Base
+  title={config.name}
+  description={config.en}
+  variant="home"
+  lang="en"
+  altHref="/"
+>
+  <section class="hero">
+    <div class="hero-left">
+      <div>
+        <h1>Notes</h1>
+        <p class="lede">{config.en}</p>
+      </div>
+
+      <button class="search-trigger" id="search-open-hero">
+        <span>Search articles, concepts…</span>
+        <span>Ctrl K</span>
+      </button>
+
+      {featured && (
+        <a class="feature" href={`/en/${featured.id}/`}>
+          <span class="kicker">Latest · {fmt(featured.data.date)}</span>
+          <strong>{featured.data.title}</strong>
+          <span class="ex">{featured.data.description}</span>
+          <span class="more">Read →</span>
+        </a>
+      )}
+    </div>
+
+    <nav class="layer-index" aria-label="Layers">
+      {COLUMNS.map((c) => {
+        const n = countEn(c.id);
+        return n === 0 ? (
+          <span class="layer-empty">
+            <span class="no">L{c.no}</span>
+            <span style="flex:1;min-width:0;">
+              <b class="t">{layerNamesEn[c.id]} <em>Soon</em></b>
+              <span class="d">{layerDescEn[c.id]}</span>
+            </span>
+          </span>
+        ) : (
+          <a href={`/en/${c.id}/`}>
+            <span class="no">L{c.no}</span>
+            <span style="flex:1;min-width:0;">
+              <b class="t">{layerNamesEn[c.id]}</b>
+              <span class="d">{n} article{n > 1 ? 's' : ''}</span>
+            </span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        );
+      })}
+    </nav>
+  </section>
+
+  <section class="list">
+    <div class="section-head">
+      <h2>Latest</h2>
+      <a href="/en/posts/">All articles →</a>
+    </div>
+    <ul class="posts">
+      {listPosts.map((p) => (
+        <li>
+          <a href={`/en/${p.id}/`}>
+            <span class="date">
+              {fmt(p.data.date)}
+              <span class="col">{layerNamesEn[p.data.column]}</span>
+            </span>
+            <div class="body">
+              <h3>{p.data.title}</h3>
+              {p.data.description && <p>{p.data.description}</p>}
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
+
+<script>
+  document.getElementById('search-open-hero')?.addEventListener('click', () => {
+    (document.getElementById('search-open') as HTMLButtonElement | null)?.click();
+  });
+</script>

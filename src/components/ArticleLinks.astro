@@ -1,0 +1,28 @@
+---
+import type { Lang, SeriesItem } from '../lib/series';
+
+interface Props {
+  lang: Lang;
+  sources?: { title: string; url: string }[];
+  items: SeriesItem[];
+  orders?: number[];
+  current?: number;
+  reader?: boolean;
+  referenceId?: string;
+}
+const { lang, sources = [], items, orders = [], current } = Astro.props;
+const related = items.filter(item => item.status === 'published' && item.href &&
+  item.order !== current && orders.includes(item.order));
+---
+{sources.length > 0 && (
+  <section>
+    <h2 id={Astro.props.referenceId}>{lang === 'en' ? 'References' : '参考资料'}</h2>
+    <ol>{sources.map(source => <li><a href={source.url}>{source.title}</a></li>)}</ol>
+  </section>
+)}
+{related.length > 0 && (
+  <section>
+    <h2>{lang === 'en' ? 'Related chapters' : '相关章节'}</h2>
+    <ul>{related.map(item => <li><a href={Astro.props.reader ? item.readerHref : item.href}>{item.displayTitle}</a></li>)}</ul>
+  </section>
+)}

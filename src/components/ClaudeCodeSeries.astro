@@ -1,0 +1,388 @@
+---
+import { moduleChapters, modules, seriesMeta, seriesStatusLabel, type Lang, type SeriesItem } from '../lib/series';
+
+interface Props {
+  lang: Lang;
+  items: SeriesItem[];
+}
+
+const { lang, items } = Astro.props;
+const isEn = lang === 'en';
+const statusLabel = seriesStatusLabel[seriesMeta.status][lang];
+
+const copy = isEn
+  ? {
+      modules: 'Five Modules',
+      published: 'Published',
+      building: 'Coming soon',
+      external: 'Read externally',
+      stat: (total: number, done: number) => `${total} chapters · ${done} published`,
+      note: 'Chapters unlock automatically once the article is published — no manual updates needed.',
+      hint: 'Click a module to expand',
+    }
+  : {
+      modules: '五个模块',
+      published: '已发布',
+      building: '建设中',
+      external: '站外阅读',
+      stat: (total: number, done: number) => `共 ${total} 章 · 已发布 ${done} 章`,
+      note: '章节写完后会自动变成可点击；此处状态由文章自动判断，不需要手动改。',
+      hint: '点击模块展开章节',
+    };
+
+const done = items.filter((i) => i.status === 'published').length;
+const total = items.length;
+const first = items.find(item => item.readerHref);
+---
+
+<section class="hero">
+  <div class="hero-text">
+    <h1>{seriesMeta.title[lang]} <span class="series-status" data-status={seriesMeta.status}>{statusLabel}</span></h1>
+    <p class="tagline">{seriesMeta.tagline[lang]}</p>
+    <p class="lead">{seriesMeta.lead[lang]}</p>
+    <p class="stat">{copy.stat(total, done)}</p>
+    {first && <a class="start-reading" href={first.readerHref}>
+      {isEn ? 'Start reading' : '开始阅读'} <span aria-hidden="true">→</span>
+    </a>}
+  </div>
+
+  <div class="hero-poster">
+    <picture>
+      <source
+        type="image/webp"
+        srcset="/images/series/claude-code-poster-320.webp 320w, /images/series/claude-code-poster-640.webp 640w, /images/series/claude-code-poster-1024.webp 1024w"
+        sizes="(max-width: 900px) 260px, 300px"
+      />
+      <img
+        src={seriesMeta.poster}
+        alt={seriesMeta.title[lang]}
+        width="1024"
+        height="1024"
+        decoding="async"
+        fetchpriority="high"
+      />
+    </picture>
+  </div>
+</section>
+
+<section class="modules">
+  <h2>{copy.modules}</h2>
+  <p class="hint">{copy.hint}</p>
+
+  {
+    modules.map((m) => {
+      const list = moduleChapters(items, m.id);
+      const ready = list.filter((c) => c.status !== 'building').length;
+      return (
+        <details class="module">
+          <summary>
+            <span class="no">{m.no}</span>
+            <span class="m-body">
+              <span class="m-title">{m.title[lang]}</span>
+              <span class="m-desc">{m.desc[lang]}</span>
+            </span>
+            <span class="m-count">
+              {ready}/{list.length}
+            </span>
+            <span class="chev" aria-hidden="true" />
+          </summary>
+
+          <ol class="chapter-list">
+            {list.map((item) => (
+              <li class:list={['chapter', item.status]}>
+                <span class="order">{String(item.order).padStart(2, '0')}</span>
+                <span class="c-title">
+                  {item.status === 'published' && item.href ? (
+                    <a href={item.readerHref}>{item.displayTitle}</a>
+                  ) : item.status === 'external' && item.href ? (
+                    <a href={item.href} target="_blank" rel="noopener">
+                      {item.displayTitle} ↗
+                    </a>
+                  ) : (
+                    item.displayTitle
+                  )}
+                </span>
+                <span class="c-status">
+                  {item.status === 'published' && copy.published}
+                  {item.status === 'external' && copy.external}
+                  {item.status === 'building' && copy.building}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      );
+    })
+  }
+
+  <p class="note">{copy.note}</p>
+</section>
+
+<style>
+  .start-reading {
+    display: inline-flex; align-items: center; gap: 18px; padding: 10px 18px;
+    margin-top: 18px; border-radius: 7px; background: var(--ink);
+    color: var(--bg); font-weight: 600; font-size: 15px; text-decoration: none;
+  }
+  .start-reading:hover { background: var(--accent-deep); color: var(--bg); }
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 48px;
+    align-items: center;
+    padding: 48px 0 40px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: 46px;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .series-status {
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 6px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--accent);
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    white-space: nowrap;
+    transform: translateY(-6px);
+  }
+
+  .series-status[data-status='completed'] {
+    color: var(--ink-2);
+  }
+
+  .hero .tagline {
+    margin: 0 0 14px;
+    font-size: 20px;
+    color: var(--ink-2);
+  }
+
+  .hero .lead {
+    margin: 0 0 16px;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--ink-3);
+    max-width: 620px;
+  }
+
+  .hero .stat {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-4);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-poster picture {
+    display: block;
+  }
+
+  .hero-poster img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 60px -28px rgba(77, 107, 254, 0.4);
+  }
+
+  .modules {
+    padding: 40px 0 72px;
+  }
+
+  .modules h2 {
+    margin: 0 0 4px;
+    font-size: 24px;
+  }
+
+  .modules .hint {
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: var(--ink-4);
+  }
+
+  /* 模块：可展开 */
+  .module {
+    border-top: 1px solid var(--line);
+  }
+
+  .module:last-of-type {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .module summary {
+    display: grid;
+    grid-template-columns: 56px 1fr 60px 20px;
+    gap: 20px;
+    align-items: center;
+    padding: 18px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .module summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .module summary:hover .m-title {
+    color: var(--accent);
+  }
+
+  .module .no {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+
+  .m-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .m-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .m-desc {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  .m-count {
+    text-align: right;
+    font-size: 12px;
+    color: var(--ink-4);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chev {
+    width: 8px;
+    height: 8px;
+    border-right: 1.5px solid var(--ink-4);
+    border-bottom: 1.5px solid var(--ink-4);
+    transform: rotate(45deg);
+    transition: transform 0.18s ease;
+    justify-self: center;
+  }
+
+  .module[open] .chev {
+    transform: rotate(-135deg);
+  }
+
+  /* 章节列表（模块内） */
+  .chapter-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 12px;
+    border-top: 1px dashed var(--line-2);
+  }
+
+  .chapter {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 20px;
+    align-items: baseline;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .chapter:last-child {
+    border-bottom: 0;
+  }
+
+  .chapter .order {
+    font-size: 12px;
+    color: var(--ink-4);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+  }
+
+  .chapter .c-title {
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  .chapter a {
+    color: var(--ink);
+  }
+
+  .chapter a:hover {
+    color: var(--accent);
+  }
+
+  .chapter .c-status {
+    font-size: 12px;
+    color: var(--ink-4);
+    white-space: nowrap;
+  }
+
+  .chapter.external .c-status {
+    color: var(--accent);
+  }
+
+  .chapter.building .c-title {
+    color: var(--ink-4);
+  }
+
+  .chapter.building .c-status {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .note {
+    margin: 20px 0 0;
+    font-size: 13px;
+    color: var(--ink-4);
+  }
+
+  @media (max-width: 900px) {
+    .hero {
+      grid-template-columns: 1fr;
+      gap: 24px;
+      padding: 32px 0 28px;
+    }
+
+    .hero-poster {
+      order: -1;
+      max-width: 260px;
+    }
+
+    .hero h1 {
+      font-size: 32px;
+    }
+
+    .hero .tagline {
+      font-size: 17px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .module summary {
+      grid-template-columns: 40px 1fr 44px 16px;
+      gap: 12px;
+    }
+
+    .chapter {
+      grid-template-columns: 40px 1fr;
+      gap: 12px;
+    }
+
+    .chapter .c-status {
+      grid-column: 2;
+      text-align: left;
+    }
+  }
+</style>

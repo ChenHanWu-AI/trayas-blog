@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.env*
+*.log
+*.pem
+*.key
+*.tgz
+.DS_Store
+__pycache__/

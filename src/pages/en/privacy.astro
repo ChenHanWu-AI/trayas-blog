@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import { config } from '../../../site.config.mjs';
+---
+<Base lang="en" title={"Privacy · " + config.name} description="The starter uses no analytics. Search runs locally in your browser. Your hosting provider may log requests." variant="wide" altHref="/privacy/">
+  <section class="page-head">
+    <h1>Privacy</h1>
+    <p class="tagline">The starter uses no analytics. Search runs locally in your browser. Your hosting provider may log requests.</p>
+    <p>{config.author} · <a href="/en/">{config.name}</a></p>
+  </section>
+</Base>

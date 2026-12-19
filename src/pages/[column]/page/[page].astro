@@ -1,0 +1,30 @@
+﻿---
+import { config } from '../../../../site.config.mjs';
+import Base from '../../../layouts/Base.astro';
+import ColumnBody from '../../../components/ColumnBody.astro';
+import { getCollection } from 'astro:content';
+import { extraPages, PAGE_SIZE } from '../../../lib/column-pages';
+
+export async function getStaticPaths() {
+  return extraPages(await getCollection('blog', ({ data }) => !data.draft));
+}
+
+const { col, page, totalPages } = Astro.props;
+const posts = (await getCollection('blog', ({ data }) => data.column === col.id && !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const slice = posts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+---
+<Base
+  title={`${col.name} · 第 ${page} 页 · ${config.name}`}
+  description={`${col.tagline}。${col.desc}。第 ${page} 页。`}
+  variant="wide"
+  altHref={`/en/${col.id}/page/${page}/`}
+  breadcrumb={[
+    { label: '首页', href: '/' },
+    { label: `${col.no} ${col.name}`, href: `/${col.id}/` },
+    { label: `第 ${page} 页` },
+  ]}
+>
+  <ColumnBody col={col} posts={slice} page={page} totalPages={totalPages} base={`/${col.id}/`} />
+</Base>

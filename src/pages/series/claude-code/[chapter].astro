@@ -1,0 +1,8 @@
+---
+import { readerPaths } from '../../../lib/series';
+import Article from '../../../layouts/articles/Zh.astro';
+export async function getStaticPaths() {
+  return readerPaths('zh');
+}
+---
+<Article entry={Astro.props.entry} reader />

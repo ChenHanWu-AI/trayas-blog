@@ -1,0 +1,19 @@
+---
+interface Props { base: string; page: number; totalPages: number; en?: boolean }
+const { base, page, totalPages, en } = Astro.props;
+const url = (n: number) => n === 1 ? base : `${base}page/${n}/`;
+---
+{totalPages > 1 && (
+  <nav class="pager" aria-label={en ? 'Pagination' : '分页'}>
+    {page > 1 && <a href={url(page - 1)} rel="prev">{en ? '← Previous' : '← 上一页'}</a>}
+    {Array.from({ length: totalPages }, (_, i) => i + 1).map(n =>
+      n === page ? <span aria-current="page">{n}</span> : <a href={url(n)}>{n}</a>
+    )}
+    {page < totalPages && <a href={url(page + 1)} rel="next">{en ? 'Next →' : '下一页 →'}</a>}
+  </nav>
+)}
+<style>
+  .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 32px 0; }
+  .pager a, .pager span { padding: 8px; }
+  .pager span { font-weight: 700; border-bottom: 2px solid; }
+</style>

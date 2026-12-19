@@ -1,0 +1,95 @@
+---
+import { config } from '../../site.config.mjs';
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { COLUMNS } from '../content.config';
+
+const all = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const featured = all[0];
+const listPosts = all.slice(0, 6);
+const col = (id: string) => COLUMNS.find((c) => c.id === id);
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+<Base title={config.name} variant="home"
+  altHref="/en/" description={config.zh}>
+  <section class="hero">
+    <div class="hero-left">
+      <div>
+        <h1>探索</h1>
+        <p class="lede">{config.zh}</p>
+      </div>
+
+      <button class="search-trigger" id="search-open-hero">
+        <span>搜索文章、概念…</span>
+        <span>Ctrl K</span>
+      </button>
+
+      {featured && (
+        <a class="feature" href={`/${featured.id}/`}>
+          <span class="eyebrow">
+            最新一篇 · {col(featured.data.column)?.no} {col(featured.data.column)?.name} · {fmt(featured.data.date)}
+          </span>
+          <span>
+            <b class="title">{featured.data.title}</b>
+            {featured.data.description && <span class="desc">{featured.data.description}</span>}
+          </span>
+          <span class="more">阅读全文 →</span>
+        </a>
+      )}
+    </div>
+
+    <nav class="layer-index" aria-label="分层目录">
+      {COLUMNS.map((c) => {
+        const n = all.filter((p) => p.data.column === c.id).length;
+        return n === 0 ? (
+          <span class="layer-empty">
+            <span class="no">{c.no}</span>
+            <span style="flex:1;min-width:0;">
+              <b class="t">{c.name} <em>建设中</em></b>
+              <span class="d">{c.desc}</span>
+            </span>
+          </span>
+        ) : (
+          <a href={`/${c.id}/`}>
+            <span class="no">{c.no}</span>
+            <span style="flex:1;min-width:0;">
+              <b class="t">{c.name}</b>
+              <span class="d">{c.desc}</span>
+            </span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        );
+      })}
+    </nav>
+  </section>
+
+  <section class="list">
+    <div class="section-head">
+      <h2>最新文章</h2>
+    </div>
+    <ul class="posts">
+      {listPosts.map((p) => (
+        <li>
+          <a href={`/${p.id}/`}>
+            <span class="date">
+              {fmt(p.data.date)}
+              <span class="col">{col(p.data.column)?.name}</span>
+            </span>
+            <div class="body">
+              <h3>{p.data.title}</h3>
+              {p.data.description && <p>{p.data.description}</p>}
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <script>
+    document.getElementById('search-open-hero')?.addEventListener('click', () => {
+      (document.getElementById('search-open') as HTMLButtonElement | null)?.click();
+    });
+  </script>
+</Base>

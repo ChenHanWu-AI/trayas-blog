@@ -1,0 +1,247 @@
+---
+import { config } from '../../../site.config.mjs';
+import Base from '../../layouts/Base.astro';
+import SeriesNav from '../../components/SeriesNav.astro';
+import ArticleLinks from '../../components/ArticleLinks.astro';
+import SolutionLinks from '../../components/SolutionLinks.astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import ArticleFrame from '../../components/ArticleFrame.astro';
+import { COLUMNS } from '../../content.config';
+import { getSeriesItems, readerUrl, referenceAnchor } from '../../lib/series';
+import { SERIES_ID } from '../../data/claude-code-series';
+
+interface Props { entry: CollectionEntry<'blog'>; reader?: boolean }
+const { entry, reader = false } = Astro.props;
+const order = entry.data.order ?? 0;
+const { Content, headings } = await render(entry);
+const col = COLUMNS.find((c) => c.id === entry.data.column);
+
+const sameCol = (await getCollection('blog', ({ data }) => data.column === entry.data.column && !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const i = sameCol.findIndex((p) => p.id === entry.id);
+const newer = i > 0 ? sameCol[i - 1] : null;
+const older = i < sameCol.length - 1 ? sameCol[i + 1] : null;
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
+const related = allPosts
+  .filter((p) => p.id !== entry.id)
+  .map((p) => ({
+    p,
+    score:
+      (p.data.column === entry.data.column ? 2 : 0) +
+      p.data.tags.filter((t) => entry.data.tags.includes(t)).length,
+  }))
+  .filter((x) => x.score > 0)
+  .sort((a, b) => b.score - a.score)
+  .slice(0, 3)
+  .map((x) => x.p);
+
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const referenceId = entry.data.series === SERIES_ID ? referenceAnchor(headings) : undefined;
+if (referenceId && entry.data.sources?.length) toc.push({ depth: 2, slug: referenceId, text: '参考资料' });
+
+// 系列文章：额外渲染系列导航（非系列文章完全不受影响）
+const isSeries = entry.data.series === SERIES_ID;
+const seriesItems = isSeries ? await getSeriesItems('zh') : [];
+const topic = undefined as string | undefined;
+
+const crumb = reader ? [
+  { label: '首页', href: '/' },
+  { label: 'Claude Code 源码解读', href: '/series/claude-code/' },
+  { label: String(order).padStart(2, '0') },
+] : [
+  { label: '首页', href: '/' },
+  { label: `${col?.no} ${col?.name}`, href: `/${entry.data.column}/` },
+  ...(topic ? [{ label: topic, href: `/${entry.data.column}/?type=${encodeURIComponent(topic)}` }] : []),
+  { label: entry.data.title },
+];
+
+let altHref: string | undefined;
+try {
+  const enPosts = await getCollection('blogEn', ({ data }) => !data.draft);
+  if (enPosts.some((p) => p.id === entry.id)) altHref = `/en/${entry.id}/`;
+} catch {
+  altHref = undefined;
+}
+
+const SITE = config.url;
+const entryUrl = `${SITE}/${entry.id}/`;
+const iso = entry.data.date.toISOString();
+const localIso = entry.data.date.toISOString().slice(0, 10) + 'T00:00:00+08:00';
+
+const wordCount = (entry.body ?? '').replace(/\s/g, '').length;
+const modifiedIso = (entry.data.updated ?? entry.data.date).toISOString().slice(0, 10) + 'T00:00:00+08:00';
+
+const articleLd = {
+  '@type': 'BlogPosting',
+  '@id': `${entryUrl}#article`,
+  headline: entry.data.title,
+  description: entry.data.description ?? entry.data.tldr ?? '',
+  abstract: entry.data.tldr,
+  datePublished: localIso,
+  dateModified: modifiedIso,
+  inLanguage: 'zh-CN',
+  articleSection: `${col?.no} ${col?.name}${topic ? ' · ' + topic : ''}`,
+  keywords: entry.data.tags.join(', '),
+  citation: entry.data.sources?.map(source => source.url),
+  wordCount,
+  url: entryUrl,
+  mainEntityOfPage: { '@type': 'WebPage', '@id': entryUrl },
+  author: { '@type': 'Person', '@id': `${SITE}/#person`, name: config.author, url: `${SITE}/about/` },
+  publisher: { '@id': `${SITE}/#org` },
+  isPartOf: entry.data.solutions.length ? [
+    { '@id': `${SITE}/#website` },
+    ...entry.data.solutions.map(id => ({ '@id': `${SITE}/solutions/${id}/` })),
+  ] : { '@id': `${SITE}/#website` },
+  image: {
+    '@type': 'ImageObject',
+    url: `${SITE}/og/${entry.data.column}.jpg`,
+    width: 1200,
+    height: 630,
+  },
+};
+
+const breadcrumbLd = {
+  '@type': 'BreadcrumbList',
+  itemListElement: crumb.map((c, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: i === crumb.length - 1 ? entry.data.title : c.label,
+    ...(c.href ? { item: new URL(c.href, SITE).href } : { item: entryUrl }),
+  })),
+};
+---
+<Base
+  image={`/og/${entry.data.column}.jpg`}
+  title={`${entry.data.title} · ${config.name}`}
+  description={entry.data.description ?? entry.data.tldr ?? `${col?.name}${topic ? " · " + topic : ""}：${entry.data.title}`}
+  ogType="article"
+  altHref={altHref}
+  canonicalPath={reader ? `/${entry.id}/` : undefined}
+  languageSwitch={reader ? readerUrl('en', order) : altHref}
+  variant="wide"
+  breadcrumb={crumb}
+  jsonLd={[articleLd, breadcrumbLd]}
+  publishedTime={iso}
+  modifiedTime={modifiedIso}
+>
+  <ArticleFrame lang="zh" {reader} {toc} {order} items={seriesItems} articleHref={`/${entry.id}/`}
+    backHref={`/${entry.data.column}/`} backLabel={`${col?.no} ${col?.name}`}>
+    <article class="post">
+      {reader && <div class="reader-kicker">Claude Code 源码解读 <span>/</span> {String(order).padStart(2, '0')}</div>}
+      <h1>{entry.data.title}</h1>
+      {entry.data.description && <p class="post-sub">{entry.data.description}</p>}
+      <p class="post-meta mono">
+        <time datetime={iso}>{fmt(entry.data.date)}</time>
+        {entry.data.tags.map((t) => (
+          <>
+            <span class="sep">·</span>
+            <a href={`/tags/${encodeURIComponent(t)}/`}>{t}</a>
+          </>
+        ))}
+      </p>
+
+      {isSeries && !reader && (
+        <p class="series-badge">
+          <a href="/series/claude-code/">Claude Code 源码解读</a>
+          <span class="sep">·</span>
+          <span>
+            {typeof entry.data.order === 'number'
+              ? entry.data.order === 0
+                ? '导论'
+                : `第 ${entry.data.order} 章`
+              : '系列'}
+          </span>
+          <a class="reader-open" href={readerUrl('zh', order)}>进入系列阅读 →</a>
+        </p>
+      )}
+
+      {entry.data.tldr && (
+        <div class="tldr">
+          <b>一句话结论</b>
+          <p>{entry.data.tldr}</p>
+        </div>
+      )}
+
+      <Content />
+      {entry.data.solutions.length > 0 && <SolutionLinks lang="zh" id={entry.id} />}
+      <ArticleLinks lang="zh" sources={entry.data.sources} items={seriesItems} {reader} {referenceId}
+        orders={entry.data.relatedChapters} current={entry.data.order} />
+
+      {isSeries && (
+        <SeriesNav lang="zh" items={seriesItems} currentOrder={order} {reader} />
+      )}
+
+      {!reader && related.length > 0 && (
+        <section class="related" aria-label="相关文章">
+          <h2>相关文章</h2>
+          <ul>
+            {related.map((p) => (
+              <li>
+                <a href={`/${p.id}/`}>{p.data.title}</a>
+                <span class="mono">{p.data.date.toISOString().slice(0, 10)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!reader && <nav class="prevnext" aria-label="上一篇和下一篇">
+        {older ? (
+          <a href={`/${older.id}/`}>
+            <span class="dir">← 上一篇</span>
+            <b>{older.data.title}</b>
+          </a>
+        ) : <span style="flex:1 1 240px"></span>}
+        {newer ? (
+          <a class="next" href={`/${newer.id}/`}>
+            <span class="dir">下一篇 →</span>
+            <b>{newer.data.title}</b>
+          </a>
+        ) : <span style="flex:1 1 240px"></span>}
+      </nav>}
+
+      {config.comments && <section class="comments" id="comments">
+        <h2>评论</h2>
+        <div id="artalk" data-site={config.name} data-comment-key={entry.data.commentKey ?? ('/' + entry.id + '/')}></div>
+      </section>}
+    </article>
+
+  </ArticleFrame>
+<script>
+  import '../../lib/comments';
+  // 代码块增强：语言栏 + 复制按钮
+  document.querySelectorAll('article.post pre').forEach((pre) => {
+    const code = pre.querySelector('code');
+    const lang =
+      pre.getAttribute('data-language') ||
+      (code?.className.match(/language-([\w+#-]+)/)?.[1] ?? '') ||
+      'code';
+
+    const fig = document.createElement('figure');
+    fig.className = 'code';
+    const cap = document.createElement('figcaption');
+    const label = document.createElement('span');
+    label.textContent = lang;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '复制';
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code?.textContent ?? '');
+        btn.textContent = '已复制';
+        setTimeout(() => (btn.textContent = '复制'), 1500);
+      } catch {
+        btn.textContent = '复制失败';
+      }
+    });
+    cap.append(label, btn);
+    pre.parentNode?.insertBefore(fig, pre);
+    fig.append(cap, pre);
+  });
+
+  import '../../lib/article-toc';
+</script>
+</Base>

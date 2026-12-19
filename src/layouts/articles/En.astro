@@ -1,0 +1,153 @@
+---
+import { config } from '../../../site.config.mjs';
+import Base from '../Base.astro';
+import SeriesNav from '../../components/SeriesNav.astro';
+import ArticleLinks from '../../components/ArticleLinks.astro';
+import SolutionLinks from '../../components/SolutionLinks.astro';
+import ArticleFrame from '../../components/ArticleFrame.astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { COLUMNS } from '../../content.config';
+import { getSeriesItems, readerUrl, referenceAnchor } from '../../lib/series';
+import { SERIES_ID } from '../../data/claude-code-series';
+
+interface Props { entry: CollectionEntry<'blogEn'>; reader?: boolean }
+const { entry, reader = false } = Astro.props;
+const order = entry.data.order ?? 0;
+const { Content, headings } = await render(entry);
+const col = COLUMNS.find((c) => c.id === entry.data.column);
+const colName = col?.en ?? '';
+
+let altHref: string | undefined;
+try {
+  const zh = await getCollection('blog', ({ data }) => !data.draft);
+  if (zh.some((p) => p.id === entry.id)) altHref = `/${entry.id}/`;
+} catch {
+  altHref = undefined;
+}
+
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const referenceId = entry.data.series === SERIES_ID ? referenceAnchor(headings) : undefined;
+if (referenceId && entry.data.sources?.length) toc.push({ depth: 2, slug: referenceId, text: 'References' });
+
+const isSeries = entry.data.series === SERIES_ID;
+const seriesItems = isSeries ? await getSeriesItems('en') : [];
+const SITE = config.url;
+const url = `${SITE}/en/${entry.id}/`;
+const iso = entry.data.date.toISOString();
+const localIso = iso.slice(0, 10) + 'T00:00:00+08:00';
+const modifiedIso = (entry.data.updated ?? entry.data.date).toISOString().slice(0, 10) + 'T00:00:00+08:00';
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+
+const articleLd = {
+  '@type': 'BlogPosting',
+  '@id': `${url}#article`,
+  headline: entry.data.title,
+  description: entry.data.description ?? entry.data.tldr ?? '',
+  datePublished: localIso,
+  dateModified: modifiedIso,
+  inLanguage: 'en',
+  articleSection: `L${col?.no} ${colName}`,
+  keywords: entry.data.tags.join(', '),
+  citation: entry.data.sources?.map(source => source.url),
+  url,
+  mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+  author: { '@type': 'Person', '@id': `${SITE}/#person`, name: config.author },
+  publisher: { '@id': `${SITE}/#org` },
+  isPartOf: entry.data.solutions.length ? [
+    { '@id': `${SITE}/#website` },
+    ...entry.data.solutions.map(id => ({ '@id': `${SITE}/en/solutions/${id}/` })),
+  ] : { '@id': `${SITE}/#website` },
+  image: {
+    '@type': 'ImageObject',
+    url: `${SITE}/og/${entry.data.column}.jpg`,
+    width: 1200,
+    height: 630,
+  },
+};
+
+const breadcrumbLd = {
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/en/` },
+    { '@type': 'ListItem', position: 2,
+      name: reader ? 'Reading Claude Code' : col ? `L${col.no} ${colName}` : colName,
+      item: reader ? `${SITE}/en/series/claude-code/` : `${SITE}/en/${col?.id}/` },
+    { '@type': 'ListItem', position: 3, name: entry.data.title, item: url },
+  ],
+};
+---
+<Base
+  title={`${entry.data.title} · ${config.name}`}
+  description={entry.data.description ?? entry.data.tldr ?? entry.data.title}
+  variant="wide"
+  lang="en"
+  altHref={altHref}
+  canonicalPath={reader ? `/en/${entry.id}/` : undefined}
+  languageSwitch={reader ? readerUrl('zh', order) : altHref}
+  ogType="article"
+  image={`/og/${entry.data.column}.jpg`}
+  publishedTime={iso}
+  modifiedTime={modifiedIso}
+  breadcrumb={reader ? [{ label: 'Home', href: '/en/' }, {label: 'Reading Claude Code', href:'/en/series/claude-code/'}, {label: String(order).padStart(2,'0')}] : [{ label: 'Home', href: '/en/' }, { label: col ? `L${col.no} ${colName}` : colName }, { label: entry.data.title }]}
+  jsonLd={[articleLd, breadcrumbLd]}
+>
+  <ArticleFrame lang="en" {reader} {toc} {order} items={seriesItems} articleHref={`/en/${entry.id}/`}
+    backHref={`/en/${entry.data.column}/`} backLabel={`L${col?.no} ${colName}`}>
+    <article class="post">
+      {reader && <div class="reader-kicker">Reading Claude Code <span>/</span> {String(order).padStart(2, '0')}</div>}
+      <h1>{entry.data.title}</h1>
+      {entry.data.description && <p class="post-sub">{entry.data.description}</p>}
+      <p class="post-meta mono">
+        <time datetime={iso}>{fmt(entry.data.date)}</time>
+        {entry.data.tags.map((t) => (<><span class="sep">·</span><a href={`/en/tags/${encodeURIComponent(t)}/`}>{t}</a></>))}
+      </p>
+
+      {isSeries && !reader && (
+        <p class="series-badge">
+          <a href="/en/series/claude-code/">Reading Claude Code</a>
+          <span class="sep">·</span>
+          <span>{entry.data.order === 0 ? 'Introduction' : `Chapter ${entry.data.order}`}</span>
+          <a class="reader-open" href={readerUrl('en', order)}>Read in series →</a>
+        </p>
+      )}
+
+      {entry.data.tldr && (
+        <div class="tldr">
+          <b>In short</b>
+          <p>{entry.data.tldr}</p>
+        </div>
+      )}
+
+      <Content />
+      {entry.data.solutions.length > 0 && <SolutionLinks lang="en" id={entry.id} />}
+      <ArticleLinks lang="en" sources={entry.data.sources} items={seriesItems} {reader} {referenceId}
+        orders={entry.data.relatedChapters} current={entry.data.order} />
+
+      {isSeries && (
+        <SeriesNav lang="en" items={seriesItems} currentOrder={order} {reader} />
+      )}
+
+      {config.comments && <section class="comments" id="comments">
+        <h2>Comments</h2>
+        <div id="artalk" data-site={config.name} data-comment-key={entry.data.commentKey ?? ('/' + entry.id + '/')}></div>
+      </section>}
+    </article>
+  </ArticleFrame>
+<script>
+  import '../../lib/article-toc';
+</script>
+<script>import '../../lib/comments';</script>
+
+</Base>
+
+
+
+<style>
+  .comments-block {
+    margin-top: 64px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+  .comments-block h2 { font-size: 22px; margin: 0 0 8px; }
+  .comments-hint { color: var(--ink-3); font-size: 14px; margin: 0 0 20px; }
+</style>

@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import { config } from '../../../site.config.mjs';
+---
+<Base lang="en" title={"Contribute · " + config.name} description="Share a reproducible example with your sources. Contributions should include both Chinese and English versions." variant="wide" altHref="/contribute/">
+  <section class="page-head">
+    <h1>Contribute</h1>
+    <p class="tagline">Share a reproducible example with your sources. Contributions should include both Chinese and English versions.</p>
+    <p>{config.author} · <a href="/en/">{config.name}</a></p>
+  </section>
+</Base>

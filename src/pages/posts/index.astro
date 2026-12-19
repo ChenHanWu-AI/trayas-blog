@@ -1,0 +1,51 @@
+---
+import { config } from '../../../site.config.mjs';
+import Base from '../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { COLUMNS } from '../../content.config';
+
+const all = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+const groups = COLUMNS.map((c) => ({
+  col: c,
+  posts: all.filter((p) => p.data.column === c.id),
+})).filter((g) => g.posts.length > 0);
+---
+<Base
+  title={"全部文章 · " + config.name}
+  description={`${config.name} 的全部文章，共 ${all.length} 篇，按 01 基础到 07 观察的 7 层结构排列。`}
+  variant="wide"
+  altHref="/en/posts/"
+  breadcrumb={[{ label: '首页', href: '/' }, { label: '全部文章' }]}
+>
+  <section class="page-head">
+    <h1>全部文章</h1>
+    <p class="tagline">共 {all.length} 篇 · 按层级从高到低排列</p>
+  </section>
+
+  <div class="page-body">
+    {groups.map((g) => (
+      <section>
+        <div class="section-head">
+          <h2><a href={`/${g.col.id}/`}>{g.col.no} {g.col.name}</a></h2>
+          <span class="count mono">{g.posts.length} 篇</span>
+        </div>
+        <ul class="posts">
+          {g.posts.map((p) => (
+            <li>
+              <a href={`/${p.id}/`}>
+                <span class="date">{fmt(p.data.date)}<span class="col">{g.col.name}</span></span>
+                <span class="body">
+                  <h3>{p.data.title}</h3>
+                  {p.data.description && <p>{p.data.description}</p>}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>

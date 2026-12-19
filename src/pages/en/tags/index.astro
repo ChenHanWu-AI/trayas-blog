@@ -1,0 +1,46 @@
+---
+import { config } from '../../../../site.config.mjs';
+import Base from '../../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+
+const posts = await getCollection('blogEn', ({ data }) => !data.draft);
+const counts = new Map<string, number>();
+for (const p of posts) for (const t of p.data.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en'));
+---
+<Base
+  title={"Tags · " + config.name}
+  description={"Browse every topic covered on " + config.name + ": agents, LLMs, harnesses, opinions and production practice."}
+  variant="wide"
+  lang="en"
+  altHref="/tags/"
+  breadcrumb={[{ label: 'Home', href: '/en/' }, { label: 'Tags' }]}
+>
+  <div class="page-body tags-page">
+    <h1>Tags</h1>
+    <p class="lede">{tags.length} topics across {posts.length} article{posts.length > 1 ? 's' : ''}.</p>
+    <ul class="tag-cloud">
+      {tags.map(([name, n]) => (
+        <li>
+          <a href={`/en/tags/${encodeURIComponent(name)}/`}>
+            {name}<span>{n}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .tags-page { max-width: 760px; }
+  .tags-page h1 { font-size: 40px; margin: 0 0 10px; }
+  .tags-page .lede { color: var(--ink-2); margin-bottom: 32px; }
+  .tag-cloud { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .tag-cloud a {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border: 1px solid var(--line); border-radius: 99px;
+    color: var(--ink-2); text-decoration: none; font-size: 14px;
+  }
+  .tag-cloud a:hover { border-color: var(--ink-3); color: var(--ink); }
+  .tag-cloud span { color: var(--ink-4); font-size: 12px; }
+</style>

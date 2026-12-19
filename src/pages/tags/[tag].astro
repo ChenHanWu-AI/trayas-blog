@@ -1,0 +1,47 @@
+---
+import { config } from '../../../site.config.mjs';
+import Base from '../../layouts/Base.astro';
+import { TAG_PAIRS, MIN_INDEXED_TAG_POSTS } from '../../data/tags';
+import { getCollection } from 'astro:content';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  const tags = [...new Set(posts.flatMap((p) => p.data.tags))];
+  return tags.map((tag) => ({ params: { tag }, props: { tag } }));
+}
+
+const { tag } = Astro.props;
+const posts = (await getCollection('blog', ({ data }) => data.tags.includes(tag) && !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+<Base
+  noindex={posts.length < MIN_INDEXED_TAG_POSTS}
+  title={`#${tag} · ${config.name}`}
+  description={`与「${tag}」相关的全部文章，共 ${posts.length} 篇，来自 ${config.name} 的 AI 分层笔记。`}
+  variant="wide"
+  altHref={TAG_PAIRS[tag] ? `/en/tags/${encodeURIComponent(TAG_PAIRS[tag])}/` : undefined}
+  breadcrumb={[{ label: '首页', href: '/' }, { label: '标签' }, { label: '#' + tag }]}
+>
+  <section class="page-head">
+    <h1>#{tag}</h1>
+    <p class="tagline">共 {posts.length} 篇</p>
+  </section>
+
+  <div class="page-body">
+    <ul class="posts">
+      {posts.map((p) => (
+        <li>
+          <a href={`/${p.id}/`}>
+            <span class="date">{fmt(p.data.date)}</span>
+            <span class="body">
+              <h3>{p.data.title}</h3>
+              {p.data.description && <p>{p.data.description}</p>}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>

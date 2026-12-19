@@ -1,0 +1,119 @@
+---
+import { modules, moduleChapters, type Lang, type SeriesItem } from '../lib/series';
+import '../styles/reader.css';
+
+interface Props {
+  lang: Lang;
+  reader: boolean;
+  toc: { slug: string; text: string; depth: number }[];
+  order: number;
+  items: SeriesItem[];
+  articleHref: string;
+  backHref: string;
+  backLabel: string;
+}
+const { lang, reader, toc, order, items, articleHref, backHref, backLabel } = Astro.props;
+const en = lang === 'en';
+const series = en ? '/en/series/claude-code/' : '/series/claude-code/';
+const outline = en ? 'Chapters' : '系列大纲';
+const contents = en ? 'On this page' : '本章目录';
+const done = items.filter(item => item.status === 'published').length;
+const intro = items.find(item => item.order === 0);
+const groups = modules.map(group => ({
+  ...group, chapters: moduleChapters(items, group.id).filter(item => item.order !== 0),
+}));
+---
+<div class={reader ? 'reader' : 'article-layout'}>
+  {reader && (
+    <>
+      <div class="reader-tools">
+        <button type="button" aria-haspopup="dialog" data-panel="chapters">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M7 3v14"/></svg>
+          {outline}
+        </button>
+        <a class="mode-switch" href={articleHref}>{en ? 'Article view' : '文章模式'}</a>
+        {toc.length > 0 && <button type="button" aria-haspopup="dialog" data-panel="sections">{contents}
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+        </button>}
+      </div>
+      <dialog class="reader-dialog">
+        <button class="reader-close" type="button" aria-label={en ? 'Close' : '关闭'} autofocus>×</button>
+      </dialog>
+      <nav class="reader-chapters" aria-label={outline}>
+        <a class="reader-home" href={series}>← {en ? 'Series overview' : '返回系列首页'}</a>
+        <div class="reader-label">{outline} <span>{done} / {items.length} {en ? 'published' : '已发布'}</span></div>
+        <div class="reader-progress" aria-hidden="true"><i style={`width:${done * 100 / items.length}%`}></i></div>
+        {intro && (intro.readerHref
+          ? <a class="reader-row" href={intro.readerHref} aria-current={order === 0 ? 'page' : undefined}>
+              <span>00</span>{intro.displayTitle}</a>
+          : <span class="reader-row unavailable"><span>00</span>{intro.displayTitle}</span>)}
+        {groups.map(group => (
+          <details open>
+            <summary>{group.title[lang]}</summary>
+            {group.chapters.map(item => (
+              item.readerHref || item.status === 'external'
+              ? <a class="reader-row" href={item.readerHref ?? item.href}
+                   aria-current={order === item.order ? 'page' : undefined}>
+                  <span>{String(item.order).padStart(2,'0')}</span>{item.displayTitle}{item.status === 'external' && ' ↗'}
+                </a>
+              : <span class="reader-row unavailable" title={en ? 'Coming soon' : '待发布'}>
+                  <span>{String(item.order).padStart(2,'0')}</span>{item.displayTitle}
+                </span>
+            ))}
+          </details>
+        ))}
+        {done < items.length && <p class="reader-hint">{en ? 'Gray chapters are coming soon.' : '灰色章节待发布'}</p>}
+      </nav>
+    </>
+  )}
+  <nav class={reader ? 'reader-sections' : 'toc'} aria-label={reader ? contents : en ? 'Contents' : '本文章节'}>
+    {reader ? <div class="reader-label">{contents}</div> : <>
+      <a class="back" href={backHref}>← {backLabel}</a>
+      <div class="toc-label">{en ? 'Contents' : '目录'}</div>
+    </>}
+    {toc.length > 0 && (
+      <div class="inner" id="toc-list">
+        {toc.map((h, idx) => (
+          <a href={`#${h.slug}`} class:list={[{ lvl3: h.depth === 3, cur: idx === 0 }]}>{h.text}</a>
+        ))}
+      </div>
+    )}
+    {reader && <a class="mode-switch" href={articleHref}>← {en ? 'Article view' : '切换文章模式'}</a>}
+  </nav>
+  <slot />
+</div>
+
+<script>
+  const reader = document.querySelector<HTMLElement>('.reader');
+  if (reader) {
+    const dialog = reader.querySelector('dialog')!;
+    const active = reader.querySelector<HTMLElement>('.reader-chapters [aria-current="page"]');
+    const reveal = () => {
+      if (!active) return;
+      const nav = active.closest('nav')!;
+      const offset = active.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+      if (offset > nav.clientHeight - 42) nav.scrollTop += offset - nav.clientHeight / 2;
+    };
+    reveal();
+    reader.querySelectorAll<HTMLButtonElement>('button[data-panel]').forEach(button => {
+      button.addEventListener('click', () => {
+        const panel = reader.querySelector<HTMLElement>('.reader-' + button.dataset.panel)!;
+        const anchor = document.createComment('reader navigation');
+        panel.before(anchor);
+        dialog.append(panel);
+        dialog.dataset.side = button.dataset.panel;
+        dialog.setAttribute('aria-label', panel.getAttribute('aria-label')!);
+        dialog.addEventListener('close', () => anchor.replaceWith(panel), { once: true });
+        dialog.showModal();
+        if (button.dataset.panel === 'chapters') reveal();
+      });
+    });
+    dialog.addEventListener('click', e => {
+      const target = e.target as Element;
+      if (target.closest('a,button') || target === dialog) dialog.close();
+    });
+    for (const width of [960, 1199]) {
+      matchMedia(`(max-width: ${width}px)`).addEventListener('change', () => dialog.close());
+    }
+  }
+</script>

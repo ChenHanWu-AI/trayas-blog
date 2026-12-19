@@ -1,0 +1,18 @@
+---
+import { projects } from '../lib/solutions';
+import type { Lang } from '../lib/series';
+interface Props { lang: Lang; id: string }
+const { lang, id } = Astro.props;
+const items = (await projects(lang)).filter(p => p.articles.some(a => a.id === id));
+---
+<aside class="solution-links">
+  <strong>{lang === 'en' ? 'Part of these solutions' : '所属解决方案'}</strong>
+  {items.map(p => <div>
+    <a href={p.href}>{p.title[lang]} →</a>
+    {p.articles.length > 1 && <ul>{p.articles.filter(a => a.id !== id).map(a => <li><a href={a.href}>{a.title}</a></li>)}</ul>}
+  </div>)}
+</aside>
+<style>
+  .solution-links { margin: 36px 0; padding: 20px 24px; border: 1px solid var(--line); border-left: 3px solid var(--accent); }
+  .solution-links div { margin-top: 10px; }
+</style>

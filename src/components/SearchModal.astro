@@ -1,0 +1,156 @@
+﻿---
+interface Props { lang?: 'zh' | 'en' }
+const { lang = 'zh' } = Astro.props;
+const isEn = lang === 'en';
+// 纯前端搜索：构建时生成 /search-index.json，浏览器里过滤
+---
+<div class="search-modal" id="search-modal" hidden>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label={isEn ? 'Search' : '搜索'}>
+    <input id="search-input" type="search" placeholder={isEn ? 'Search articles, concepts…' : '搜索文章、概念…'} autocomplete="off" />
+    <ul id="search-results"></ul>
+    <div class="empty" id="search-empty" hidden>{isEn ? 'No matching articles' : '没有匹配的文章'}</div>
+  </div>
+</div>
+
+<script>
+  const modal = document.getElementById('search-modal') as HTMLElement;
+  const isEn = document.documentElement.lang === 'en';
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const list = document.getElementById('search-results') as HTMLUListElement;
+  const empty = document.getElementById('search-empty') as HTMLElement;
+  const openBtn = document.getElementById('search-open') as HTMLButtonElement | null;
+
+  type Item = { title: string; description: string; url: string; column: string; tags: string[]; body?: string };
+  let index: Promise<Item[]> | undefined;
+  let sel = -1;
+  let lastQuery = '';
+
+  async function load(): Promise<Item[]> {
+    if (index) return index;
+    index = fetch(isEn ? '/en/search-index.json' : '/search-index.json', { cache: 'no-store' })
+      .then(res => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json() as Promise<Item[]>;
+      })
+      .catch(error => { index = undefined; throw error; });
+    return index;
+  }
+
+  function render(items: Item[]) {
+    list.innerHTML = '';
+    empty.hidden = items.length > 0 || !lastQuery.trim();
+    empty.textContent = isEn ? 'No matching articles' : '没有匹配的文章';
+    sel = items.length ? 0 : -1;
+    items.slice(0, 20).forEach((it, i) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = it.url;
+      if (i === 0) a.classList.add('sel');
+      a.innerHTML = `<span class="r-title"></span><span class="r-desc"></span>`;
+      const esc = (t: string) =>
+        t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+      const mark = (t: string) => {
+        const safe = esc(t);
+        const q = esc(lastQuery.trim());
+        if (!q) return safe;
+        const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        return safe.replace(re, (m) => `<mark>${m}</mark>`);
+      };
+      (a.querySelector('.r-title') as HTMLElement).innerHTML = mark(it.title);
+
+      // 命中正文时，给出上下文片段
+      const kw = lastQuery.trim();
+      let desc = `${it.column}${it.description ? ' · ' + it.description : ''}`;
+      const body = it.body || '';
+      const pos = kw ? body.toLowerCase().indexOf(kw.toLowerCase()) : -1;
+      if (pos >= 0 && !(it.description || '').toLowerCase().includes(kw.toLowerCase())) {
+        const start = Math.max(0, pos - 30);
+        const snippet = (start > 0 ? '…' : '') + body.slice(start, pos + kw.length + 60) + '…';
+        desc = snippet;
+      }
+      (a.querySelector('.r-desc') as HTMLElement).innerHTML = mark(desc);
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+  }
+
+  async function search(q: string) {
+    lastQuery = q;
+    const kw = q.trim().toLowerCase();
+    if (!kw) return render([]);
+    let items: Item[];
+    try {
+      items = await load();
+    } catch {
+      if (lastQuery !== q) return;
+      render([]);
+      empty.textContent = isEn ? 'Search unavailable. Try again.' : '搜索暂时不可用，请重试。';
+      return;
+    }
+    if (lastQuery !== q) return;
+    const scored = items
+      .map((it) => {
+        const title = it.title.toLowerCase();
+        const desc = (it.description || '').toLowerCase();
+        const tags = it.tags.join(' ').toLowerCase();
+        const body = (it.body || '').toLowerCase();
+        let score = 0;
+        if (title.includes(kw)) score += 10;
+        if (tags.includes(kw)) score += 5;
+        if (desc.includes(kw)) score += 3;
+        if (body.includes(kw)) score += 1;
+        return { it, score, body };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score);
+    render(scored.map((x) => x.it));
+  }
+
+  let opener: HTMLElement | null = null;
+  function show(source?: HTMLElement) {
+    if (!modal.hidden) return;
+    document.querySelector<HTMLDialogElement>('dialog.reader-dialog[open]')?.close();
+    opener = source ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    if (!opener || opener === document.body || opener.closest('.mobile-nav')) opener = openBtn;
+    document.querySelectorAll<HTMLElement>('body > :is(header,main,footer,.skip-link)').forEach(el => el.inert = true);
+    modal.hidden = false;
+    input.value = '';
+    lastQuery = '';
+    input.focus();
+    render([]);
+  }
+  function hide() {
+    modal.hidden = true;
+    document.querySelectorAll<HTMLElement>('body > :is(header,main,footer,.skip-link)').forEach(el => el.inert = false);
+    opener?.focus({preventScroll:true});
+  }
+
+  openBtn?.addEventListener('click', e => show(e.isTrusted ? openBtn : document.getElementById('search-open-hero') ?? openBtn));
+  modal.addEventListener('keydown', event => {
+    if (event.key !== 'Tab') return;
+    const last = list.querySelector<HTMLElement>('li:last-child a') ?? input;
+    if (event.shiftKey && document.activeElement === input) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      input.focus();
+    }
+  });
+  modal.addEventListener('click', (e) => { if (e.target === modal) hide(); });
+  input.addEventListener('input', () => search(input.value));
+  input.addEventListener('keydown', (e) => {
+    const links = list.querySelectorAll('a');
+    if (e.isComposing) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, links.length - 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); }
+    else if (e.key === 'Enter') { if (links[sel]) window.location.href = (links[sel] as HTMLAnchorElement).href; return; }
+    else if (e.key === 'Escape') { hide(); return; }
+    links.forEach((l, i) => l.classList.toggle('sel', i === sel));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); show(); }
+    if (e.key === 'Escape' && !modal.hidden) hide();
+  });
+</script>

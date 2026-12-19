@@ -1,0 +1,9 @@
+---
+import EnglishColumn from '../../../../components/EnglishColumn.astro';
+import { getCollection } from 'astro:content';
+import { extraPages } from '../../../../lib/column-pages';
+export async function getStaticPaths() {
+  return extraPages(await getCollection('blogEn', ({ data }) => !data.draft));
+}
+---
+<EnglishColumn col={Astro.props.col} page={Astro.props.page} />

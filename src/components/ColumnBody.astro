@@ -1,0 +1,96 @@
+---
+import { COLUMNS } from '../content.config';
+import { getCollection } from 'astro:content';
+
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
+
+export interface Props {
+  col: (typeof COLUMNS)[number];
+  posts: any[];
+  page: number;
+  totalPages: number;
+  base: string; // 例如 /harness/
+}
+
+const { col, posts, page, totalPages, base } = Astro.props;
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+import Pager from './Pager.astro';
+
+// 本栏目标签及计数
+const counts = new Map<string, number>();
+for (const p of posts) for (const t of p.data.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+const tags = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, n }));
+---
+<section class="layer-hero" style={`--hero-img:url('${col.hero}')`}>
+  <div class="top">
+    <div>
+      <h1>{col.name}</h1>
+      <p class="tagline">{col.tagline}</p>
+    </div>
+    <span class="no" aria-hidden="true">{col.no}</span>
+  </div>
+</section>
+
+<nav class="layer-strip" aria-label="七层导航">
+  {[...COLUMNS].reverse().map((c) => {
+    const n = allPosts.filter((p) => p.data.column === c.id).length;
+    return n === 0
+      ? <span class="ls-item empty">{c.no} {c.name}</span>
+      : <a class="ls-item" href={`/${c.id}/`} class:list={[{ current: c.id === col.id }]}>{c.no} {c.name}</a>;
+  })}
+</nav>
+
+{tags.length > 0 && (
+  <div class="tag-filter" id="tag-filter" aria-label="按标签筛选">
+    <button class="tf on" data-tag="">全部</button>
+    {tags.map((t) => (
+      <button class="tf" data-tag={t.name}>{t.name}<span>{t.n}</span></button>
+    ))}
+  </div>
+)}
+
+<div class="layer-list" id="list">
+  {posts.length === 0 && <p style="color:var(--ink-2);padding:24px 0;">这个栏目还在建设中。</p>}
+  {posts.map((p) => (
+    <a href={`/${p.id}/`} data-tags={(p.data.tags ?? []).join('|')}>
+      <span class="date">{fmt(p.data.date)}</span>
+      <span class="body">
+        <h2>{p.data.title}</h2>
+        {p.data.description && <span class="desc">{p.data.description}</span>}
+      </span>
+    </a>
+  ))}
+</div>
+
+<script>
+  const bar = document.getElementById('tag-filter');
+  if (bar) {
+    const btns = Array.from(bar.querySelectorAll<HTMLButtonElement>('.tf'));
+    const items = Array.from(document.querySelectorAll<HTMLElement>('#list > a'));
+    const active = new Set<string>();
+
+    const apply = () => {
+      items.forEach((el) => {
+        const tags = (el.dataset.tags || '').split('|').filter(Boolean);
+        const show = active.size === 0 || tags.some((t) => active.has(t));
+        el.hidden = !show;
+      });
+      btns.forEach((b) => {
+        const t = b.dataset.tag || '';
+        b.classList.toggle('on', t === '' ? active.size === 0 : active.has(t));
+      });
+    };
+
+    bar.addEventListener('click', (ev) => {
+      const btn = (ev.target as HTMLElement).closest<HTMLButtonElement>('.tf');
+      if (!btn) return;
+      const t = btn.dataset.tag || '';
+      if (!t) active.clear();
+      else if (active.has(t)) active.delete(t);
+      else active.add(t);
+      apply();
+    });
+  }
+</script>
+
+<Pager {base} {page} {totalPages} />

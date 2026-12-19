@@ -1,0 +1,65 @@
+---
+import { config } from '../../site.config.mjs';
+import Base from '../layouts/Base.astro';
+import Pager from './Pager.astro';
+import { PAGE_SIZE } from '../lib/column-pages';
+import { getCollection } from 'astro:content';
+import type { COLUMNS } from '../content.config';
+
+
+const enPosts = await getCollection('blogEn', ({ data }) => !data.draft);
+
+interface Props { col: (typeof COLUMNS)[number]; page?: number }
+const { col, page = 1 } = Astro.props;
+const suffix = page > 1 ? `page/${page}/` : '';
+const pageTitle = page > 1 ? ` · Page ${page}` : '';
+const colName = col.en;
+const posts = enPosts
+  .filter((p) => p.data.column === col.id)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+<Base
+  title={`${colName}${pageTitle} · ${config.name}`}
+  description={`${colName} — notes on ${colName.toLowerCase()} for people building AI agents.${pageTitle}`}
+  variant="wide"
+  lang="en"
+  noindex={posts.length === 0}
+  altHref={`/${col.id}/${suffix}`}
+  breadcrumb={[{ label: 'Home', href: '/en/' }, ...(page > 1
+    ? [{ label: colName, href: `/en/${col.id}/` }, { label: `Page ${page}` }]
+    : [{ label: colName }])]}
+>
+  <div class="page-body">
+    <h1>{colName}</h1>
+    <p class="lede">{posts.length > 0 ? `${posts.length} article${posts.length > 1 ? 's' : ''}.` : 'No English articles in this layer yet.'}</p>
+
+    <ul class="posts">
+      {posts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => (
+        <li>
+          <a href={`/en/${p.id}/`}>
+            <span class="date">{fmt(p.data.date)}</span>
+            <div class="body">
+              <h3>{p.data.title}</h3>
+              {p.data.description && <p>{p.data.description}</p>}
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <Pager base={`/en/${col.id}/`} page={page} totalPages={Math.ceil(posts.length / PAGE_SIZE)} en />
+  </div>
+</Base>
+
+<style>
+  .page-body { max-width: 760px; }
+  .page-body h1 { font-size: 40px; margin: 0 0 10px; }
+  .page-body .lede { color: var(--ink-2); margin-bottom: 32px; }
+  .posts { list-style: none; padding: 0; }
+  .posts li { border-top: 1px solid var(--line); }
+  .posts a { display: grid; grid-template-columns: 110px 1fr; gap: 20px; padding: 20px 0; text-decoration: none; color: inherit; }
+  .posts .date { color: var(--ink-3); font-size: 14px; }
+  .posts h3 { font-size: 19px; margin: 0 0 6px; }
+  @media (max-width: 540px) { .posts a { grid-template-columns: 1fr; gap: 6px; overflow-wrap: anywhere; } }
+  .posts p { margin: 0; color: var(--ink-2); font-size: 15px; }
+</style>

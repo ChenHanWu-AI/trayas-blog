@@ -1,0 +1,58 @@
+const entries = Array.from(document.querySelectorAll<HTMLAnchorElement>('#toc-list a'))
+  .map(link => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+  .filter(item => item.heading);
+
+if (entries.length) {
+  const switches = document.querySelectorAll<HTMLAnchorElement>('.reader-open, .mode-switch');
+  let current: HTMLAnchorElement | undefined;
+  const update = () => {
+    let active = entries[0].link;
+    for (const { link, heading } of entries) {
+      if (heading!.getBoundingClientRect().top > 100) break;
+      active = link;
+    }
+    if (window.scrollY > 0 && Math.ceil(window.scrollY + innerHeight) >= document.documentElement.scrollHeight) {
+      active = entries[entries.length - 1].link;
+    }
+    // A previous fragment stays in the URL even after scrolling back to the introduction.
+    const hash = window.scrollY > 0 && entries[0].heading!.getBoundingClientRect().top <= 100
+      ? active.hash : '';
+    for (const link of switches) if (link.hash !== hash) link.hash = hash;
+    if (active === current) return;
+    for (const { link } of entries) {
+      link.classList.toggle('cur', link === active);
+      if (link === active) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+    current = active;
+    const nav = active.closest<HTMLElement>('.reader-sections');
+    if (nav && nav.clientHeight > 0) {
+      const delta = active.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+      if (delta < 0 || delta + active.offsetHeight > nav.clientHeight) {
+        nav.scrollTop += delta - nav.clientHeight / 2;
+      }
+    }
+  };
+  update();
+  // Font swaps can shift the target after the browser's initial fragment jump.
+  const initial = entries.find(item => item.link.hash === location.hash)?.heading;
+  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (initial && switches.length && navigation?.type === 'navigate') {
+    const controller = new AbortController();
+    for (const event of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+      window.addEventListener(event, () => controller.abort(), { signal: controller.signal, passive: true });
+    }
+    document.fonts.ready.then(() => {
+      if (controller.signal.aborted) return;
+      controller.abort();
+      if (initial.matches(':target')) {
+        initial.scrollIntoView({ behavior: 'instant' });
+        update();
+      }
+    });
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+}
+
+export {};

@@ -1,0 +1,41 @@
+import { COLUMNS } from './data/columns';
+export { COLUMNS, COLUMN_IDS, layerNamesEn } from './data/columns';
+import { defineCollection, z } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { SERIES_ID } from './data/claude-code-series';
+
+const blogSchema = z.object({
+    title: z.string(),
+    description: z.string().optional(),
+    tldr: z.string().optional(),
+    sources: z.array(z.object({
+      title: z.string().trim().min(1),
+      url: z.string().url().regex(/^https?:\/\//i),
+    })).optional(),
+    relatedChapters: z.array(z.number().int().nonnegative()).optional(),
+    solutions: z.array(z.string().min(1)).default([]),
+    date: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    column: z.enum(COLUMNS.map(c => c.id) as [string, ...string[]]),
+    topic: z.string().optional(),
+    series: z.enum([SERIES_ID]).optional(),
+    commentKey: z.string().trim().min(1).optional(),
+    order: z.number().optional(),
+    tags: z.array(z.string()).default([]),
+    layer: z.string().optional(),
+    draft: z.boolean().default(false),
+    lang: z.enum(['zh', 'en']).optional(),
+    translatedFrom: z.string().optional(),
+  });
+
+const blog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
+  schema: blogSchema,
+});
+
+const blogEn = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/en/blog' }),
+  schema: blogSchema,
+});
+
+export const collections = { blog, blogEn };

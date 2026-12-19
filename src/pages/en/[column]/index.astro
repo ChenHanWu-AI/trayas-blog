@@ -1,0 +1,8 @@
+---
+import EnglishColumn from '../../../components/EnglishColumn.astro';
+import { COLUMNS } from '../../../content.config';
+export async function getStaticPaths() {
+  return COLUMNS.map(col => ({ params: { column: col.id }, props: { col } }));
+}
+---
+<EnglishColumn col={Astro.props.col} />

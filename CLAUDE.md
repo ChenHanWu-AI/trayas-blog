@@ -1,0 +1,1 @@
+Read and follow [AGENTS.md](AGENTS.md) and [the publishing guide](docs/guide.md) before editing content. Run npm run check before handing off changes.

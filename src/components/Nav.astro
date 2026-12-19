@@ -1,0 +1,126 @@
+---
+import { config } from '../../site.config.mjs';
+import { seriesMeta, seriesStatusLabel } from '../data/claude-code-series';
+import { directory } from '../lib/solutions';
+
+interface Crumb { label: string; href?: string }
+interface Props {
+  variant?: 'home' | 'wide';
+  breadcrumb?: Crumb[];
+  lang?: 'zh' | 'en';
+  switchHref?: string;
+}
+const { variant = 'home', breadcrumb = [], lang = 'zh', switchHref } = Astro.props;
+const isEn = lang === 'en';
+const path = Astro.url.pathname;
+const isHome = variant === 'home';
+const seriesHref = isEn ? '/en/series/claude-code/' : '/series/claude-code/';
+const seriesStatus = seriesStatusLabel[seriesMeta.status][lang];
+---
+<header class:list={['site', { wide: !isHome, home: isHome }]}>
+  <div class="bar">
+    <a href={isEn ? '/en/' : '/'} class="logo" aria-label={config.name}>
+      {config.logo ? <img src={config.logo} alt={config.name} width="480" height="90" decoding="async" /> : <strong>{config.name}</strong>}
+    </a>
+
+    <div class="nav-right">
+      {!isHome && breadcrumb.length > 0 && (
+        <nav class="crumb-inline" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+          {breadcrumb.map((c, i) => (
+            <>
+              {i > 0 && <span class="sep">/</span>}
+              {c.href ? <a href={c.href}>{c.label}</a> : <span class="cur">{c.label}</span>}
+            </>
+          ))}
+        </nav>
+      )}
+
+      <nav class="main-nav" aria-label={isEn ? 'Main navigation' : '主导航'}>
+        {isHome && <a href={directory(lang)} aria-current={path.includes('/solutions/') ? 'page' : undefined}>{isEn ? 'Solutions' : '解决方案'}</a>}
+        {isHome && (isEn ? (
+          <>
+            <div class="nav-series">
+              <a href={seriesHref} aria-haspopup="true">
+                Series <span class="nav-caret" aria-hidden="true"></span>
+              </a>
+              <div class="nav-series-menu">
+                <a href={seriesHref}>
+                  <span>{seriesMeta.title.en}</span>
+                  <span class="ns-status" data-status={seriesMeta.status}>{seriesStatus}</span>
+                </a>
+              </div>
+            </div>
+            <a href="/en/posts/">Articles</a>
+            <a href="/en/contribute/">Contribute</a>
+            <a href="/en/about/">About</a>
+          </>
+        ) : (
+          <>
+            <div class="nav-series">
+              <a href={seriesHref} aria-haspopup="true">
+                系列 <span class="nav-caret" aria-hidden="true"></span>
+              </a>
+              <div class="nav-series-menu">
+                <a href={seriesHref}>
+                  <span>{seriesMeta.title.zh}</span>
+                  <span class="ns-status" data-status={seriesMeta.status}>{seriesStatus}</span>
+                </a>
+              </div>
+            </div>
+            <a href="/contribute/">投稿</a>
+            <a href="/posts/">文章</a>
+            <a href="/about/">关于</a>
+          </>
+        ))}
+        {switchHref && (
+          <span class="lang-toggle" role="group" aria-label={isEn ? 'Language' : '语言'}>
+            {isEn ? (
+              <a href={switchHref} hreflang="zh-CN">中文</a>
+            ) : (
+              <span class="on">中文</span>
+            )}
+            {isEn ? (
+              <span class="on">EN</span>
+            ) : (
+              <a href={switchHref} hreflang="en">EN</a>
+            )}
+          </span>
+        )}
+        <button class="icon-btn" id="search-open" aria-label={isEn ? 'Search' : '搜索'}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M16.5 16.5L21 21"></path>
+          </svg>
+        </button>
+        <details class="mobile-nav">
+          <summary aria-label={isEn ? 'Navigation menu' : '导航菜单'}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 6h18M3 12h18M3 18h18" />
+            </svg>
+          </summary>
+          <div>
+            <a href={directory(lang)}>{isEn ? 'Solutions' : '解决方案'}</a>
+            <a href={seriesHref}>{isEn ? 'Series' : '系列'}</a>
+            <a href={isEn ? '/en/posts/' : '/posts/'}>{isEn ? 'Articles' : '文章'}</a>
+            <a href={isEn ? '/en/contribute/' : '/contribute/'}>{isEn ? 'Contribute' : '投稿'}</a>
+            <a href={isEn ? '/en/about/' : '/about/'}>{isEn ? 'About' : '关于'}</a>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </div>
+</header>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('.mobile-nav')!;
+  const closeOutside = (event: Event) => {
+    if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+  };
+  document.addEventListener('click', closeOutside);
+  document.addEventListener('focusin', closeOutside);
+  document.addEventListener('keydown', event => {
+    if (menu.open && event.key === 'Escape') {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  });
+</script>

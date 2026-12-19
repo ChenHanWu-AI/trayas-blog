@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { config } from '../../site.config.mjs';
+---
+<Base lang="zh" title={"投稿 · " + config.name} description="欢迎分享可以复现的工程经验。请注明资料来源，同时提供中文与英文稿件。" variant="wide" altHref="/en/contribute/">
+  <section class="page-head">
+    <h1>投稿</h1>
+    <p class="tagline">欢迎分享可以复现的工程经验。请注明资料来源，同时提供中文与英文稿件。</p>
+    <p>{config.author} · <a href="/">{config.name}</a></p>
+  </section>
+</Base>

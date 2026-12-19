@@ -1,0 +1,10 @@
+---
+import SolutionPage from '../../../components/SolutionPage.astro';
+import { projects } from '../../../lib/solutions';
+
+export async function getStaticPaths() {
+  const items = await projects('en');
+  return [undefined, ...items.map(item => item.id)].map(slug => ({ params: { slug } }));
+}
+---
+<SolutionPage lang="en" slug={Astro.params.slug} />

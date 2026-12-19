@@ -1,0 +1,110 @@
+import { getCollection } from 'astro:content';
+import {
+  chapters,
+  modules,
+  seriesMeta,
+  seriesStatusLabel,
+  type SeriesChapter,
+} from '../data/claude-code-series';
+
+export type Lang = 'zh' | 'en';
+
+export type SeriesItem = SeriesChapter & {
+  /** 当前语言下的标题：有文章用文章标题，否则用骨架占位 */
+  displayTitle: string;
+  href?: string;
+  readerHref?: string;
+  status: 'published' | 'external' | 'building';
+};
+
+function collectionOf(lang: Lang) {
+  return lang === 'en' ? ('blogEn' as const) : ('blog' as const);
+}
+
+export function readerUrl(lang: Lang, order: number) {
+  return `${lang === 'en' ? '/en' : ''}/series/${seriesMeta.id}/${String(order).padStart(2, '0')}/`;
+}
+
+export function referenceAnchor(headings: { slug: string }[]) {
+  const ids = new Set(headings.map(heading => heading.slug));
+  let id = 'article-references';
+  for (let i = 2; ids.has(id); i++) id = 'article-references-' + i;
+  return id;
+}
+
+export async function readerPaths(lang: Lang) {
+  const posts = await getCollection(collectionOf(lang), ({ data }) =>
+    !data.draft && data.series === seriesMeta.id && typeof data.order === 'number');
+  return posts.map(entry => ({
+    params: { chapter: String(entry.data.order).padStart(2, '0') },
+    props: { entry, reader: true },
+  }));
+}
+
+/**
+ * 按语言合并「骨架」与「真实文章」。
+ * 匹配键是 series + order —— 发布文章只需要写 frontmatter，无需回骨架登记。
+ */
+export async function getSeriesItems(lang: Lang): Promise<SeriesItem[]> {
+  const posts = await getCollection(
+    collectionOf(lang),
+    ({ data }) => !data.draft && data.series === seriesMeta.id,
+  );
+  const byOrder = new Map(
+    posts
+      .filter((p) => typeof p.data.order === 'number')
+      .map((p) => [p.data.order as number, p]),
+  );
+
+  return chapters
+    .slice()
+    .sort((a, b) => a.order - b.order)
+    .map((chapter) => {
+      const post = byOrder.get(chapter.order);
+      if (post) {
+        return {
+          ...chapter,
+          displayTitle: post.data.title,
+          href: lang === 'en' ? `/en/${post.id}/` : `/${post.id}/`,
+          readerHref: readerUrl(lang, chapter.order),
+          status: 'published' as const,
+        };
+      }
+      const external = chapter.external?.[lang];
+      if (external) {
+        return {
+          ...chapter,
+          displayTitle: chapter.title[lang],
+          href: external,
+          status: 'external' as const,
+        };
+      }
+      return {
+        ...chapter,
+        displayTitle: chapter.title[lang],
+        status: 'building' as const,
+      };
+    });
+}
+
+/** 某个模块下的章节 */
+export function moduleChapters(items: SeriesItem[], moduleId: string): SeriesItem[] {
+  return items.filter((item) => item.module === moduleId);
+}
+
+export { modules, seriesMeta, seriesStatusLabel };
+
+export async function seriesListing(lang: Lang, origin: string): Promise<string[]> {
+  const items = await getSeriesItems(lang);
+  const published = items.filter(item => item.status === 'published' && item.href);
+  const en = lang === 'en';
+  const url = origin + (en ? '/en' : '') + '/series/claude-code/';
+  const progress = `${published.length}/${items.length}`;
+  return [
+    en ? '## Featured series' : '## 核心技术系列',
+    '',
+    `- [${seriesMeta.title[lang]}](${url}) — ${en ? progress + ' published' : '已发布 ' + progress + ' 章'}`,
+    ...published.map(item => `  - [${item.displayTitle}](${origin}${item.href})`),
+    '',
+  ];
+}

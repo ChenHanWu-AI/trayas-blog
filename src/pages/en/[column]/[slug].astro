@@ -1,0 +1,13 @@
+---
+import { getCollection } from 'astro:content';
+import Article from '../../../layouts/articles/En.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blogEn', ({ data }) => !data.draft);
+  return posts.map(entry => ({
+    params: { column: entry.data.column, slug: entry.id.split('/').pop() },
+    props: { entry },
+  }));
+}
+---
+<Article entry={Astro.props.entry} />

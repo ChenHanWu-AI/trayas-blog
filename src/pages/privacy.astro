@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { config } from '../../site.config.mjs';
+---
+<Base lang="zh" title={"隐私 · " + config.name} description="模板默认不开启统计，搜索在浏览器内完成。托管服务可能记录访问日志。" variant="wide" altHref="/en/privacy/">
+  <section class="page-head">
+    <h1>隐私</h1>
+    <p class="tagline">模板默认不开启统计，搜索在浏览器内完成。托管服务可能记录访问日志。</p>
+    <p>{config.author} · <a href="/">{config.name}</a></p>
+  </section>
+</Base>

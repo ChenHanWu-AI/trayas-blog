@@ -1,0 +1,63 @@
+---
+import { config } from '../../../../site.config.mjs';
+import Base from '../../../layouts/Base.astro';
+import { REVERSE_TAG_PAIRS, MIN_INDEXED_TAG_POSTS } from '../../../data/tags';
+import { getCollection } from 'astro:content';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blogEn', ({ data }) => !data.draft);
+  const set = new Set<string>();
+  for (const p of posts) for (const t of p.data.tags ?? []) set.add(t);
+  return [...set].map((tag) => ({ params: { tag }, props: { tag } }));
+}
+
+const { tag } = Astro.props;
+const all = await getCollection('blogEn', ({ data }) => !data.draft);
+const posts = all
+  .filter((p) => (p.data.tags ?? []).includes(tag))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+<Base
+  noindex={posts.length < MIN_INDEXED_TAG_POSTS}
+  title={`${tag} · ${config.name}`}
+  description={`Articles tagged ${tag} on ${config.name} — ${posts.length} in total.`}
+  variant="wide"
+  lang="en"
+  altHref={REVERSE_TAG_PAIRS[tag] ? `/tags/${encodeURIComponent(REVERSE_TAG_PAIRS[tag])}/` : undefined}
+  breadcrumb={[{ label: 'Home', href: '/en/' }, { label: 'Tags', href: '/en/tags/' }, { label: tag }]}
+>
+  <div class="page-body">
+    <p class="crumb-back"><a href="/en/tags/">← All tags</a></p>
+    <h1>{tag}</h1>
+    <p class="lede">{posts.length} article{posts.length > 1 ? 's' : ''}.</p>
+
+    <ul class="posts">
+      {posts.map((p) => (
+        <li>
+          <a href={`/en/${p.id}/`}>
+            <span class="date">{fmt(p.data.date)}</span>
+            <div class="body">
+              <h3>{p.data.title}</h3>
+              {p.data.description && <p>{p.data.description}</p>}
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .page-body { max-width: 760px; }
+  .crumb-back { margin: 0 0 18px; font-size: 14px; }
+  .crumb-back a { color: var(--ink-2); text-decoration: none; }
+  .page-body h1 { font-size: 40px; margin: 0 0 10px; }
+  .page-body .lede { color: var(--ink-2); margin-bottom: 32px; }
+  .posts { list-style: none; padding: 0; }
+  .posts li { border-top: 1px solid var(--line); }
+  .posts a { display: grid; grid-template-columns: 110px 1fr; gap: 20px; padding: 20px 0; text-decoration: none; color: inherit; }
+  .posts .date { color: var(--ink-3); font-size: 14px; }
+  .posts h2 { font-size: 19px; margin: 0 0 6px; }
+  .posts p { margin: 0; color: var(--ink-2); font-size: 15px; }
+</style>

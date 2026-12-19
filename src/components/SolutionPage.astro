@@ -1,0 +1,229 @@
+---
+import { config } from '../../site.config.mjs';
+import Base from '../layouts/Base.astro';
+import { industries, scenarios, platforms } from '../data/solutions';
+import { projects, directory, demo } from '../lib/solutions';
+import type { Lang } from '../lib/series';
+interface Props { lang: Lang; slug?: string }
+const { lang, slug } = Astro.props;
+const en = lang === 'en';
+const other = en ? 'zh' : 'en';
+const items = await projects(lang);
+const project = items.find(p => p.id === slug);
+const root = directory(lang);
+const alt = project ? (await projects(other)).find(p => p.id === slug)?.href : directory(other);
+const label = en ? 'Solutions' : '解决方案';
+const title = project?.title[lang] ?? label;
+const intro = project?.summary[lang] ?? (en ? 'Explore AI projects by industry, platform and use case.' : '按行业、平台和业务场景，查找公开的 AI 项目实践。');
+const links = project ? project.articles : items;
+const canonical = new URL(project?.href ?? root, Astro.site).href;
+const sectionTitle = en ? 'AI solutions by industry and use case' : '行业 AI 解决方案与项目实践';
+const pageTitle = project ? title + (en ? ' · Solutions' : ' · 解决方案') : sectionTitle;
+const dates = (project ? [project] : items).flatMap(p => [p.updated ?? '', ...p.articles.map(a => a.modified)]);
+const last = dates.sort().at(-1);
+const modified = last ? last + 'T00:00:00+08:00' : undefined;
+const crumbs = [
+  { name: en ? 'Home' : '首页', url: en ? '/en/' : '/' },
+  { name: label, url: root },
+  ...(project ? [{ name: title, url: project.href }] : []),
+];
+const jsonLd = [{
+  '@id': canonical, dateModified: modified,
+  isPartOf: { '@id': new URL('/#website', Astro.site).href },
+  '@type': 'CollectionPage', name: title, description: intro, inLanguage: en ? 'en' : 'zh-CN',
+  url: canonical, mainEntity: { '@type': 'ItemList', numberOfItems: links.length,
+    itemListElement: links.map((item, i) => ({ '@type': 'ListItem', position: i + 1,
+      name: typeof item.title === 'string' ? item.title : item.title[lang], url: new URL(item.href, Astro.site).href })) },
+}, {
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c,i) => ({ '@type':'ListItem', position:i+1, name:c.name, item:new URL(c.url,Astro.site).href })),
+}];
+const sectors = Object.entries(industries).filter(([id]) => items.some(p => p.industry === id));
+const groups = Object.entries(scenarios).filter(([id]) => items.some(p => p.scenario === id));
+const filters = Object.entries(platforms).filter(([id]) => items.some(p => p.platforms.some(x => x === id)));
+const filterUrl = (key: string, id: string) => root + '?' + key + '=' + id;
+const all = en ? 'All solutions' : '全部方案';
+const exampleTitles = en ? ['Collect campaign data', 'Analyze results', 'Review decisions'] : ['广告数据采集与整理','投放效果分析','复盘投放决策'];
+---
+<Base lang={lang} title={pageTitle + " · " + config.name} description={intro} noindex={demo || !items.length}
+  altHref={alt} jsonLd={jsonLd}>
+  <div class="library">
+    {demo && <div class="notice">{en ? 'Local preview · Illustrative examples only' : '本地预览 · 以下为界面示例，非已发布案例'}</div>}
+    <aside>
+      <button class="toggle" aria-expanded="false" aria-controls="library-menu">{en ? 'Browse solutions' : '浏览目录'} ☰</button>
+      <nav id="library-menu" aria-label={label}>
+        <a class="brand" href={root}>{label}</a>
+        {items.length > 0 && <form action={root} role="search">
+          <input name="q" type="search" placeholder={en ? 'Search solutions' : '搜索方案'} aria-label={en ? 'Search solutions' : '搜索方案'} />
+        </form>}
+        <h2>{items.length ? (en ? 'By industry' : '按行业浏览') : (en ? 'Directory' : '目录')}</h2>
+        <a data-choice="all" href={root} aria-current={!items.length ? 'true' : undefined}>{all}</a>
+        {sectors.map(([id,t]) => <a data-choice="industry" data-id={id} href={filterUrl('industry',id)} aria-current={project?.industry === id ? 'true' : undefined}>{t[lang]}</a>)}
+        {items.length > 0 ? <h2>{en ? 'By use case' : '按场景浏览'}</h2> : <>
+          <h2>{en ? 'Explore' : '继续阅读'}</h2>
+          <a href={en ? '/en/series/claude-code/' : '/series/claude-code/'}>{en ? 'Reading Claude Code' : 'Claude Code 源码解读'}</a>
+          <a href={en ? '/en/posts/' : '/posts/'}>{en ? 'All articles' : '全部文章'}</a>
+        </>}
+        {groups.map(([id,t]) => <a data-choice="scenario" data-id={id} href={filterUrl('scenario',id)}>{t[lang]}</a>)}
+        <small>{en ? 'Free to read' : '免费公开阅读'}</small>
+      </nav>
+    </aside>
+    <div class="content">
+      <div class="crumb"><a href={root}>{label}</a> / {project ? <a href={filterUrl('industry',project.industry)}>{industries[project.industry][lang]}</a> : <span id="selection">{all}</span>}</div>
+      <h1>{title}</h1>
+      <p class="intro">{intro}</p>
+      {project ? <>
+        <div class="meta">{[scenarios[project.scenario][lang], ...project.platforms.map(x => platforms[x][lang])].join('　/　')}</div>
+        {project.steps?.length && <section class="steps">
+          <h2>{en ? 'Approach' : '实施思路'}</h2>
+          <ol>{project.steps.map(step => <li>{step[lang]}</li>)}</ol>
+        </section>}
+        <h2>{en ? 'Field notes' : '实践记录'}</h2>
+        {project.articles.map((a,i) => <a class="entry" href={a.href}><b>{String(i+1).padStart(2,'0')}</b>
+          <div><strong>{a.title}</strong>{a.summary && <small>{a.summary}</small>}</div><time>{a.date}</time><span>→</span></a>)}
+        {project.demo && (project.id === 'qianchuan' ? exampleTitles : [project.title[lang]]).map((name,i) =>
+          <div class="entry"><b>0{i+1}</b><strong>{name}</strong><small>{en ? 'Example' : '示例'}</small></div>)}
+        <a class="back" href={root}>← {all}</a>
+      </> : !items.length ? <div class="blank">
+        <strong>{en ? 'Under construction' : '建设中'}</strong>
+        <p>{en ? 'The first project is coming soon. Each project will bring together the business problem, implementation and lessons learned.' : '首个方案正在整理中。这里将按项目收录业务背景、实施过程和复盘记录。'}</p>
+        <a href={en ? '/en/posts/' : '/posts/'}>{en ? 'Browse articles' : '浏览全部文章'} →</a>
+      </div> : <div id="catalog" data-all={all}>
+        {filters.length > 0 && <div class="filters">
+          <span>{en ? 'Platform' : '平台'}</span>
+          <button data-platform="">{en ? 'All' : '全部'}</button>
+          {filters.map(([id,t]) => <button data-platform={id}>{t[lang]}</button>)}
+          {items.some(p => p.platforms.length > 1) && <button data-platform="multi">{en ? 'Cross-platform' : '跨平台'}</button>}
+        </div>}
+        <div class="count" aria-live="polite"></div>
+        {groups.map(([id,t]) => <section data-group={id}>
+          <h2>{t[lang]}</h2>
+          {items.filter(p => p.scenario === id).map(p => <a class="entry" href={p.href}
+            data-industry={p.industry} data-platforms={p.platforms.join(' ')}
+            data-keywords={[industries[p.industry][lang],t[lang],...p.platforms.map(k => platforms[k][lang])].join(' ')}>
+            <div><strong>{p.title[lang]}</strong><small>{p.summary[lang]}</small></div>
+            <span>{p.platforms.length > 1 ? (en ? 'Cross-platform' : '跨平台') : p.platforms.length ? platforms[p.platforms[0]][lang] : industries[p.industry][lang]}</span>
+            <b>→</b>
+          </a>)}
+        </section>)}
+        <a class="back" hidden href={root}>{en ? 'Clear filters' : '清除筛选条件'} →</a>
+      </div>}
+    </div>
+  </div>
+</Base>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.library .toggle');
+  toggle?.addEventListener('click', () => {
+    toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  });
+  const catalog = document.querySelector<HTMLElement>('#catalog');
+  if (catalog) {
+    const en = document.documentElement.lang === 'en';
+    const input = document.querySelector<HTMLInputElement>('.library input')!;
+    const choices = document.querySelectorAll<HTMLAnchorElement>('.library [data-choice]');
+    const buttons = catalog.querySelectorAll<HTMLButtonElement>('[data-platform]');
+    function render() {
+      const params = new URLSearchParams(location.search);
+      const q = params.get('q') ?? '';
+      input.value = q;
+      let label = catalog!.dataset.all!;
+      choices.forEach(a => {
+        const type = a.dataset.choice!;
+        const active = type === 'all' ? !params.has('industry') && !params.has('scenario') : params.get(type) === a.dataset.id;
+        a.setAttribute('aria-current', String(active));
+        if (active) label = a.textContent!.trim();
+      });
+      document.querySelector('#selection')!.textContent = label;
+      document.querySelector('.library h1')!.textContent = label;
+      const available = new Set<string>();
+      let count = 0;
+      catalog!.querySelectorAll<HTMLElement>('section').forEach(group => {
+        let visible = false;
+        group.querySelectorAll<HTMLAnchorElement>('.entry').forEach(row => {
+          const ids = row.dataset.platforms!.split(' ').filter(Boolean);
+          if (ids.length > 1) ids.push('multi');
+          const included = (!params.has('industry') || params.get('industry') === row.dataset.industry)
+            && (!params.has('scenario') || params.get('scenario') === group.dataset.group);
+          if (included) ids.forEach(id => available.add(id));
+          row.hidden = !included || (params.has('platform') && !ids.includes(params.get('platform')!))
+            || !(row.textContent + ' ' + row.dataset.keywords).toLowerCase().includes(q.trim().toLowerCase());
+          if (!row.hidden) { visible = true; count++; }
+        });
+        group.hidden = !visible;
+      });
+      buttons.forEach(button => {
+        const id = button.dataset.platform!;
+        button.hidden = !!id && !available.has(id);
+        button.setAttribute('aria-pressed', String(id === (params.get('platform') ?? '')));
+        button.parentElement!.hidden = available.size === 0;
+      });
+      catalog!.querySelector('.count')!.textContent = en ? count + (count === 1 ? ' solution' : ' solutions') : count + ' 个方案';
+      catalog!.querySelector<HTMLAnchorElement>('.back')!.hidden = count > 0;
+    }
+    function update(key: string, value: string) {
+      const url = new URL(location.href);
+      if (value) url.searchParams.set(key,value);
+      else url.searchParams.delete(key);
+      history.replaceState(null,'',url);
+      render();
+    }
+    input.addEventListener('input', () => update('q',input.value));
+    input.form!.addEventListener('submit', event => {
+      event.preventDefault();
+      toggle?.setAttribute('aria-expanded','false');
+    });
+    buttons.forEach(button => button.addEventListener('click', () => update('platform',button.dataset.platform!)));
+    render();
+  }
+</script>
+<style>
+  .library { display:grid; grid-template-columns: 228px minmax(0,1fr); gap:0 52px; min-height:68vh; margin:0 0 72px; }
+  .library [hidden] { display:none; }
+  .notice { grid-column:1/-1; font-size:13px; color:var(--accent); padding:12px 0; border-bottom:1px solid var(--line); }
+  aside { border-right:1px solid var(--line); padding-right:24px; }
+  nav { position:sticky; top:0; padding:36px 0; max-height:100vh; overflow:auto; }
+  nav a { display:block; color:var(--ink); padding:8px 12px; font-size:15px; border-left:3px solid transparent; }
+  nav a:hover,.entry:hover strong,.crumb a:hover { color:var(--accent); }
+  nav a[aria-current=true] { background:var(--accent-soft); color:var(--accent); border-color:currentColor; font-weight:600; }
+  .brand { font-size:20px; font-weight:700; padding:0; border:none; }
+  input { margin:20px 0 0; border:1px solid var(--line); border-radius:6px; padding:10px; width:100%; font:inherit; font-size:15px; background:var(--bg); color:var(--ink); }
+  nav h2,nav small { display:block; margin:22px 0 8px; padding-top:20px; border-top:1px solid var(--line-2); font-size:13px; color:var(--ink-3); font-weight:500; }
+  .content { padding:40px 0; grid-column:2; min-width:0; overflow-wrap:anywhere; }
+  .crumb,.crumb a,.count,.meta,.entry span,time,small { font-size:14px; color:var(--ink-3); }
+  .crumb a { color:var(--accent); }
+  h1 { font-size:clamp(32px,4vw,48px); line-height:1.16; margin:21px 0 12px; letter-spacing:-.03em; }
+  .intro { color:var(--ink-2); margin:0 0 24px; line-height:1.75; }
+  .filters,.meta { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:16px 0; border-block:1px solid var(--line); }
+  .filters span { margin-right:8px; font-weight:600; }
+  button { cursor:pointer; font:inherit; font-size:14px; border:none; color:var(--ink); background:transparent; padding:6px 12px; border-radius:5px; }
+  button[aria-pressed=true] { background:var(--accent); color:var(--bg); }
+  .count { margin-top:16px; }
+  #catalog { counter-reset:section; }
+  .content h2 { font-size:22px; margin:32px 0 0; padding-bottom:14px; border-bottom:1px solid var(--line); }
+  .steps li { margin:12px 0; line-height:1.75; }
+  #catalog section h2:before { counter-increment:section; content:counter(section,decimal-leading-zero); font:600 18px monospace; color:var(--accent); margin-right:18px; }
+  .entry { display:flex; gap:18px; align-items:center; color:var(--ink); padding:20px 0; border-bottom:1px solid var(--line-2); }
+  .entry div,.entry>strong { flex:1; min-width:0; }
+  .entry strong { font-size:17px; font-weight:600; }
+  .entry small { display:block; margin-top:5px; line-height:1.55; }
+  .entry b,.back { color:var(--accent); }
+  .back,.blank { display:block; margin-top:36px; }
+  .blank { border-block:1px solid var(--line); padding:32px 0; }
+  .blank strong { color:var(--accent); font-size:20px; }
+  .blank p { color:var(--ink-2); line-height:1.8; margin:12px 0 24px; }
+  .toggle { display:none; }
+  @media(max-width:760px) {
+    .library { display:block; }
+    aside { border:0; border-bottom:1px solid var(--line); padding:0; }
+    .toggle { display:block; padding:14px 0; color:var(--accent); }
+    .toggle[aria-expanded=false]+nav { display:none; }
+    nav { position:static; padding:12px 0; }
+    .content { padding:24px 0; }
+    .entry { gap:10px; flex-wrap:wrap; }
+    .entry div { flex-basis:100%; }
+    .entry b:last-child { margin-left:auto; }
+    .filters { gap:4px; }
+    .filters button { padding:6px 9px; }
+    .brand,nav small { display:none; }
+  }
+</style>

@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { config } from '../../site.config.mjs';
+---
+<Base lang="zh" title={"关于 · " + config.name} description="一本中英双语的工程笔记，从算力和模型出发，记录 AI Agent 的实际开发过程。" variant="wide" altHref="/en/about/">
+  <section class="page-head">
+    <h1>关于</h1>
+    <p class="tagline">一本中英双语的工程笔记，从算力和模型出发，记录 AI Agent 的实际开发过程。</p>
+    <p>{config.author} · <a href="/">{config.name}</a></p>
+  </section>
+</Base>

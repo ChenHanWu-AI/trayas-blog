@@ -1,0 +1,50 @@
+---
+import { config } from '../../../../site.config.mjs';
+import Base from '../../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { layerNamesEn } from '../../../content.config';
+
+const posts = (await getCollection('blogEn', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+);
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+<Base
+  title={"All articles · " + config.name}
+  description={"Every English article on " + config.name + ", newest first."}
+  variant="wide"
+  lang="en"
+  altHref="/posts/"
+  breadcrumb={[{ label: 'Home', href: '/en/' }, { label: 'Articles' }]}
+>
+  <div class="page-body">
+    <h1>All articles</h1>
+    <p class="lede">{posts.length} article{posts.length > 1 ? 's' : ''}.</p>
+    <ul class="posts">
+      {posts.map((p) => (
+        <li>
+          <a href={`/en/${p.id}/`}>
+            <span class="date">{fmt(p.data.date)}<span class="col">{layerNamesEn[p.data.column]}</span></span>
+            <div class="body">
+              <h3>{p.data.title}</h3>
+              {p.data.description && <p>{p.data.description}</p>}
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .page-body { max-width: 760px; }
+  .page-body h1 { font-size: 40px; margin: 0 0 10px; }
+  .lede { color: var(--ink-2); margin-bottom: 32px; }
+  .posts { list-style: none; padding: 0; }
+  .posts li { border-top: 1px solid var(--line); }
+  .posts a { display: grid; grid-template-columns: 130px 1fr; gap: 20px; padding: 20px 0; text-decoration: none; color: inherit; }
+  .date { color: var(--ink-3); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+  .col { color: var(--accent); font-size: 12px; }
+  .posts h2 { font-size: 19px; margin: 0 0 6px; }
+  .posts p { margin: 0; color: var(--ink-2); font-size: 15px; }
+</style>

@@ -1,0 +1,8 @@
+---
+import { readerPaths } from '../../../../lib/series';
+import Article from '../../../../layouts/articles/En.astro';
+export async function getStaticPaths() {
+  return readerPaths('en');
+}
+---
+<Article entry={Astro.props.entry} reader />

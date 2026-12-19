@@ -1,0 +1,45 @@
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { parse } from 'parse5'
+import { config } from '../site.config.mjs'
+
+const read = path => readFileSync('dist/' + path,'utf8')
+const sitemap = read('sitemap-0.xml')
+const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]))
+assert.equal(urls.filter(u=>u.pathname.startsWith('/en/')).length * 2, urls.length)
+for (const u of urls) assert.equal(u.origin, config.url)
+function* elements(node) {
+  if (node.tagName) yield [node.tagName, Object.fromEntries(node.attrs.map(a=>[a.name,a.value])), node]
+  for (const child of node.childNodes || []) yield* elements(child)
+}
+const html = readdirSync('dist',{recursive:true}).filter(f=>f.endsWith('.html'))
+for (const file of html) {
+  const page = read(file)
+  const nodes = [...elements(parse(page))]
+  const canonical = nodes.find(([,a])=>a.rel==='canonical')?.[1].href
+  if (file !== '404.html') assert(canonical?.startsWith(config.url+'/'),file)
+  for (const [tag,a,node] of nodes) {
+    if (tag==='script' && a.type==='application/ld+json') JSON.parse(node.childNodes[0].value)
+    for (const raw of [a.href,a.src]) {
+      if (!raw?.startsWith('/') || raw.startsWith('//')) continue
+      const path = decodeURIComponent(new URL(raw,config.url).pathname)
+      assert(existsSync('dist'+path+(path.endsWith('/')?'index.html':'')), file+' -> '+path)
+    }
+  }
+}
+for (const prefix of ['', 'en/']) {
+  const posts = JSON.parse(read(prefix+'search-index.json')).filter(p=>p.commentKey)
+  const text = read(prefix+'llms-full.txt')
+  for (const post of posts) {
+    const link = config.url+post.url
+    assert(text.includes(link),link)
+    const article = read(post.url.slice(1)+'index.html')
+    const reader = [...elements(parse(article))].find(([,a])=>a.class==='reader-open')?.[1].href
+    if (!reader) continue
+    const view = read(reader.slice(1)+'index.html')
+    assert(view.includes('rel="canonical" href="'+link+'"'),reader)
+    assert(!sitemap.includes('<loc>'+config.url+reader+'</loc>'),reader)
+  }
+}
+if (config.url === 'https://example.com') console.log('Demo only: set url in site.config.mjs before deployment.')
+console.log('Verified',html.length,'pages, local links, JSON-LD, article exports and reader URLs.')

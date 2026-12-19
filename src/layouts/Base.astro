@@ -1,0 +1,209 @@
+---
+import { config } from '../../site.config.mjs';
+import Nav from '../components/Nav.astro';
+import SearchModal from '../components/SearchModal.astro';
+import '../styles/global.css';
+import { COLUMNS } from '../content.config';
+
+interface Props {
+  image?: string;
+  noindex?: boolean;
+  title?: string;
+  description?: string;
+  ogType?: 'website' | 'article';
+  variant?: 'home' | 'wide';
+  breadcrumb?: { label: string; href?: string }[];
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  publishedTime?: string;
+  modifiedTime?: string;
+  lang?: 'zh' | 'en';
+  altHref?: string;
+  canonicalPath?: string;
+  languageSwitch?: string;
+  translationStale?: string;
+}
+const {
+  title = config.name,
+  description = '从算力到模型，从上下文到 Harness —— 一个工程师视角的 AI 分层笔记。',
+  ogType = 'website',
+  variant = 'home',
+  breadcrumb = [],
+  jsonLd,
+  publishedTime,
+  modifiedTime,
+  image,
+  noindex = false,
+  lang = 'zh',
+  altHref,
+  canonicalPath,
+  languageSwitch = altHref,
+  translationStale,
+} = Astro.props;
+
+const isEn = lang === 'en';
+const isErrorPage = /^\/404(?:\.html|\/)?$/.test(Astro.url.pathname);
+
+const site = Astro.site ?? new URL(config.url);
+const canonical = new URL(canonicalPath ?? Astro.url.pathname, site);
+const ogImage = new URL(image ?? '/og/home.jpg', site);
+const layer = COLUMNS.find(c => ogImage.pathname === `/og/${c.id}.jpg`);
+const imageAlt = layer ? `${config.name} · ${isEn ? layer.en : layer.name}`
+  : ogImage.pathname.endsWith('/claude-code-series.jpg')
+    ? (isEn ? config.name + " · Reading Claude Code" : config.name + " · Claude Code 源码解读")
+    : (isEn ? config.name + " · Seven layers of AI" : config.name + " · AI 七层框架");
+const origin = site.origin;
+
+
+const layerTerms = COLUMNS.map((c) => ({
+  '@type': 'DefinedTerm',
+  name: isEn ? `L${c.no} ${c.en}` : `${c.no} ${c.name}`,
+  ...(isEn ? {} : { description: c.desc }),
+  url: isEn ? `${origin}/en/${c.id}/` : `${origin}/${c.id}/`,
+  inDefinedTermSet: { '@id': `${origin}/#layers` },
+}));
+
+const baseGraph: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${origin}/#org`,
+      name: config.name,
+      url: `${origin}/`,
+      description: isEn ? config.en : config.zh,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${origin}/icon-512.png`,
+        width: 512,
+        height: 512,
+      },
+    },
+    {
+      '@type': 'DefinedTermSet',
+      '@id': `${origin}/#layers`,
+      name: isEn ? config.name + " layer framework" : config.name + " 七层框架",
+      description: isEn
+        ? 'Content is organized into seven layers: 01 Foundations, 02 Compute, 03 Models, 04 Harness, 05 Engineering, 06 Delivery, 07 Observations.'
+        : '本站内容按七个层级组织：01 基础、02 算力、03 模型、04 Harness、05 工程、06 落地、07 观察。',
+      hasDefinedTerm: layerTerms,
+      publisher: { '@id': `${origin}/#org` },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      url: `${origin}/`,
+      name: config.name,
+      description: isEn ? config.en : config.zh,
+      inLanguage: isEn ? 'en' : 'zh-CN',
+      publisher: { '@id': `${origin}/#org` },
+    },
+    {
+      '@type': 'Person',
+      '@id': `${origin}/#person`,
+      name: config.author,
+      url: isEn ? `${origin}/en/about/` : `${origin}/about/`,
+    },
+  ],
+};
+
+const graph = jsonLd
+  ? { '@context': 'https://schema.org', '@graph': [
+      ...(baseGraph['@graph'] as unknown[]),
+      ...(Array.isArray(jsonLd) ? jsonLd : [jsonLd]),
+    ] }
+  : baseGraph;
+---
+<!doctype html>
+<html lang={isEn ? "en" : "zh-CN"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <link rel="preload" href="/fonts/space-grotesk-700-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/png" sizes="144x144" href="/favicon-144.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content={isEn ? 'en_US' : 'zh_CN'} />
+    <meta property="og:locale:alternate" content={isEn ? 'zh_CN' : 'en_US'} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage.href} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    {!isErrorPage && <meta property="og:url" content={canonical.href} />}
+    <meta property="og:site_name" content={config.name} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    {publishedTime && <meta property="article:author" content={config.author} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage.href} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+    {noindex && <meta name="robots" content="noindex,follow" />}
+    {!isErrorPage && <link rel="canonical" href={canonical.href} />}
+    {altHref && (
+      <>
+        <link rel="alternate" hreflang="zh-CN" href={new URL(isEn ? altHref : canonical.pathname, site).href} />
+        <link rel="alternate" hreflang="en" href={new URL(isEn ? canonical.pathname : altHref, site).href} />
+        {/* 站点以中文为主，x-default 指向中文版 */}
+        <link rel="alternate" hreflang="x-default" href={new URL(isEn ? altHref : canonical.pathname, site).href} />
+      </>
+    )}
+    <script type="application/ld+json" set:html={JSON.stringify(graph).replaceAll('<', '\\u003c')} />
+    <link rel="alternate" type="application/rss+xml" title={config.name} href={isEn ? "/en/rss.xml" : "/rss.xml"} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{isEn ? "Skip to content" : "跳到主内容"}</a>
+    <Nav variant={variant} breadcrumb={breadcrumb} lang={lang} switchHref={languageSwitch ?? (isEn ? "/" : "/en/")} />
+    <main id="main" class:list={['shell', { wide: variant === 'wide' }]}>
+      <slot />
+    </main>
+    <footer class="site">
+      <div class:list={['shell', { wide: variant === 'wide' }]}>
+        <div class="row">
+          <span>© {new Date().getFullYear()} {config.author} · {config.name}</span>
+          {isEn ? (
+            <span>
+              <a href="/en/rss.xml">RSS</a> ·
+              <a href="/en/solutions/">Solutions</a> ·
+              <a href="/en/series/claude-code/">Series</a> ·
+              <a href="/en/posts/">Articles</a> ·
+              <a href="/en/tags/">Tags</a> ·
+              <a href="/en/contribute/">Contribute</a> ·
+              <a href="/en/privacy/">Privacy</a> ·
+              <a href="/en/about/">About</a> ·
+              <a href={languageSwitch ?? '/'} hreflang="zh-CN">中文</a>
+            </span>
+          ) : (
+            <span>
+              <a href="/rss.xml">RSS</a> ·
+              <a href="/solutions/">解决方案</a> ·
+              <a href="/series/claude-code/">系列</a> ·
+              <a href="/posts/">全部文章</a> ·
+              <a href="/tags/">标签</a> ·
+              <a href="/contribute/">投稿</a> ·
+              <a href="/privacy/">隐私</a> ·
+              <a href="/about/">关于</a>
+            </span>
+          )}
+        </div>
+      </div>
+</footer>
+    <SearchModal lang={lang} />
+
+  </body>
+</html>

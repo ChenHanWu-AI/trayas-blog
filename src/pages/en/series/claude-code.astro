@@ -1,0 +1,59 @@
+---
+import { config } from '../../../../site.config.mjs';
+import Base from '../../../layouts/Base.astro';
+import ClaudeCodeSeries from '../../../components/ClaudeCodeSeries.astro';
+import { getSeriesItems, seriesMeta } from '../../../lib/series';
+import { validateContent } from '../../../lib/content-checks';
+
+await validateContent();
+
+const items = await getSeriesItems('en');
+const published = items.filter((i) => i.status === 'published');
+const summary = `Explore Claude Code internals through a ${items.length}-chapter source code guide to the agent loop, tool execution, context management and subagents. ${published.length} ${published.length === 1 ? 'chapter' : 'chapters'} published.`;
+
+const jsonLd = {
+  '@type': 'CollectionPage',
+  name: seriesMeta.title.en,
+  description: summary,
+  url: config.url + '/en/series/claude-code/',
+  inLanguage: 'en',
+  image: {
+    '@type': 'ImageObject',
+    url: config.url + '/og/claude-code-series.jpg',
+    width: 1200,
+    height: 630,
+  },
+  ...(published.length > 0
+    ? {
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListOrder: 'https://schema.org/ItemListOrderAscending',
+          numberOfItems: published.length,
+          itemListElement: published.map((item, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: item.displayTitle,
+            url: `${config.url}${item.href}`,
+          })),
+        },
+      }
+    : {}),
+};
+---
+
+<Base
+  title={"Claude Code Internals & Source Code Guide · " + config.name}
+  description={summary}
+  variant="wide"
+  lang="en"
+  image="/og/claude-code-series.jpg"
+  jsonLd={jsonLd}
+  altHref="/series/claude-code/"
+  breadcrumb={[
+    { label: 'Home', href: '/en/' },
+    { label: 'Series' },
+    { label: seriesMeta.title.en },
+  ]}
+>
+  <ClaudeCodeSeries lang="en" items={items} />
+</Base>

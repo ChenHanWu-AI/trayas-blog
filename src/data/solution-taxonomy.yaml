@@ -1,0 +1,12 @@
+industries:
+  ecommerce: { zh: 电商零售, en: E-commerce }
+  manufacturing: { zh: 制造业, en: Manufacturing }
+scenarios:
+  advertising: { zh: 广告投放, en: Advertising }
+  content: { zh: 内容生成, en: Content generation }
+  analytics: { zh: 经营分析, en: Business analytics }
+  inspection: { zh: 质量检测, en: Quality inspection }
+platforms:
+  douyin: { zh: 抖音, en: Douyin }
+  tmall: { zh: 天猫, en: Tmall }
+  jd: { zh: 京东, en: JD.com }

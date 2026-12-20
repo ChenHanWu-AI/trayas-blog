@@ -17,7 +17,16 @@ async function ask(label) {
 }
 
 async function setup() {
-  if (!source.includes("  url: 'https://example.com',")) {
+  // Only the shipped template is safe to replace without a manual merge.
+  const defaults = {
+    url: 'https://example.com', name: 'Trayas AI', author: 'Trayas',
+    logo: '/brand/logo-lockup.webp',
+    zh: '从算力到模型，从上下文到 Harness —— 一个工程师视角的 AI 分层笔记。',
+    en: 'From compute to models, from context to harness — an engineer’s notes on building AI agents.',
+  }
+  const lines = source.split(/\r?\n/)
+  if (!Object.entries(defaults).every(([key, value]) =>
+    lines.some(line => line.replace(/\s+\/\/.*$/, '').trimEnd() === "  " + key + ": '" + value + "',"))) {
     throw new Error('Already configured. Edit site.config.mjs directly. / 已配置，请直接编辑 site.config.mjs')
   }
   const en = process.argv.includes('--en')

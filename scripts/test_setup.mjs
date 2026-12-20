@@ -7,9 +7,7 @@ import { pathToFileURL } from 'node:url'
 
 const dir = mkdtempSync(join(tmpdir(), 'trayas-setup-'))
 const file = join(dir, 'site.config.mjs')
-const original = readFileSync('site.config.mjs', 'utf8')
-const demo = "export const config = {\n  url: 'https://example.com',\n  name: 'Demo',\n  author: 'A',\n  logo: '/logo',\n  zh: '简介',\n  en: 'Intro',\n  comments: false,\n}\n"
-const fixture = original.includes("  url: 'https://example.com',") && original.includes("  name: 'Trayas AI',") ? original : demo
+const fixture = readFileSync('scripts/fixtures/setup.mjs', 'utf8')
 const run = input => spawnSync(process.execPath, [resolve('scripts/setup.mjs'), '--en'], {
   cwd: dir, input, encoding: 'utf8', timeout: 5000,
 })
@@ -19,6 +17,11 @@ try {
     assert.equal(run(invalid + '\n').status, 1)
   }
   const data = "https://notes.example.org/\n小站 $&\nO'Neil\n读书笔记\nA \"quote\" and a backslash \\\n"
+  const customized = fixture.replace('Trayas AI', 'My Notes')
+  writeFileSync(file, customized)
+  assert.equal(run(data + 'y\n').status, 1)
+  assert.equal(readFileSync(file, 'utf8'), customized)
+  writeFileSync(file, fixture)
   assert.equal(run(data + 'n\n').status, 0)
   assert.equal(readFileSync(file, 'utf8'), fixture)
   const saved = run(data + 'y\n')

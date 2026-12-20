@@ -1,13 +1,20 @@
 import pairs from '../data/tag-pairs.json' with { type: 'json' };
 
+for (const pair of pairs) {
+  if (!Array.isArray(pair) || pair.length !== 2 || pair.some(name => typeof name !== 'string')) {
+    throw new Error('Expected [Chinese, English] in tag-pairs.json: ' + JSON.stringify(pair));
+  }
+}
+
 export const TAG_PAIRS = Object.fromEntries(pairs);
 export const REVERSE_TAG_PAIRS = Object.fromEntries(pairs.map(([zh,en]) => [en,zh]));
 for (const side of [0,1]) {
   const seen = new Set();
   for (const pair of pairs) {
     const name = pair[side];
-    if (pair.length !== 2 || typeof name !== 'string' || !name.trim() || name !== name.trim() ||
-        /[\\/]/.test(name) || /^\.{1,2}$/.test(name) || (side && /[\u4e00-\u9fff]/.test(name))) {
+    if (!name.trim() || name !== name.trim() ||
+        /[\\/:*?"<>|#%\u0000-\u001f]/.test(name) || name.endsWith('.') ||
+        /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name) || /^\.{1,2}$/.test(name) || (side && /[\u4e00-\u9fff]/.test(name))) {
       throw new Error('Invalid tag pair: ' + JSON.stringify(pair));
     }
     const key = name.normalize('NFKC').toLowerCase();

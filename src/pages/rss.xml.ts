@@ -1,3 +1,4 @@
+import { feedHtml } from '../lib/feed.mjs';
 import { config } from '../../site.config.mjs';
 import type { APIRoute } from 'astro';
 import { getCollection, render } from 'astro:content';
@@ -25,7 +26,6 @@ export const GET: APIRoute = async () => {
     } catch {
       html = `<p>${xml(p.data.tldr ?? '')}</p>`;
     }
-    html = html.replace(/(src|href)="\//g, `$1="${SITE}/`);
     const url = `${SITE}/${p.id}/`;
 
     items.push(
@@ -36,7 +36,7 @@ export const GET: APIRoute = async () => {
         `<pubDate>${new Date(p.data.date.toISOString().slice(0, 10) + 'T00:00:00+08:00').toUTCString()}</pubDate>` +
         `<description>${xml(p.data.tldr ?? p.data.description ?? '')}</description>` +
         p.data.tags.map((t) => `<category>${xml(t)}</category>`).join('') +
-        `<content:encoded>${cdata(html)}</content:encoded>` +
+        `<content:encoded>${cdata(feedHtml(html, url))}</content:encoded>` +
         `</item>`
     );
   }

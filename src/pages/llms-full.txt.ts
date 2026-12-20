@@ -31,6 +31,10 @@ export const GET: APIRoute = async () => {
     if (p.data.tldr) out.push(`- 一句话结论: ${p.data.tldr}`);
     out.push('');
     out.push(p.body ?? '');
+    if (p.data.sources?.length) {
+      out.push('', '### 参考来源', '');
+      for (const source of p.data.sources) out.push('- ' + source.title + ' — ' + source.url);
+    }
     out.push('');
     out.push('---');
     out.push('');

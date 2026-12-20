@@ -15,6 +15,10 @@ export const GET: APIRoute = async () => {
     if (data.tags.length) lines.push(`- Tags: ${data.tags.join(', ')}`);
     if (data.tldr) lines.push(`- TL;DR: ${data.tldr}`);
     lines.push('', body ?? '');
+    if (data.sources?.length) {
+      lines.push('', '### Sources', '');
+      for (const source of data.sources) lines.push('- ' + source.title + ' — ' + source.url);
+    }
   }
   return new Response(lines.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };

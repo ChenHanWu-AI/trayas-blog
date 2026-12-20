@@ -23,12 +23,22 @@ if (dryRun) {
 }
 const now = new Date()
 const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(v => String(v).padStart(2, '0')).join('-')
-for (const [i, path] of paths.entries()) {
-  fs.mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true })
-  fs.writeFileSync(path, [
-    '---', 'title: "' + (i ? 'Your title' : '文章标题') + '"', 'description: ""',
-    'date: ' + date, 'column: ' + column,
-    'tags: []', 'draft: true', '---', '',
-  ].join('\n'), {flag:'wx'})
-  console.log(path)
+for (const path of paths) fs.mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true })
+const created = []
+try {
+  for (const [i, path] of paths.entries()) {
+    const fd = fs.openSync(path, 'wx')
+    created.push(path)
+    try {
+      fs.writeFileSync(fd, [
+        '---', 'title: "' + (i ? 'Your title' : '文章标题') + '"', 'description: ""',
+        'date: ' + date, 'column: ' + column,
+        'tags: []', 'draft: true', '---', '',
+      ].join('\n'))
+    } finally { fs.closeSync(fd) }
+  }
+} catch (error) {
+  for (const file of created) fs.rmSync(file, { force: true })
+  throw error
 }
+console.log(paths.join('\n'))

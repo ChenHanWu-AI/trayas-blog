@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -17,6 +17,13 @@ try {
   const preview = run(column, 'test-note', '--dry-run')
   assert.equal(preview.status, 0)
   assert(!existsSync(join(dir, 'src/content')))
+  const blocked = join(dir, 'src/content/en')
+  mkdirSync(join(dir, 'src/content'), { recursive: true })
+  writeFileSync(blocked, 'existing')
+  assert.equal(run(column, 'test-note').status, 1)
+  assert(!existsSync(join(dir, 'src/content/blog', column, 'test-note.md')))
+  assert.equal(readFileSync(blocked, 'utf8'), 'existing')
+  rmSync(blocked)
   const result = run(column, 'test-note')
   assert.equal(result.status, 0)
   assert.equal(result.stdout, preview.stdout)

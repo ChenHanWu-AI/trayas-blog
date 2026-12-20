@@ -113,12 +113,17 @@ const isEn = lang === 'en';
   }
 
   let opener: HTMLElement | null = null;
+  const disabledBySearch = new Set<HTMLElement>();
   function show(source?: HTMLElement) {
     if (!modal.hidden) return;
     document.querySelector<HTMLDialogElement>('dialog.reader-dialog[open]')?.close();
     opener = source ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     if (!opener || opener === document.body || opener.closest('.mobile-nav')) opener = openBtn;
-    document.querySelectorAll<HTMLElement>('body > :is(header,main,footer,.skip-link)').forEach(el => el.inert = true);
+    for (const el of document.body.children) {
+      if (!(el instanceof HTMLElement) || el.contains(modal) || el.inert || el.matches('script,style,link')) continue;
+      disabledBySearch.add(el);
+      el.inert = true;
+    }
     modal.hidden = false;
     input.value = '';
     lastQuery = '';
@@ -127,7 +132,9 @@ const isEn = lang === 'en';
   }
   function hide() {
     modal.hidden = true;
-    document.querySelectorAll<HTMLElement>('body > :is(header,main,footer,.skip-link)').forEach(el => el.inert = false);
+    lastQuery = '';
+    for (const el of disabledBySearch) el.inert = false;
+    disabledBySearch.clear();
     opener?.focus({preventScroll:true});
   }
 

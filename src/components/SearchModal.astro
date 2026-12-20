@@ -37,7 +37,7 @@ const isEn = lang === 'en';
   }
 
   function render(items: Item[]) {
-    list.innerHTML = '';
+    list.replaceChildren();
     empty.hidden = items.length > 0 || !lastQuery.trim();
     empty.textContent = isEn ? 'No matching articles' : '没有匹配的文章';
     sel = items.length ? 0 : -1;
@@ -46,17 +46,22 @@ const isEn = lang === 'en';
       const a = document.createElement('a');
       a.href = it.url;
       if (i === 0) a.classList.add('sel');
-      a.innerHTML = `<span class="r-title"></span><span class="r-desc"></span>`;
-      const esc = (t: string) =>
-        t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
-      const mark = (t: string) => {
-        const safe = esc(t);
-        const q = esc(lastQuery.trim());
-        if (!q) return safe;
-        const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-        return safe.replace(re, (m) => `<mark>${m}</mark>`);
+      const appendMatch = (className: string, text: string) => {
+        const span = document.createElement('span');
+        span.className = className;
+        const escaped = lastQuery.trim().replace(/[.*+?^{}()|[\]\\$]/g, '\\$&');
+        let start = 0;
+        for (const match of text.matchAll(new RegExp(escaped, 'gi'))) {
+          span.append(text.slice(start, match.index));
+          const mark = document.createElement('mark');
+          mark.textContent = match[0];
+          span.append(mark);
+          start = match.index! + match[0].length;
+        }
+        span.append(text.slice(start));
+        a.append(span);
       };
-      (a.querySelector('.r-title') as HTMLElement).innerHTML = mark(it.title);
+      appendMatch('r-title', it.title);
 
       // 命中正文时，给出上下文片段
       const kw = lastQuery.trim();
@@ -68,7 +73,7 @@ const isEn = lang === 'en';
         const snippet = (start > 0 ? '…' : '') + body.slice(start, pos + kw.length + 60) + '…';
         desc = snippet;
       }
-      (a.querySelector('.r-desc') as HTMLElement).innerHTML = mark(desc);
+      appendMatch('r-desc', desc);
       li.appendChild(a);
       list.appendChild(li);
     });

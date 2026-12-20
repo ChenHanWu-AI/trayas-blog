@@ -38,6 +38,7 @@ const isEn = lang === 'en';
 
   function render(items: Item[]) {
     list.replaceChildren();
+    list.scrollTop = 0;
     empty.hidden = items.length > 0 || !lastQuery.trim();
     empty.textContent = isEn ? 'No matching articles' : '没有匹配的文章';
     sel = items.length ? 0 : -1;
@@ -151,10 +152,13 @@ const isEn = lang === 'en';
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); }
     else if (e.key === 'Enter') { if (links[sel]) window.location.href = (links[sel] as HTMLAnchorElement).href; return; }
     else if (e.key === 'Escape') { hide(); return; }
+    else return;
+    links[sel]?.scrollIntoView({block: 'nearest'});
     links.forEach((l, i) => l.classList.toggle('sel', i === sel));
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.defaultPrevented) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); show(); }
     if (e.key === 'Escape' && !modal.hidden) hide();
   });

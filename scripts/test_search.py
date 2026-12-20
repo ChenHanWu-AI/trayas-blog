@@ -1,0 +1,72 @@
+"""Optional browser regression suite. Build dist first, then run with Python Playwright."""
+import os
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+
+from playwright.sync_api import sync_playwright, expect
+
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+CASES = [
+    'A&B', 'amp', '<code>', '"quote"', "O'Neil", 'C++', 'a.b', 'a*b', 'x?', '[abc]',
+    '(group)', '^begin', 'end$', 'a|b', 'a\\b', 'hello world', '中文', '跨语言',
+    '📚', 'café', 'a{2}', 'MiXeD', 'long-list',
+]
+PROFILES = [
+    ('/', 1440, 'light'), ('/en/', 1280, 'dark'), ('/', 390, 'dark'),
+    ('/en/', 390, 'light'), ('/', 768, 'light'),
+]
+
+
+def check(browser, origin, path, width, theme):
+    page = browser.new_page(viewport={'width': width, 'height': 760}, color_scheme=theme)
+    errors = []
+    page.on('pageerror', lambda exc: errors.append(str(exc)))
+    # Use synthetic titles so the suite also works after replacing all example posts.
+    rows = [dict(title='A&B <tag> ' + q, url=path, tags=[], description='', column='Test')
+            for q in CASES + ['long-list'] * 24]
+    page.route('**/search-index.json', lambda route: route.fulfill(json=rows))
+    page.goto(origin + path)
+    field = page.locator('#search-input')
+    results = page.locator('#search-results a')
+    for query in CASES:
+        page.keyboard.press('Control+k')
+        expect(field).to_be_focused()
+        field.fill(query.lower())
+        expect(results.first).to_be_visible()
+        assert results.first.inner_text().startswith('A&B <tag> ' + query), query
+        assert results.first.locator('mark').first.inner_text().lower() == query.lower()
+        assert not results.locator('tag,code').count()
+        field.dispatch_event('keydown', {'key': 'Escape', 'isComposing': True})
+        expect(field).to_be_focused()
+        if query == 'long-list':
+            expect(results).to_have_count(20)
+            expect(page.locator('#search-summary')).to_contain_text('25')
+            for _ in range(19):
+                field.press('ArrowDown')
+            expect(results.last).to_have_class('sel')
+            expect(results.last).to_be_in_viewport()
+        field.press('Escape')
+        expect(field).to_be_hidden()
+    assert not errors, errors
+    page.close()
+    print(path, width, theme, len(CASES), 'passed', flush=True)
+
+
+if __name__ == '__main__':
+    handler = partial(QuietHandler, directory='dist')
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None)
+            for profile in PROFILES:
+                check(browser, 'http://127.0.0.1:' + str(server.server_port), *profile)
+            browser.close()
+        finally:
+            server.shutdown()
+    print(len(CASES) * len(PROFILES), 'browser cases passed')

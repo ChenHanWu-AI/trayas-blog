@@ -5,7 +5,7 @@ import { glob } from 'astro/loaders';
 import { SERIES_ID } from './data/claude-code-series';
 
 const blogSchema = z.object({
-    title: z.string(),
+    title: z.string().trim().min(1),
     description: z.string().optional(),
     tldr: z.string().optional(),
     sources: z.array(z.object({
@@ -26,6 +26,9 @@ const blogSchema = z.object({
     draft: z.boolean().default(false),
     lang: z.enum(['zh', 'en']).optional(),
     translatedFrom: z.string().optional(),
+  }).refine(data => !data.updated || data.updated >= data.date, {
+    path: ['updated'],
+    message: 'Updated date precedes publication / 更新日期不能早于发布日期',
   });
 
 const blog = defineCollection({

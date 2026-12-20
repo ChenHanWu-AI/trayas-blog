@@ -27,6 +27,7 @@ export const GET: APIRoute = async () => {
     out.push(`- URL: ${SITE}/${p.id}/`);
     out.push(`- 栏目: ${col?.no} ${col?.name}`);
     out.push(`- 日期: ${p.data.date.toISOString().slice(0, 10)}`);
+    if (p.data.updated) out.push('- 更新日期: ' + p.data.updated.toISOString().slice(0, 10));
     if (p.data.tags.length) out.push(`- 标签: ${p.data.tags.join(', ')}`);
     if (p.data.tldr) out.push(`- 一句话结论: ${p.data.tldr}`);
     out.push('');

@@ -2,6 +2,9 @@
 
 ## Unreleased / 待发布
 
+- 修复双语 RSS 相对链接和搜索高亮。全文导出保留参考来源和更新日期。初始化和写稿工具增加覆盖保护。
+- Fixed RSS links, improved keyboard search and preserved citations and update dates in full-text exports. Check existing tag names and revision dates against the new validation rules before upgrading.
+
 - 首次配置向导、双语 README 页头和克隆说明。向导测试已加入 npm run check。
 - Added a bilingual setup wizard, restored the README header and documented cloning a Fork.
 

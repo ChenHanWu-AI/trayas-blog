@@ -28,6 +28,29 @@
 
 npm run new -- compute my-note 会创建两个同名文件。用 YYYY-MM-DD 日期，slug 由小写英文、数字和连字符组成。两版各自写标题、摘要、正文。先在 src/data/tag-pairs.json 中登记标签，英文使用对应译名。两版同时将 draft 改成 false 发布，撤稿改回 true。删除样稿也要成对删除。草稿只从生成页面排除，公开仓库里的源文件仍可见。
 
+## 发布前检查文章与订阅
+
+- 标题不能留空。可选的 `updated` 不能早于 `date`。
+- 标签会成为目录名。避免 Windows 保留文件名、结尾句点、路径分隔符和 URL 特殊字符（包括 #、% 和 ?）。修改时同步更新标签表与对应文章。
+- 双语草稿写入失败时，工具会尝试撤销本次新建的文件。若进程被强制中止，请先检查两个目录，再重试。
+- 中英文 RSS 按文章地址解析相对链接与图片。若正文渲染失败，请根据报错中的文章 ID 检查 Markdown。
+- 全文导出保留作者、更新日期以及可选的参考来源。中英文稿分别填写合适的标题和原始链接，例如
+
+~~~yaml
+updated: 2026-12-20
+sources:
+  - title: Astro 文档
+    url: https://docs.astro.build/
+~~~
+
+检查 `dist/llms-full.txt`、`dist/en/llms-full.txt` 和两份 RSS。导出文件公开可读，引用链接中不要带私人信息。
+
+## 搜索回归测试
+
+先运行 `npm run check`。可选的浏览器测试需要 Python 3、Playwright 和 Chromium。准备好环境后运行 `python scripts/test_search.py`。使用 Edge 时可将环境变量 BROWSER_CHANNEL 设为 msedge。
+
+脚本通过本地临时端口提供 dist，使用模拟索引验证 5 组界面下的 23 个查询，覆盖输入法、结果高亮和键盘操作。真实文章能否搜到仍需核对自己的内容。
+
 ## 系列阅读器
 
 示例包含一个系列，骨架位于 src/data/claude-code-series.ts。编号 00 已有样稿，01 可以使用以下字段。

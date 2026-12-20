@@ -23,8 +23,8 @@ export const GET: APIRoute = async () => {
     try {
       const { Content } = await render(p);
       html = await container.renderToString(Content);
-    } catch {
-      html = `<p>${xml(p.data.tldr ?? '')}</p>`;
+    } catch (cause) {
+      throw new Error('RSS failed to render ' + p.id, { cause });
     }
     const url = `${SITE}/en/${p.id}/`;
 

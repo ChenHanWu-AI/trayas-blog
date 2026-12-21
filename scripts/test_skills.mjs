@@ -63,6 +63,7 @@ try {
   function fill(i, draft, tag = tags?.[i]) {
     const title = ['验证笔记', 'Verification notes'][i]
     const meta = { column, title, description: title, date: '2026-01-01', draft, tags: tag ? [tag] : [] }
+    meta.sources = [{ title: 'Test source', url: 'https://notes.example.org/reference' }]
     write(files[i], '---\n' + dump(meta) + '---\n\n' + title + '\n')
   }
   fill(0, true)
@@ -91,6 +92,10 @@ try {
   write('site.config.mjs', custom)
   build()
   pair('visible')
+  for (const lang of ['zh', 'en']) {
+    const entry = JSON.parse(read('dist/mcp-index.json'))[lang].articles.find(a => a.id === id)
+    assert.equal(entry.sources[0].url, 'https://notes.example.org/reference')
+  }
   run('scripts/check_sitemap.mjs')
   const article = 'dist/en/' + id + '/index.html'
   const html = read(article)
@@ -128,6 +133,7 @@ try {
   pair('withdrawn', /unexpected visibility/)
   build()
   pair('withdrawn')
+  assert(!read('dist/mcp-index.json').includes(slug), 'withdrawn post leaked into MCP')
   run('scripts/check.mjs')
   const index = 'dist/en/llms.txt'
   const cleanIndex = read(index)

@@ -59,10 +59,22 @@ try {
   pair(null, /fill title/)
   console.log('blog-author OK: preview, drafts and overwrite guard')
 
+  const taxonomy = load(read('src/data/solution-taxonomy.yaml'))
+  const industry = Object.keys(taxonomy.industries)[0]
+  const scenario = Object.keys(taxonomy.scenarios)[0]
+  const project = industry && scenario ? 'project-' + slug : null
+  if (project) {
+    mkdirSync(path('src/data/solutions'), { recursive: true })
+    write('src/data/solutions/' + project + '.yaml', dump({
+      title: { zh: '测试项目 ' + slug, en: 'Test project ' + slug },
+      summary: { zh: '测试摘要', en: 'Test summary' }, industry, scenario,
+    }))
+  }
   const [tags] = JSON.parse(read('src/data/tag-pairs.json'))
   function fill(i, draft, tag = tags?.[i]) {
     const title = ['验证笔记', 'Verification notes'][i]
     const meta = { column, title, description: title, date: '2026-01-01', draft, tags: tag ? [tag] : [] }
+    if (project) meta.solutions = [project]
     meta.sources = [{ title: 'Test source', url: 'https://notes.example.org/reference' }]
     write(files[i], '---\n' + dump(meta) + '---\n\n' + title + '\n')
   }
@@ -94,6 +106,11 @@ try {
   pair('visible')
   for (const lang of ['zh', 'en']) {
     const entry = JSON.parse(read('dist/mcp-index.json'))[lang].articles.find(a => a.id === id)
+    if (project) {
+      assert.deepEqual(entry.solutions, [project])
+      const list = JSON.parse(read('dist/mcp-index.json'))[lang].solutions
+      assert(list.some(s => s.id === project && s.title.includes(slug)))
+    }
     assert.equal(entry.sources[0].url, 'https://notes.example.org/reference')
   }
   run('scripts/check_sitemap.mjs')

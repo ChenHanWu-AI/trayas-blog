@@ -31,8 +31,19 @@ for (const file of html) {
     }
   }
 }
+const catalog = JSON.parse(read('mcp-index.json'))
+assert.equal(catalog.version, 1)
 for (const prefix of ['', 'en/']) {
   const posts = JSON.parse(read(prefix+'search-index.json')).filter(p=>p.commentKey)
+  const lang = prefix ? 'en' : 'zh'
+  const { articles, solutions } = catalog[lang]
+  assert.deepEqual(articles.map(a => a.url).sort(), posts.map(p => config.url + p.url).sort(), lang + ' MCP URLs')
+  for (const article of articles) {
+    assert.equal(article.lang, lang)
+    assert.equal(article.url, config.url + '/' + prefix + article.id + '/')
+    assert(!('draft' in article || 'commentKey' in article))
+  }
+  for (const s of solutions) assert(articles.some(a => a.solutions.includes(s.id)), s.id)
   const seen = new Set()
   for (const post of posts) {
     assert.equal(post.lang, prefix ? 'en' : 'zh', post.url)

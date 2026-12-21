@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blog Seo"
+  short_description: "Inspect search metadata and public content exports"
+  default_prompt: "Use $blog-seo to inspect canonical URLs, language links and exports for my article."

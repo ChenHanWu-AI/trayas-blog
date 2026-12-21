@@ -1,5 +1,6 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { verifyBuild } from './build_record.mjs'
 import { parse } from 'parse5'
 import { config } from '../site.config.mjs'
 
@@ -60,5 +61,6 @@ for (const prefix of ['', 'en/']) {
     assert(!sitemap.includes('<loc>'+config.url+reader+'</loc>'),reader)
   }
 }
+verifyBuild()
 if (config.url === 'https://example.com') console.log('Demo only: set url in site.config.mjs before deployment.')
 console.log('Verified',html.length,'pages, local links, JSON-LD, article exports and reader URLs.')

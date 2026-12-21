@@ -2,6 +2,9 @@
 
 ## Unreleased / 待发布
 
+- 新增六个仓库级 Agent Skills、双语草稿预检和独立工作流测试。发布与撤稿校验现覆盖旧构建、单篇页面和双语 AI 导出。
+- Added six repository skills, draft pair validation and isolated workflow tests. Release checks now reject stale builds and verify both language versions and AI exports.
+
 - 修复双语 RSS 相对链接和搜索高亮。全文导出保留参考来源和更新日期。初始化和写稿工具增加覆盖保护。
 - Fixed RSS links, improved keyboard search and preserved citations and update dates in full-text exports. Check existing tag names and revision dates against the new validation rules before upgrading.
 

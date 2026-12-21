@@ -1,10 +1,14 @@
 # 部署自己的博客 / Deploy your blog
 
+发布或撤稿先按[单篇验收](guide.md#agent-skills)操作。构建记录保留在本机 .astro，仅托管 dist。
+
+Before a release or withdrawal follow the [article checks](guide.md#agent-skills) in the same checkout. Keep the local .astro build record private.
+
 [中文 README](../README.md) · [English README](../README.en.md)
 
 首次配置可在 npm ci 后运行 `npm run setup`，确认预览后提交 site.config.mjs。已配置过的站点请手动修改。
 
-For a fresh Fork, run `npm run setup -- --en` after npm ci. Review and commit site.config.mjs. Edit it directly for later changes.
+For a fresh Fork, run `node scripts/setup.mjs --en` after npm ci. Review and commit site.config.mjs. Edit it directly for later changes.
 
 ## 从 Fork 发布 / Deploy an existing Fork
 

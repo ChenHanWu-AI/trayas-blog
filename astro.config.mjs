@@ -1,5 +1,6 @@
 import { config } from './site.config.mjs';
 import fs from 'node:fs';
+import { buildRecord } from './scripts/build_record.mjs';
 import { parse } from 'parse5';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
@@ -67,6 +68,7 @@ export default defineConfig({
     sitemap({
       serialize: item => sitemapEntry(item, pages),
     }),
+    buildRecord(),
   ],
   build: { inlineStylesheets: 'auto' },
   markdown: { smartypants: false, shikiConfig: { theme: 'github-dark', wrap: true } },

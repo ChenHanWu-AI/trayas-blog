@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blog Translate"
+  short_description: "Translate a post and verify its bilingual metadata"
+  default_prompt: "Use $blog-translate to translate my post and verify its tags against the glossary."

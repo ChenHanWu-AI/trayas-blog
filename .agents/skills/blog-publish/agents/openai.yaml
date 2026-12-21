@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blog Publish"
+  short_description: "Check a paired release or withdrawal before deployment"
+  default_prompt: "Use $blog-publish to check whether my article is ready for release without deploying."

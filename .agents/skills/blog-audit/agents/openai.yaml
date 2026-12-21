@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blog Audit"
+  short_description: "Audit site integrity and browser interactions"
+  default_prompt: "Use $blog-audit to audit this blog locally and report reproducible issues."

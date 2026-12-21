@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blog Author"
+  short_description: "Turn author notes into paired Markdown drafts"
+  default_prompt: "Use $blog-author to prepare paired drafts from my notes and keep them unpublished."

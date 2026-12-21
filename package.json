@@ -10,7 +10,9 @@
     "setup": "node scripts/setup.mjs",
     "check": "node scripts/test_new.mjs && node scripts/test_setup.mjs && node scripts/test_pairs.mjs && node scripts/test_feed.mjs && astro build && node scripts/check_sitemap.mjs && node scripts/check.mjs",
     "tags": "node scripts/tags.mjs",
-    "new": "node scripts/new.mjs"
+    "new": "node scripts/new.mjs",
+    "check:article": "node scripts/check_article.mjs",
+    "test:skills": "node scripts/test_skills.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.5",

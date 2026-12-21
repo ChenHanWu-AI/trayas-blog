@@ -1,14 +1,20 @@
 # Trayas Blog
 
+Use the repository skills in [.agents/skills](.agents/skills) when applicable. If the client does not discover them, read the relevant SKILL.md directly. Match setup → blog-setup, new content → blog-author, translation → blog-translate, indexing → blog-seo, regression review → blog-audit, release preparation → blog-publish. Run commands from the repository root. Replace COLUMN/SLUG with the article ID, without a locale prefix or .md.
+
+Run `npm run check:article -- COLUMN/SLUG` on filled pairs, including drafts. For public output first run `npm run check`, then append the positional mode `visible`, `release` or `withdrawn` to the article check. See [the guide](docs/guide.md#agent-skills). After skill or workflow changes run `npm run test:skills` to verify an isolated publication and withdrawal. These checks do not grant permission to publish.
+
+Check draft dates, chapter numbers and solution IDs before switching either draft flag. The local build record in .astro covers src, public, site.config.mjs, astro.config.mjs and dist. Rebuild after changes. Never edit the record or dist to clear failures. Keep .astro out of Git and hosting uploads.
+
 After search changes, run `python scripts/test_search.py` on the latest dist with Playwright. See docs/guide.md for browser setup. Check both full-text exports when changing sources or publication dates.
 
 Use the author's language. Read site.config.mjs, docs/guide.md and the example posts first. Never request production credentials or publish without approval.
 
 For a local demo, skip setup, bind the dev server to 127.0.0.1, and verify both / and /en/ on the actual port. Keep the server running for the user. Never expose it publicly for a local preview.
 
-For a fresh Fork, offer `npm run setup` or `npm run setup -- --en` after npm ci. Keep existing settings on configured sites. Run `npm run check` before publishing.
+For a fresh Fork, offer `npm run setup` or `node scripts/setup.mjs --en` after npm ci. Keep existing settings on configured sites. Run `npm run check` before publishing.
 
-1. Check available columns with `npm run new -- --help` and tags with `npm run tags`. Preview paths with `npm run new -- harness slug --dry-run`. For a new post, run npm run new -- harness slug. Keep the Chinese and English paths paired. Verify the date and author. Do not overwrite existing files.
+1. Check available columns with `node scripts/new.mjs --help` and tags with `npm run tags`. Preview paths with `node scripts/new.mjs harness slug --dry-run`. For a new post, run npm run new -- harness slug. Keep the Chinese and English paths paired. Verify the date and author. Do not overwrite existing files.
 2. Preserve the supplied facts. Translate naturally. Suggest an independent summary in each language. Map tags through src/data/tag-pairs.json. Never invent sources.
 3. Keep draft true until approved. Published posts are exported in full to RSS and llms-full.txt. Do not commit confidential drafts to public repositories.
 4. For chapters, match series, order and commentKey in both versions. Never change an existing public slug or chapter number casually.

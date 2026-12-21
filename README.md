@@ -67,7 +67,7 @@ npm run dev
 npm run new -- harness my-first-post
 ~~~
 
-创建前可用 `npm run new -- harness my-first-post --dry-run` 预览路径。运行 `npm run tags -- 循环` 查询中英文标签。
+创建前可用 `node scripts/new.mjs harness my-first-post --dry-run` 预览路径。运行 `npm run tags -- 循环` 查询中英文标签。
 
 中文在 `src/content/blog/harness/`，英文在 `src/content/en/blog/harness/`。编辑两份文件，核对标签和摘要，同时改为 `draft: false`。运行 `npm run check` 后用 `npm run preview` 检查正式构建。
 
@@ -98,6 +98,10 @@ npm run new -- harness my-first-post
 </details>
 
 ## 给 AI 助手的第一条任务
+
+仓库自带[六个 Agent Skills](docs/guide.md#agent-skills)，覆盖初始化、写稿、翻译、SEO、审计和发布准备。在支持仓库技能的客户端中试试 `$blog-author 根据我的笔记创建双语草稿，不发布`。也可以直接让助手读[对应的 SKILL.md](.agents/skills/blog-author/SKILL.md)。
+
+双语稿写完后，运行 `npm run check:article -- 栏目ID/文章slug` 核对日期、章节、标签和解决方案。发布或撤稿前先跑 `npm run check`，再按[单篇验收指南](docs/guide.md#agent-skills)检查两版页面及 AI 导出。
 
 在自己的 Fork 里打开 Codex 或 Claude Code，粘贴下面这段话。
 

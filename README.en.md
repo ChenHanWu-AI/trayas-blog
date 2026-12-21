@@ -59,7 +59,7 @@ Try switching languages, then open a chapter under **Series**. The preview is av
 git clone https://github.com/YOUR-USERNAME/trayas-blog.git
 cd trayas-blog
 npm ci
-npm run setup -- --en
+node scripts/setup.mjs --en
 npm run dev
 ~~~
 
@@ -69,7 +69,7 @@ npm run dev
 npm run new -- harness my-first-post
 ~~~
 
-Preview paths with `npm run new -- harness my-first-post --dry-run` before creating files. Run `npm run tags -- loops` to look up a bilingual tag.
+Preview paths with `node scripts/new.mjs harness my-first-post --dry-run` before creating files. Run `npm run tags -- loops` to look up a bilingual tag.
 
 Edit the files under `src/content/blog/harness/` and `src/content/en/blog/harness/`. Check the [tag glossary](src/data/tag-pairs.json), set both drafts to false and run `npm run check`. Use `npm run preview` to inspect the build.
 
@@ -93,6 +93,10 @@ Edit the files under `src/content/blog/harness/` and `src/content/en/blog/harnes
 </details>
 
 ## Try an AI-assisted edit
+
+[Six repository skills](docs/guide.md#agent-skills) cover setup, drafting, translation, SEO, site audits and release checks. Try `$blog-author Turn my notes into bilingual drafts without publishing.` If your client cannot discover skills, ask it to read [the authoring instructions](.agents/skills/blog-author/SKILL.md) directly.
+
+Check a finished pair with `npm run check:article -- COLUMN/SLUG`. Before publishing or withdrawing a post, run `npm run check` and follow the [article checks](docs/guide.md#agent-skills) to verify both pages and their exports.
 
 Open your Fork in a coding assistant and try this prompt.
 

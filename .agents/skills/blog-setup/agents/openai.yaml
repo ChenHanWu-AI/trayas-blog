@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blog Setup"
+  short_description: "Set up or preview a Trayas Blog fork locally"
+  default_prompt: "Use $blog-setup to preview this fork locally without changing its settings."

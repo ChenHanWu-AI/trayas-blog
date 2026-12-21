@@ -1,8 +1,43 @@
 # 使用手册
 
+## Agent Skills
+
+在开源版仓库根目录打开客户端。支持项目技能的 Codex 可用下列名称。若列表未刷新，重新打开项目，或指定链接中的文件让助手读取。技能不会随 Astro 一起在访客浏览器中运行。
+
+Open the fork root in your agent client. Invoke a skill by name or point the agent to the linked file. Replace COLUMN/SLUG with the article ID, such as `harness/agent-runtime`. Commands below are local. None uploads the site.
+
+| Skill | 用法示例 | Scope |
+|---|---|---|
+| [$blog-setup](../.agents/skills/blog-setup/SKILL.md) | 仅本地预览中英文首页，保留配置 | Set up a fresh fork or preview an existing site |
+| [$blog-author](../.agents/skills/blog-author/SKILL.md) | 按我的原稿创建双语草稿，检查是否属于已有项目 | Draft a post, chapter or solution entry |
+| [$blog-translate](../.agents/skills/blog-translate/SKILL.md) | 只更新英文版修改过的段落，核对标签 | Sync an existing translation and glossary |
+| [$blog-seo](../.agents/skills/blog-seo/SKILL.md) | 检查文章规范地址、语言链接和全文导出 | Verify indexing and machine-readable exports |
+| [$blog-audit](../.agents/skills/blog-audit/SKILL.md) | 检查双语阅读和搜索，报告问题，先不改文件 | Audit the build and browser behavior |
+| [$blog-publish](../.agents/skills/blog-publish/SKILL.md) | 只做上线前检查，不改草稿状态，不部署 | Prepare a release or paired withdrawal |
+
+### 单篇验收 / Article checks
+
+Run `npm run check:article -- COLUMN/SLUG` on a completed source pair. This checks the files, paired status, glossary, series and solution metadata even in draft mode. A partial draft may still be saved. Review translation quality, dates and citations manually.
+
+预检按当前栏目、系列骨架和解决方案 YAML 核对两版的栏目、章节编号、相关章节、评论键配对、项目 ID、标签和日期先后。全站编号冲突、评论键冲突和项目配置仍由正式构建检查。
+
+构建在本机 `.astro/trayas-build.json` 保存文件校验值。全站检查和三个单篇产物模式都会核对 src、public、站点和 Astro 配置以及 dist。只改标题、缩短正文、覆盖输出文件或丢失记录，都需要重新运行 `npm run check`。撤稿检查包含两种语言的 llms.txt、llms-full.txt 和系列阅读页。只上传 dist，别上传 .astro。线上缓存需要另行确认。
+
+Build checks compare local input and output fingerprints with the last build, including both AI indexes and full-text exports. If the record is missing or stale, rerun `npm run check` in the same checkout. Deploy only dist. Verify hosted caches separately.
+
+源稿检查不改变文章状态。只有作者明确授权才修改两版 draft。下列模式读取 dist，先执行 `npm run check`，失败时不要使用旧产物。最后一个参数直接写模式名称，不加连字符。
+
+| Command | Checks after a successful fresh build |
+|---|---|
+| `npm run check:article -- COLUMN/SLUG visible` | 核验两版网页、搜索、Sitemap、RSS、全文、语言链接和系列阅读页。Demo domains allowed. |
+| `npm run check:article -- COLUMN/SLUG release` | 同上并拒绝默认 example.com。Review the actual domain and branding separately. |
+| `npm run check:article -- COLUMN/SLUG withdrawn` | 两版保留原文件并设为草稿，复核公开输出已移除。Keep both source files and stable chapter IDs. |
+
+运行 `npm run test:skills` 在 .astro 下创建临时副本，检查技能元数据、配置、双语草稿、错误标签、损坏的语言链接、过期构建和撤稿。脚本在结束时清理副本。This runs two local builds and exercises the scripts used by all six skills. It does not call a model or verify automatic routing, prose quality or a live deployment.
+
 ## 首次配置
 
-在 Fork 根目录执行 `npm ci` 后运行 `npm run setup`，英文界面使用 `npm run setup -- --en`。使用 nvm 时可先运行 `nvm use` 读取 .nvmrc。向导仅适用于默认配置，输入 y 确认后写入 site.config.mjs，使用文字站名，保留评论开关。取消不会更改配置。预览运行 `npm run dev`，检查运行 `npm run check`。向导不替换文章、分享图或图标，也不部署。
+在 Fork 根目录执行 `npm ci` 后运行 `npm run setup`，英文界面使用 `node scripts/setup.mjs --en`。使用 nvm 时可先运行 `nvm use` 读取 .nvmrc。向导仅适用于默认配置，输入 y 确认后写入 site.config.mjs，使用文字站名，保留评论开关。取消不会更改配置。预览运行 `npm run dev`，检查运行 `npm run check`。向导不替换文章、分享图或图标，也不部署。
 
 ## 换成自己的站
 
@@ -16,9 +51,9 @@
 
 | 操作 | 命令 |
 | --- | --- |
-| 查看配置帮助 | `npm run setup -- --help` |
-| 列出当前栏目 | `npm run new -- --help` |
-| 只检查路径和重名 | `npm run new -- harness my-note --dry-run` |
+| 查看配置帮助 | `node scripts/setup.mjs --help` |
+| 列出当前栏目 | `node scripts/new.mjs --help` |
+| 只检查路径和重名 | `node scripts/new.mjs harness my-note --dry-run` |
 | 列出标签对照表 | `npm run tags` |
 | 按任一语言查询 | `npm run tags -- loops` |
 

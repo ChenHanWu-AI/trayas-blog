@@ -2,6 +2,9 @@
 
 ## Unreleased / 待发布
 
+- MCP 拒绝章节配对错误、阅读器地址错误、日期倒置或解决方案关联不一致的索引。
+- MCP now rejects mismatched chapters, incorrect reader URLs, reversed dates and inconsistent solution links.
+
 - MCP 增加双语草稿隔离、索引结构校验和按文件变化更新的缓存。统一文章 ID 规则。
 - MCP validates the catalog, hides draft pairs, shares article ID rules and invalidates cached data on file changes or errors.
 

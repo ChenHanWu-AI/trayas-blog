@@ -65,12 +65,12 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   for (const lang of ['zh','en']) {
     const url = 'https://example.org/'
     const base = url + (lang === 'zh' ? '' : 'en/')
-    const post = { id, lang, date:'2026-01-01T00:00:00.000Z', reader:url, column:'notes', url:base + id + '/',
+    const post = { id, lang, date:'2026-01-01T00:00:00.000Z', reader:base + 'series/demo/00/', column:'notes', url:base + id + '/',
       title: lang === 'zh' ? '导论' : 'Intro', text:'🌱Hello', summary:'demo', tags:['AI'],
       series:'demo', order:0, related:[1], solutions:['shop'], sources:[{title:'ref', url:'https://example.org/'}] }
-    data[lang] = { columns:[{id:'notes',name:'Notes',url}], series:{id:'demo',title:'Demo',url},
+    data[lang] = { columns:[{id:'notes',name:'Notes',url}], series:{id:'demo',title:'Demo',url:base+'series/demo/'},
       solutions:[{id:'shop',title:'Shop',summary:'Example',url,industry:'retail',scenario:'ads',platforms:['mall']}],
-      articles:[post, {...post,id:'notes/next',url:base+'notes/next/',title:'Next',order:1,related:[],solutions:[]}] }
+      articles:[post, {...post,id:'notes/next',url:base+'notes/next/',title:'Next',reader:base+'series/demo/01/',order:1,related:[],solutions:[]}] }
   }
   writeFileSync(file, JSON.stringify(data))
   const c = await connect(t, new StdioClientTransport({ command:process.execPath, args:[join(dir,'server.mjs')], cwd:root }))
@@ -111,7 +111,14 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
     const listing = await c.readResource({uri:'trayas://catalog/' + lang})
     assert(!listing.contents[0].text.includes(id))
   }
+  // A different order with a matching reader must still fail across languages.
   for (const invalid of [
+    {order:999, reader:'https://example.org/en/series/demo/999/'},
+    {reader:'https://elsewhere.invalid/en/series/demo/00/'},
+    {reader:'https://example.org/series/demo/00/'},
+    {reader:'https://example.org/en/series/demo/01/'},
+    {updated:'2025-12-31T23:59:59.999Z'},
+    {solutions:[]}, {solutions:['shop','shop']},
     {draft:'false'}, {text:42}, {tags:[null]}, {sources:[{title:'bad',url:'file:///private'}]},
     {lang:'zh'}, {url:'https://example.org/wrong/'}, {id:'notes/missing'}, {extra:'unexpected'}, {solutions:['unknown']},
   ]) {
@@ -128,6 +135,17 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   assert.equal((await call('get_article',{id})).title,'导论')
   rmSync(file)
   await bad('get_article',{id})
+  const reordered = structuredClone(data)
+  for (const lang of ['zh','en']) {
+    const site = reordered[lang]
+    site.solutions.push({...site.solutions[0], id:'other'})
+    site.articles[0].solutions = lang === 'zh' ? ['shop','other'] : ['other','shop']
+    site.articles[0].updated = site.articles[0].date
+  }
+  reordered.en.articles.reverse()
+  save(reordered)
+  assert.equal((await call('get_translation',{id})).title,'Intro')
+  assert.equal((await call('list_solutions')).total,2)
   const long = structuredClone(data)
   const longId = 'notes/' + 'x'.repeat(252)
   for (const lang of ['zh','en']) {

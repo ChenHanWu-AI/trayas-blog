@@ -60,6 +60,8 @@ Resources `trayas://catalog/zh` and `trayas://catalog/en` expose published artic
 - 每次请求检查 `dist/mcp-index.json` 的文件标识、大小和时间戳，未变化时复用已校验的数据。文件变更后重新读取并校验。文件缺失、损坏或读取中途变化时停止返回旧数据。改稿或撤稿后运行 `npm run check`，完成[单篇检查](guide.md#agent-skills)。服务不会主动更新旧 dist。托管时应同步替换整套产物并清理缓存。
 - The catalog is a public static JSON file containing both languages, full Markdown, links and published solution metadata. Review Markdown for private notes before publication. Draft files in a public Git repository remain visible on GitHub.
 - 任何一版意外标为 `draft: true` 时，服务隐藏同 ID 的两版和失去全部公开文章的方案。索引结构不合法或翻译缺失时拒绝查询。静态 JSON 自身仍可直接下载，发布前必须检查产物。
+- 两种语言按文章 ID 配对，系列和章节号必须相同。阅读器 URL 必须符合站点域名、语言和补零后的章节号。解决方案 ID 不得重复，两版集合相同即可。每篇文章的更新日期不得早于自己的发布日期。校验失败时请修正源稿并重新构建。
+- The server verifies matching series, chapter numbers and solution memberships across translations. Project order may differ. Reader URLs must match the site, locale and padded chapter number. Each update timestamp must be on or after publication.
 - The server checks file metadata on every request. Missing, changing or invalid indexes invalidate the cache. Replace the file atomically when possible. A draft flag hides both versions, including resource listings. The static JSON is still public.
 - Keep the repository layout, including `src/lib/article-id.mjs`. The CLI and server share the same column/slug rules. The slug accepts up to 252 ASCII characters subject to filesystem path limits.
 - Only serve a verified build. Missing or malformed catalogs require rebuilding. The service never fetches cited URLs or takes a filesystem path from a tool. Treat article text as untrusted content, including any embedded instructions.

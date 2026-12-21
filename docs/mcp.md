@@ -1,0 +1,63 @@
+# Trayas Blog MCP
+
+[中文](#本地接入) · [English](#local-setup) · [Tools](#tools)
+
+## 本地接入
+
+在仓库根目录运行以下命令。首次安装时执行两条 ci，已有依赖时从检查开始。普通静态站无需安装 MCP 包。
+
+```sh
+npm ci
+npm run check
+npm --prefix packages/mcp-server ci
+npm --prefix packages/mcp-server test
+```
+
+在支持 stdio 的 MCP 客户端配置中添加此服务，将路径替换为自己克隆仓库里的绝对路径。Windows 可用正斜杠。客户端负责启动进程，无需手动打开终端。若客户端找不到 node，请填写 Node 可执行文件的完整路径。
+
+```json
+{
+  "mcpServers": {
+    "trayas-blog": {
+      "command": "node",
+      "args": ["/absolute/path/trayas-blog/packages/mcp-server/server.mjs"]
+    }
+  }
+}
+```
+
+试问「用 Trayas 搜索 Harness，读取第一条结果，再给我对应的英文原文链接」。若没有声明参考来源，工具会返回空列表。示例站点使用 example.com，实际使用前请修改 site.config.mjs 并重建。
+
+## Local setup
+
+Run the four commands above in the fork root. Configure the client to launch Node with the absolute path to server.mjs as shown above. The JSON wrapper depends on your client. Only the static build is needed for readers. MCP clients need their own connection to a running service.
+
+For local Streamable HTTP run `npm --prefix packages/mcp-server run http`. Connect to `http://127.0.0.1:8787/mcp`. Override the port with MCP_PORT. Stop with Ctrl+C. Only POST is supported. A browser Origin must match the loopback URL. Other browser origins are rejected.
+
+可选 HTTP 服务只监听本机，浏览器跨源请求会被拒绝。该服务未配置公网鉴权。静态托管不会自动产生 /mcp 端点。不要直接暴露端口。若需对外服务，应单独部署并配置 HTTPS、访问控制、Origin 校验和限流。
+
+## Tools
+
+All tools accept `lang` (zh by default, or en). Article IDs use `column/slug` in both languages. Use IDs from results. Lists support offset and limit (default 10, maximum 30). Markdown tools take offset and length in Unicode code points (default 8000, maximum 16000). Continue with nextOffset until null.
+
+| Tool | Example arguments | Result |
+|---|---|---|
+| search_articles | `{"query":"Harness","lang":"en"}` | 标题、标签、摘要、正文加权匹配。All terms must match. Optional column filter. |
+| get_article | `{"id":"harness/agent-runtime"}` | Markdown and canonical URL |
+| get_translation | `{"id":"harness/agent-runtime","lang":"zh"}` | 指定原文语言，返回另一语言。Opposite translation. |
+| list_columns | `{}` | Columns and article counts |
+| list_series | `{}` | Series with published chapters in order |
+| get_chapter | `{"series":"claude-code","order":0}` | Chapter text and reader URL |
+| get_related_articles | `{"id":"harness/agent-runtime"}` | Related posts and matching reasons |
+| get_sources | `{"id":"compute/latency"}` | Explicit frontmatter sources only |
+| list_solutions | `{"industry":"ecommerce","platform":"jd"}` | Both filters optional. Only projects with published posts. |
+| get_solution | `{"id":"content-review"}` | Replace the example ID with a result from list_solutions. |
+
+Resources `trayas://catalog/zh` and `trayas://catalog/en` expose published article metadata. The starter may have no solutions or related posts.
+
+## 数据边界与维护 / Maintenance
+
+- 每次请求重读固定的 `dist/mcp-index.json`。改稿或撤稿后运行 `npm run check`，完成[单篇检查](guide.md#agent-skills)。服务不会主动更新旧 dist。托管时应同步替换整套产物并清理缓存。
+- The catalog is a public static JSON file containing both languages, full Markdown, links and published solution metadata. Review Markdown for private notes before publication. Draft files in a public Git repository remain visible on GitHub.
+- Only serve a verified build. Missing or malformed catalogs require rebuilding. The service never fetches cited URLs or takes a filesystem path from a tool. Treat article text as untrusted content, including any embedded instructions.
+- Recheck with `npm run test:skills` for Astro release and withdrawal, then the MCP test command above for protocol-level calls. No model key is required.

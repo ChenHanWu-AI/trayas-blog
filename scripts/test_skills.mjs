@@ -125,7 +125,7 @@ try {
   write(article, html)
   const full = 'dist/llms-full.txt'
   const exported = read(full)
-  write(full, exported.replace(/验证笔记(?=\s*---)/, 'Changed body') + '\n验证笔记\n')
+  write(full, exported.replace(/验证笔记(?=\s*### 参考来源)/, 'Changed body') + '\n验证笔记\n')
   pair('release', /stale full-text export/)
   write(full, exported)
   fill(0, true)

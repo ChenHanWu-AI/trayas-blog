@@ -94,6 +94,8 @@ Edit the files under `src/content/blog/harness/` and `src/content/en/blog/harnes
 
 ## Query your blog with MCP
 
+Both translations must list the same distinct chapter and solution IDs, in any order. Chapter numbers must exist in the series outline.
+
 Connect a client to the optional [read-only MCP server](docs/mcp.md#local-setup) via stdio or local Streamable HTTP. Ten tools cover search, chapters, translations, sources, related posts and solutions. Try asking for the English version of the Harness introduction.
 
 Each build exports published Markdown in both languages to the public `/mcp-index.json` file. Static hosting requires no running MCP service. The server validates the index, excludes draft pairs and refreshes cached content when the file changes.

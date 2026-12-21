@@ -1,6 +1,7 @@
 import { articleId } from '../src/lib/article-id.mjs'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { plan } from '../src/lib/site-plan.mjs'
+import { validatePair, validatePost, validateCatalog } from '../src/lib/content-rules.mjs'
 import { verifyBuild } from './build_record.mjs'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { load } from 'js-yaml'
@@ -10,48 +11,9 @@ import { config } from '../site.config.mjs'
 const read = path => readFileSync(path, 'utf8')
 const prefixes = ['', 'en/']
 
-// Load the same TypeScript definitions Astro uses without duplicating the chapter list.
-// Early Node 22 releases require the strip-types flag at process start.
-function catalog() {
-  const script = `
-    import { chapters, SERIES_ID } from './src/data/claude-code-series.ts'
-    import { COLUMN_IDS } from './src/data/columns.ts'
-    console.log(JSON.stringify({ series: SERIES_ID, orders: chapters.map(c => c.order), columns: COLUMN_IDS }))
-  `
-  return JSON.parse(execFileSync(process.execPath, [
-    '--disable-warning=ExperimentalWarning', '--experimental-strip-types', '--input-type=module', '-e', script,
-  ], { encoding: 'utf8' }))
-}
-
-function checkMetadata(path, data, plan) {
-  assert(plan.columns.includes(data.column), path + ': unknown column')
-  for (const key of ['date', 'updated']) {
-    if (key === 'updated' && data[key] === undefined) continue
-    const value = data[key]
-    assert((value instanceof Date || typeof value === 'string') && Number.isFinite(+new Date(value)), path + ': invalid ' + key)
-  }
-  if (data.updated !== undefined) assert(new Date(data.updated) >= new Date(data.date), path + ': updated precedes date')
-  if (data.series !== undefined) {
-    assert.equal(data.series, plan.series, path + ': unknown series')
-    assert(plan.orders.includes(data.order), path + ': unknown chapter order')
-  }
-  for (const key of ['tags', 'relatedChapters', 'solutions']) {
-    if (data[key] !== undefined) assert(Array.isArray(data[key]), path + ': expected array for ' + key)
-  }
-  for (const order of data.relatedChapters ?? []) {
-    assert(plan.orders.includes(order), path + ': unknown related chapter ' + order)
-  }
-  const solutions = data.solutions ?? []
-  assert.equal(new Set(solutions).size, solutions.length, path + ': duplicate solution')
-  const files = readdirSync('src/data/solutions')
-  for (const slug of solutions) {
-    assert(typeof slug === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && files.includes(slug + '.yaml'),
-      path + ': unknown solution ' + slug)
-  }
-}
-
 function inspectPair(id, mode) {
-  const plan = catalog()
+  const solutions = new Set(readdirSync('src/data/solutions')
+    .filter(name => /^[a-z0-9]+(-[a-z0-9]+)*\.yaml$/.test(name)).map(name => name.slice(0, -5)))
   const drafts = []
   const [zh, en] = prefixes.map(prefix => {
     const path = 'src/content/' + prefix + 'blog/' + id + '.md'
@@ -64,7 +26,8 @@ function inspectPair(id, mode) {
     drafts.push(data.draft ?? false)
     const body = source.slice(parts[0].length).trim().replaceAll('\r\n', '\n')
     if (mode !== 'withdrawn') {
-      checkMetadata(path, data, plan)
+      validatePost(id, data, { ...plan, solutions })
+      assert(data.tags === undefined || Array.isArray(data.tags), path + ': expected array for tags')
       assert(data.title?.trim() && !['文章标题', 'Your title'].includes(data.title.trim()), path + ': fill title')
       assert(body, path + ': empty body')
     }
@@ -76,15 +39,8 @@ function inspectPair(id, mode) {
   if (mode === 'withdrawn') return [zh, en]
   const errors = pairErrors([zh], [en])
   assert(!errors.length, errors.join('\n'))
-  for (const key of ['series', 'order', 'commentKey']) {
-    assert.equal(zh.data[key], en.data[key], id + ': mismatch in ' + key)
-  }
-  for (const key of ['solutions', 'relatedChapters']) {
-    assert.deepEqual([...(zh.data[key] ?? [])].sort(), [...(en.data[key] ?? [])].sort(), id + ': mismatch in ' + key)
-  }
-  assert.equal(Boolean(zh.data.series), zh.data.order !== undefined, id + ': series and order must be paired')
+  validatePair(id, zh.data, en.data)
   if (zh.data.series) {
-    assert(Number.isInteger(zh.data.order) && zh.data.order >= 0, id + ': chapter order required')
     assert(zh.data.commentKey?.trim(), id + ': chapter commentKey required')
   }
   return [zh, en]
@@ -99,6 +55,7 @@ async function inspectBuild(id, mode, posts) {
   const paths = prefixes.map(prefix => '/' + prefix + id + '/')
   const sitemap = read('dist/sitemap-0.xml')
   const catalog = JSON.parse(read('dist/mcp-index.json'))
+  validateCatalog(catalog, plan)
   for (const [i, prefix] of prefixes.entries()) {
     const base = 'dist/' + prefix
     const url = config.url + paths[i]
@@ -118,8 +75,8 @@ async function inspectBuild(id, mode, posts) {
       assert.equal(found, visible, url + ': unexpected visibility in ' + key)
     }
     const { data, body } = posts[i]
-    if (data.series === 'claude-code' && Number.isInteger(data.order)) {
-      const reader = '/' + prefix + 'series/claude-code/' + String(data.order).padStart(2, '0') + '/'
+    if (data.series === plan.series && Number.isInteger(data.order)) {
+      const reader = '/' + prefix + 'series/' + plan.series + '/' + String(data.order).padStart(2, '0') + '/'
       const file = 'dist' + reader + 'index.html'
       assert.equal(existsSync(file), visible, reader + ': unexpected reader visibility')
       if (visible) assert.equal(pageMetadata(read(file)).canonical, url, reader)

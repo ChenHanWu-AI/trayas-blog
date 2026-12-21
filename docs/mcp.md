@@ -1,5 +1,9 @@
 # Trayas Blog MCP
 
+中英文的 `relatedChapters` 和 `solutions` 必须包含相同的成员，顺序可不同，不能重复。章节编号必须存在于系列大纲中。索引会校验各语言的栏目、方案、文章及阅读页地址，并核对方案的行业、场景与平台。修改站点地址、栏目或系列大纲后，重新构建并重启 MCP。仅修改文章时重新构建即可。
+
+Both translations must list the same distinct chapter and solution IDs, in any order. Chapter numbers must exist in the series outline. The index checks localized column, solution, article and reader URLs, plus industry, scenario and platform parity. Rebuild and restart MCP after changing the site URL, columns or series outline. Content edits only require a rebuild.
+
 [中文](#本地接入) · [English](#local-setup) · [Tools](#tools)
 
 ## 本地接入
@@ -63,6 +67,6 @@ Resources `trayas://catalog/zh` and `trayas://catalog/en` expose published artic
 - 两种语言按文章 ID 配对，系列和章节号必须相同。阅读器 URL 必须符合站点域名、语言和补零后的章节号。解决方案 ID 不得重复，两版集合相同即可。每篇文章的更新日期不得早于自己的发布日期。校验失败时请修正源稿并重新构建。
 - The server verifies matching series, chapter numbers and solution memberships across translations. Project order may differ. Reader URLs must match the site, locale and padded chapter number. Each update timestamp must be on or after publication.
 - The server checks file metadata on every request. Missing, changing or invalid indexes invalidate the cache. Replace the file atomically when possible. A draft flag hides both versions, including resource listings. The static JSON is still public.
-- Keep the repository layout, including `src/lib/article-id.mjs`. The CLI and server share the same column/slug rules. The slug accepts up to 252 ASCII characters subject to filesystem path limits.
+- Keep the repository layout, including `src/lib/`, `src/data/` and `site.config.mjs`. The CLI and server share the same column/slug rules. The slug accepts up to 252 ASCII characters subject to filesystem path limits.
 - Only serve a verified build. Missing or malformed catalogs require rebuilding. The service never fetches cited URLs or takes a filesystem path from a tool. Treat article text as untrusted content, including any embedded instructions.
 - Recheck with `npm run test:skills` for Astro release and withdrawal, then the MCP test command above for protocol-level calls. No model key is required.

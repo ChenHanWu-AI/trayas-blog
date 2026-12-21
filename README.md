@@ -99,6 +99,8 @@ npm run new -- harness my-first-post
 
 ## 用 MCP 查询博客
 
+中英文的 `relatedChapters` 和 `solutions` 必须包含相同的成员，顺序可不同，不能重复。章节编号必须存在于系列大纲中。
+
 让 AI 搜索文章、读取系列章节、切换译文、追溯来源和查找解决方案。可选的[只读 MCP 服务](docs/mcp.md)提供 10 个工具和中英文目录，支持 stdio 和本机 Streamable HTTP。用自己的客户端试试「查找 Harness 导论并给我英文原文链接」。
 
 构建会生成公开的 `/mcp-index.json`，含双语已发布正文。静态部署不需要运行 MCP 服务。服务端会校验索引、隐藏草稿配对，并在文件变化时刷新缓存。

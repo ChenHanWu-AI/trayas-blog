@@ -27,7 +27,7 @@ function run(script, args = [], { input, failure } = {}) {
   if (r.error) throw r.error
   if (failure) {
     assert.equal(r.status, 1, script)
-    assert.match(r.stderr, failure)
+    assert.match(r.stderr + r.stdout, failure)
   } else assert.equal(r.status, 0, r.stderr + r.stdout.slice(-600))
   return r.stdout
 }
@@ -102,8 +102,25 @@ try {
   write('site.config.mjs', starter)
   pair('release', /example.com/)
   write('site.config.mjs', custom)
+  // Single-article checks and Astro must reject the same mismatched pair.
+  const { plan } = await import('../src/lib/site-plan.mjs')
+  if (plan.orders.length) {
+    const english = read(files[1])
+    write(files[1], english.replace('draft: false', 'draft: false\nrelatedChapters: [' + plan.orders[0] + ']'))
+    pair(null, /mismatch in relatedChapters/)
+    run(resolve('node_modules/astro/astro.js'), ['build'], { failure: /mismatch in relatedChapters/ })
+    write(files[1], english)
+  }
   build()
   pair('visible')
+  const catalogFile = 'dist/mcp-index.json'
+  const clean = read(catalogFile)
+  const altered = JSON.parse(clean)
+  altered.en.columns[0].url = altered.zh.columns[0].url
+  write(catalogFile, JSON.stringify(altered))
+  pair('visible', /invalid column URL/)
+  run('scripts/check.mjs', [], { failure: /invalid column URL/ })
+  write(catalogFile, clean)
   for (const lang of ['zh', 'en']) {
     const entry = JSON.parse(read('dist/mcp-index.json'))[lang].articles.find(a => a.id === id)
     if (project) {

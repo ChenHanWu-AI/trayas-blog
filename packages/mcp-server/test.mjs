@@ -55,7 +55,13 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   mkdirSync(dir, { recursive: true })
   mkdirSync(join(tmp, 'dist'))
   mkdirSync(join(tmp, 'src/lib'), { recursive: true })
-  copyFileSync(join(root, '../../src/lib/article-id.mjs'), join(tmp, 'src/lib/article-id.mjs'))
+  for (const file of ['article-id.mjs','content-rules.mjs','site-plan.mjs']) {
+    copyFileSync(join(root, '../../src/lib', file), join(tmp, 'src/lib', file))
+  }
+  mkdirSync(join(tmp,'src/data'))
+  writeFileSync(join(tmp,'site.config.mjs'), "export const config = {url:'https://example.org'}")
+  writeFileSync(join(tmp,'src/data/columns.ts'), "export const COLUMN_IDS = ['notes']")
+  writeFileSync(join(tmp,'src/data/claude-code-series.ts'), "export const SERIES_ID='demo'; export const chapters=[0,1,2].map(order=>({order}))")
   for (const name of ['articles','catalog','schema','navigation','references','related','search','server','service','tools']) {
     copyFileSync(join(root, name + '.mjs'), join(dir, name + '.mjs'))
   }
@@ -68,8 +74,8 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
     const post = { id, lang, date:'2026-01-01T00:00:00.000Z', reader:base + 'series/demo/00/', column:'notes', url:base + id + '/',
       title: lang === 'zh' ? '导论' : 'Intro', text:'🌱Hello', summary:'demo', tags:['AI'],
       series:'demo', order:0, related:[1], solutions:['shop'], sources:[{title:'ref', url:'https://example.org/'}] }
-    data[lang] = { columns:[{id:'notes',name:'Notes',url}], series:{id:'demo',title:'Demo',url:base+'series/demo/'},
-      solutions:[{id:'shop',title:'Shop',summary:'Example',url,industry:'retail',scenario:'ads',platforms:['mall']}],
+    data[lang] = { columns:[{id:'notes',name:'Notes',url:base+'notes/'}], series:{id:'demo',title:'Demo',url:base+'series/demo/'},
+      solutions:[{id:'shop',title:'Shop',summary:'Example',url:base+'solutions/shop/',industry:'retail',scenario:'ads',platforms:['mall']}],
       articles:[post, {...post,id:'notes/next',url:base+'notes/next/',title:'Next',reader:base+'series/demo/01/',order:1,related:[],solutions:[]}] }
   }
   writeFileSync(file, JSON.stringify(data))
@@ -113,6 +119,8 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   }
   // A different order with a matching reader must still fail across languages.
   for (const invalid of [
+    {related:[]}, {related:[999]}, {related:[1,1]},
+    {order:2, reader:'https://example.org/en/series/demo/02/'},
     {order:999, reader:'https://example.org/en/series/demo/999/'},
     {reader:'https://elsewhere.invalid/en/series/demo/00/'},
     {reader:'https://example.org/series/demo/00/'},
@@ -129,6 +137,25 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
     save(data)
     assert.equal((await call('get_article',{id})).title,'导论')
   }
+  for (const mutate of [
+    d => { d.en.columns[0].url = d.zh.columns[0].url },
+    d => { d.zh.columns[0].url = 'https://wrong.invalid/notes/' },
+    d => { d.zh.solutions[0].url = 'https://wrong.invalid/solutions/shop/' },
+    d => { d.en.solutions[0].industry = 'other' },
+    d => { d.en.solutions[0].scenario = 'other' },
+    d => { d.en.solutions[0].platforms = [] },
+    d => { for (const site of [d.zh,d.en]) {
+      site.articles[0].order = 999
+      site.articles[0].reader = site.series.url + '999/'
+    } },
+  ]) {
+    const broken = structuredClone(data)
+    mutate(broken)
+    save(broken)
+    await bad('list_columns', {})
+    save(data)
+    assert.equal((await call('get_article',{id})).title,'导论')
+  }
   writeFileSync(file, '{"version":1,')
   await bad('list_columns', {})
   save(data)
@@ -138,8 +165,10 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   const reordered = structuredClone(data)
   for (const lang of ['zh','en']) {
     const site = reordered[lang]
-    site.solutions.push({...site.solutions[0], id:'other'})
+    site.solutions.push({...site.solutions[0], id:'other', url:site.solutions[0].url.replace('/shop/', '/other/')})
     site.articles[0].solutions = lang === 'zh' ? ['shop','other'] : ['other','shop']
+    site.articles[0].related = lang === 'zh' ? [1,2] : [2,1]
+    site.solutions[0].platforms = lang === 'zh' ? ['a','b'] : ['b','a']
     site.articles[0].updated = site.articles[0].date
   }
   reordered.en.articles.reverse()

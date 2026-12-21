@@ -33,7 +33,7 @@ Build checks compare local input and output fingerprints with the last build, in
 | `npm run check:article -- COLUMN/SLUG release` | 同上并拒绝默认 example.com。Review the actual domain and branding separately. |
 | `npm run check:article -- COLUMN/SLUG withdrawn` | 两版保留原文件并设为草稿，复核公开输出已移除。Keep both source files and stable chapter IDs. |
 
-运行 `npm run test:skills` 在 .astro 下创建临时副本，检查技能元数据、配置、双语草稿、错误标签、损坏的语言链接、过期构建和撤稿。脚本在结束时清理副本。This runs two local builds and exercises the scripts used by all six skills. It does not call a model or verify automatic routing, prose quality or a live deployment.
+运行 `npm run test:skills` 在 .astro 下创建临时副本，检查技能元数据、配置、双语草稿、错误标签、损坏的语言链接、过期构建和撤稿。脚本在结束时清理副本。This includes a build expected to reject mismatched related chapters and exercises the scripts used by all six skills. It does not call a model or verify automatic routing, prose quality or a live deployment.
 
 ## 首次配置
 
@@ -81,6 +81,10 @@ sources:
 检查 `dist/llms-full.txt`、`dist/en/llms-full.txt` 和两份 RSS。导出文件公开可读，引用链接中不要带私人信息。
 
 ## MCP 维护 / MCP maintenance
+
+中英文的 `relatedChapters` 和 `solutions` 必须包含相同的成员，顺序可不同，不能重复。章节编号必须存在于系列大纲中。修改站点地址、栏目或系列大纲后，重新构建并重启 MCP。仅修改文章时重新构建即可。
+
+Both translations must list the same distinct chapter and solution IDs, in any order. Chapter numbers must exist in the series outline. Rebuild and restart MCP after changing the site URL, columns or series outline. Content edits only require a rebuild.
 
 按 [MCP 指南](mcp.md) 配置客户端。发布与撤稿检查覆盖 dist/mcp-index.json。线上若使用缓存，替换静态产物后需确认这个文件已更新。默认样稿没有解决方案，list_solutions 返回空列表是正常情况。
 

@@ -1,4 +1,7 @@
 import { getCollection } from 'astro:content';
+import { validatePair, validatePost } from './content-rules.mjs';
+import { COLUMN_IDS } from '../data/columns';
+import { solutions } from '../data/solutions';
 import { pairErrors } from './pairs.mjs';
 import { chapters, seriesMeta } from '../data/claude-code-series';
 
@@ -19,7 +22,8 @@ async function runValidate(): Promise<void> {
   const zh = await getCollection('blog', ({ data }) => !data.draft);
   const en = await getCollection('blogEn', ({ data }) => !data.draft);
   const enById = new Map(en.map((p) => [p.id, p]));
-  const planned = new Set(chapters.map((c) => c.order));
+  const plan = { series: seriesMeta.id, orders: chapters.map(c => c.order),
+    columns: COLUMN_IDS, solutions: new Set(solutions.map(s => s.id)) };
 
   const errors: string[] = pairErrors(zh, en);
   const commentOwners = new Map<string, string>();
@@ -30,74 +34,24 @@ async function runValidate(): Promise<void> {
     const owner = commentOwners.get(key);
     if (owner && owner !== id) errors.push(`${id}: commentKey 与 ${owner} 冲突`);
     commentOwners.set(key, id);
-    for (const order of data.relatedChapters ?? []) {
-      if (!planned.has(order)) errors.push(`${id}: relatedChapters 中的 ${order} 不在系列骨架里`);
+    try {
+      validatePost(id, data, plan);
+    } catch (error) {
+      errors.push(String(error));
     }
   }
 
-  // 1. frontmatter column 必须与目录名一致
-  for (const post of [...zh, ...en]) {
-    const dirColumn = post.id.split('/')[0];
-    if (post.data.column !== dirColumn) {
-      errors.push(
-        `${post.id}: frontmatter column="${post.data.column}" 与目录 "${dirColumn}" 不一致`,
-      );
+  for (const post of zh) {
+    const translation = enById.get(post.id);
+    if (!translation) continue; // Already reported by pairErrors.
+    try {
+      validatePair(post.id, post.data, translation.data);
+    } catch (error) {
+      errors.push(String(error));
     }
   }
 
-  // 2. 同一篇（同 id）中英两版的 series / order 必须一致
-  for (const zhPost of zh) {
-    const enPost = enById.get(zhPost.id);
-    if (!enPost) continue;
-    if ([...zhPost.data.solutions].sort().join(',') !== [...enPost.data.solutions].sort().join(',')) {
-      errors.push(`${zhPost.id}: 中英文 solutions 不一致`);
-    }
-    if (zhPost.data.commentKey !== enPost.data.commentKey) {
-      errors.push(`${zhPost.id}: 中英文 commentKey 不一致`);
-    }
-
-    if (zhPost.data.series !== enPost.data.series) {
-      errors.push(
-        `${zhPost.id}: series 不一致（zh=${zhPost.data.series ?? '—'} / en=${enPost.data.series ?? '—'}）`,
-      );
-    }
-
-    if ((zhPost.data.order ?? null) !== (enPost.data.order ?? null)) {
-      errors.push(
-        `${zhPost.id}: order 不一致（zh=${zhPost.data.order ?? '—'} / en=${enPost.data.order ?? '—'}）`,
-      );
-    }
-
-    // 3. 中文属于系列，英文版却漏写 series / order
-    if (zhPost.data.series && (!enPost.data.series || enPost.data.order === undefined)) {
-      errors.push(
-        `${zhPost.id}: 中文属于系列 "${zhPost.data.series}"，英文版漏写 series 或 order`,
-      );
-    }
-  }
-
-  // 4. 属于本系列的文章，order 必须在骨架里，否则系列页看不到
-  for (const post of [...zh, ...en]) {
-    if (post.data.series !== seriesMeta.id) continue;
-    if (typeof post.data.order !== 'number') continue;
-    if (!planned.has(post.data.order)) {
-      errors.push(
-        `${post.id}: order=${post.data.order} 不在系列骨架里，系列页不会显示这一章`,
-      );
-    }
-  }
-
-  // 5. 属于本系列的文章必须写 order（否则系列页按 order 匹配不到，会静默消失）
-  for (const post of [...zh, ...en]) {
-    if (post.data.series !== seriesMeta.id) continue;
-    if (typeof post.data.order !== 'number') {
-      errors.push(
-        `${post.id}: series=${seriesMeta.id} 但没有写 order，系列页无法定位这一章`,
-      );
-    }
-  }
-
-  // 6. 同一语言下，同一 series + order 只能对应一篇文章（重复会被 Map 静默覆盖）
+  // 同一语言下，同一 series + order 只能对应一篇文章（重复会被 Map 静默覆盖）
   for (const [lang, posts] of [['zh', zh], ['en', en]] as const) {
     const seen = new Map<number, string>();
     for (const post of posts) {
@@ -111,15 +65,6 @@ async function runValidate(): Promise<void> {
       } else {
         seen.set(post.data.order, post.id);
       }
-    }
-  }
-
-  // 7. 写了 order 却没写 series（order 只对系列有意义，否则会静默不生效）
-  for (const post of [...zh, ...en]) {
-    if (typeof post.data.order === 'number' && !post.data.series) {
-      errors.push(
-        `${post.id}: 写了 order=${post.data.order} 但没有 series，系列页不会收录`,
-      );
     }
   }
 

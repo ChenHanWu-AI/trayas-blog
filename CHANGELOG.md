@@ -2,6 +2,9 @@
 
 ## Unreleased / 待发布
 
+- 统一单篇预检、构建及 MCP 的双语关联校验，拦截错误索引地址、无效章节和方案分类错配。
+- Preflight, builds and MCP now share translation rules. Catalog checks reject incorrect URLs, unknown chapters and mismatched solution taxonomy.
+
 - MCP 拒绝章节配对错误、阅读器地址错误、日期倒置或解决方案关联不一致的索引。
 - MCP now rejects mismatched chapters, incorrect reader URLs, reversed dates and inconsistent solution links.
 

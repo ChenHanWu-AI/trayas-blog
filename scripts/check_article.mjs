@@ -97,6 +97,7 @@ async function inspectBuild(id, mode, posts) {
   const visible = mode !== 'withdrawn'
   const paths = prefixes.map(prefix => '/' + prefix + id + '/')
   const sitemap = read('dist/sitemap-0.xml')
+  const catalog = JSON.parse(read('dist/mcp-index.json'))
   for (const [i, prefix] of prefixes.entries()) {
     const base = 'dist/' + prefix
     const url = config.url + paths[i]
@@ -105,6 +106,7 @@ async function inspectBuild(id, mode, posts) {
     const fulltext = read(base + 'llms-full.txt').replaceAll('\r\n', '\n')
     const checks = {
       llms: read(base + 'llms.txt').includes('](' + url + ')'),
+      MCP: catalog[i ? 'en' : 'zh'].articles.some(a => a.id === id),
       page: existsSync(page),
       sitemap: sitemap.includes('<loc>' + url + '</loc>'),
       search: JSON.parse(read(base + 'search-index.json')).some(post => post.url === paths[i]),

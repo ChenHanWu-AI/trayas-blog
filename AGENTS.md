@@ -1,6 +1,6 @@
 # Trayas Blog
 
-For MCP changes read [docs/mcp.md](docs/mcp.md). Keep the service optional and read-only. Rebuild with npm run check, run npm run test:skills and use npm --prefix packages/mcp-server ci followed by npm --prefix packages/mcp-server test. Verify /mcp-index.json contains published pairs only. Never expose a local listener publicly.
+For MCP changes read [docs/mcp.md](docs/mcp.md). Keep the service optional and read-only. Preserve src/lib/article-id.mjs and update packages/mcp-server/schema.mjs and the client tests when changing the catalog format. Never fall back to cached data on read or validation failure. Rebuild with npm run check, run npm run test:skills and use npm --prefix packages/mcp-server ci followed by npm --prefix packages/mcp-server test. Verify /mcp-index.json contains published pairs only. Never expose a local listener publicly.
 
 Use the repository skills in [.agents/skills](.agents/skills) when applicable. If the client does not discover them, read the relevant SKILL.md directly. Match setup → blog-setup, new content → blog-author, translation → blog-translate, indexing → blog-seo, regression review → blog-audit, release preparation → blog-publish. Run commands from the repository root. Replace COLUMN/SLUG with the article ID, without a locale prefix or .md.
 

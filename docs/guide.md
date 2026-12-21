@@ -61,7 +61,7 @@ Build checks compare local input and output fingerprints with the last build, in
 
 ## 发文与撤稿
 
-npm run new -- compute my-note 会创建两个同名文件。用 YYYY-MM-DD 日期，slug 由小写英文、数字和连字符组成。两版各自写标题、摘要、正文。先在 src/data/tag-pairs.json 中登记标签，英文使用对应译名。两版同时将 draft 改成 false 发布，撤稿改回 true。删除样稿也要成对删除。草稿只从生成页面排除，公开仓库里的源文件仍可见。
+npm run new -- compute my-note 会创建两个同名文件。用 YYYY-MM-DD 日期，slug 由小写英文、数字和连字符组成，最多 252 个字符，受系统路径长度限制。创建、单篇验收、构建检查和 MCP 共用 ID 规则。两版各自写标题、摘要、正文。先在 src/data/tag-pairs.json 中登记标签，英文使用对应译名。两版同时将 draft 改成 false 发布，撤稿改回 true。删除样稿也要成对删除。草稿只从生成页面排除，公开仓库里的源文件仍可见。
 
 ## 发布前检查文章与订阅
 

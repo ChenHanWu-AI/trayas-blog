@@ -2,6 +2,9 @@
 
 ## Unreleased / 待发布
 
+- MCP 增加双语草稿隔离、索引结构校验和按文件变化更新的缓存。统一文章 ID 规则。
+- MCP validates the catalog, hides draft pairs, shares article ID rules and invalidates cached data on file changes or errors.
+
 - 新增可选的只读 MCP Server、10 个工具和中英文目录。发布与撤稿检查覆盖公开索引。
 - Added an optional read-only MCP server, ten tools and bilingual resources. Release and withdrawal checks cover the public catalog.
 

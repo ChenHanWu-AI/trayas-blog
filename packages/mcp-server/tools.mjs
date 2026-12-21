@@ -1,9 +1,11 @@
 import { z } from 'zod'
 import { loadCatalog } from './catalog.mjs'
 
+import { articleId } from '../../src/lib/article-id.mjs'
+export { slug } from './schema.mjs'
+
 export const lang = z.enum(['zh', 'en']).default('zh')
-export const slug = z.string().max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
-export const id = z.string().max(245).regex(/^[a-z][a-z-]*\/[a-z0-9]+(-[a-z0-9]+)*$/).describe('column/slug, without language or extension')
+export const id = z.string().regex(articleId).describe('column/slug, without language or extension')
 const offset = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).default(0)
 export const pagination = { offset, limit: z.number().int().min(1).max(30).default(10) }
 export const chunk = { offset, length: z.number().int().min(1).max(16000).default(8000) }

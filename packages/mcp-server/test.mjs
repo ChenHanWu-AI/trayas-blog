@@ -33,6 +33,7 @@ test('Streamable HTTP serves the real build and restricts access', async t => {
   const client = await connect(t, new StreamableHTTPClientTransport(url))
   assert.equal((await client.listTools()).tools.length, 10)
   const catalog = await loadCatalog()
+  assert.equal(await loadCatalog(), catalog, 'unchanged file should reuse validated object')
   for (const lang of ['zh', 'en']) {
     const post = catalog[lang].articles[0]
     const result = await query(client, 'list_columns', {lang})
@@ -53,18 +54,23 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   const dir = join(tmp, 'packages/mcp-server')
   mkdirSync(dir, { recursive: true })
   mkdirSync(join(tmp, 'dist'))
-  for (const name of ['articles','catalog','navigation','references','related','search','server','service','tools']) {
+  mkdirSync(join(tmp, 'src/lib'), { recursive: true })
+  copyFileSync(join(root, '../../src/lib/article-id.mjs'), join(tmp, 'src/lib/article-id.mjs'))
+  for (const name of ['articles','catalog','schema','navigation','references','related','search','server','service','tools']) {
     copyFileSync(join(root, name + '.mjs'), join(dir, name + '.mjs'))
   }
   const id = 'notes/intro'
   const data = { version: 1 }
   const file = join(tmp, 'dist/mcp-index.json')
   for (const lang of ['zh','en']) {
-    const post = { id, lang, column:'notes', url:'https://example.org/' + lang + '/' + id,
+    const url = 'https://example.org/'
+    const base = url + (lang === 'zh' ? '' : 'en/')
+    const post = { id, lang, date:'2026-01-01T00:00:00.000Z', reader:url, column:'notes', url:base + id + '/',
       title: lang === 'zh' ? '导论' : 'Intro', text:'🌱Hello', summary:'demo', tags:['AI'],
       series:'demo', order:0, related:[1], solutions:['shop'], sources:[{title:'ref', url:'https://example.org/'}] }
-    data[lang] = { columns:[{id:'notes'}], series:{id:'demo'}, solutions:[{id:'shop', platforms:['mall']}],
-      articles:[post, {...post,id:'notes/next',title:'Next',order:1,related:[],solutions:[]}] }
+    data[lang] = { columns:[{id:'notes',name:'Notes',url}], series:{id:'demo',title:'Demo',url},
+      solutions:[{id:'shop',title:'Shop',summary:'Example',url,industry:'retail',scenario:'ads',platforms:['mall']}],
+      articles:[post, {...post,id:'notes/next',url:base+'notes/next/',title:'Next',order:1,related:[],solutions:[]}] }
   }
   writeFileSync(file, JSON.stringify(data))
   const c = await connect(t, new StdioClientTransport({ command:process.execPath, args:[join(dir,'server.mjs')], cwd:root }))
@@ -90,6 +96,53 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   for (const args of [{id:'../etc'}, {id:'notes/draft'}, {id,length:16001}, {id,lang:'de'}, {id,offset:-1}]) {
     assert((await c.callTool({name:'get_article',arguments:args})).isError)
   }
+  const save = value => writeFileSync(file, JSON.stringify(value))
+  const bad = async (name, args) => assert((await c.callTool({name,arguments:args})).isError)
+  const hidden = structuredClone(data)
+  hidden.zh.articles[0].draft = true
+  save(hidden)
+  for (const lang of ['zh','en']) {
+    await bad('get_article',{id,lang})
+    await bad('get_translation',{id,lang})
+    await bad('get_sources',{id,lang})
+    await bad('get_chapter',{series:'demo',order:0,lang})
+    assert.equal((await call('list_solutions',{lang})).total,0)
+    assert.equal((await call('search_articles',{lang,query:'Hello'})).total,1)
+    const listing = await c.readResource({uri:'trayas://catalog/' + lang})
+    assert(!listing.contents[0].text.includes(id))
+  }
+  for (const invalid of [
+    {draft:'false'}, {text:42}, {tags:[null]}, {sources:[{title:'bad',url:'file:///private'}]},
+    {lang:'zh'}, {url:'https://example.org/wrong/'}, {id:'notes/missing'}, {extra:'unexpected'}, {solutions:['unknown']},
+  ]) {
+    const broken = structuredClone(data)
+    Object.assign(broken.en.articles[0], invalid)
+    save(broken)
+    await bad('get_article',{id,lang:'zh'})
+    save(data)
+    assert.equal((await call('get_article',{id})).title,'导论')
+  }
+  writeFileSync(file, '{"version":1,')
+  await bad('list_columns', {})
+  save(data)
+  assert.equal((await call('get_article',{id})).title,'导论')
+  rmSync(file)
+  await bad('get_article',{id})
+  const long = structuredClone(data)
+  const longId = 'notes/' + 'x'.repeat(252)
+  for (const lang of ['zh','en']) {
+    long[lang].articles[0].id = longId
+    long[lang].articles[0].url = long[lang].articles[0].url.replace(id, longId)
+  }
+  save(long)
+  assert.equal((await call('get_article',{id:longId})).id,longId)
+  await bad('get_article',{id:longId+'x'})
+  save(data)
+  assert.equal((await call('get_article',{id})).title,'导论')
+  const revised = structuredClone(data)
+  revised.en.articles[0].title = 'Start'
+  save(revised)
+  assert.equal((await call('get_translation',{id})).title,'Start')
   for (const lang of ['zh','en']) data[lang].articles = []
   writeFileSync(file, JSON.stringify(data))
   assert.equal((await call('search_articles',{query:'hello'})).total,0)

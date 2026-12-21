@@ -1,13 +1,25 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
+import { parseCatalog } from './schema.mjs'
 
 const file = new URL('../../dist/mcp-index.json', import.meta.url)
+let cached
+
+async function revision() {
+  const info = await stat(file, { bigint: true })
+  if (!info.isFile()) throw Error()
+  return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(':')
+}
 
 export async function loadCatalog() {
   try {
-    const data = JSON.parse(await readFile(file, 'utf8'))
-    if (data.version !== 1 || !Array.isArray(data.zh?.articles) || !Array.isArray(data.en?.articles)) throw Error()
+    const key = await revision()
+    if (cached?.key === key) return cached.data
+    const data = parseCatalog(JSON.parse(await readFile(file, 'utf8')))
+    if (key !== await revision()) throw Error()
+    cached = { key, data }
     return data
   } catch {
+    cached = undefined
     throw new Error('Public catalog unavailable. Run npm run check in the blog root.')
   }
 }

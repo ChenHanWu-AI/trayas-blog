@@ -92,6 +92,12 @@ Edit the files under `src/content/blog/harness/` and `src/content/en/blog/harnes
 
 </details>
 
+## Query your blog with MCP
+
+Connect a client to the optional [read-only MCP server](docs/mcp.md#local-setup) via stdio or local Streamable HTTP. Ten tools cover search, chapters, translations, sources, related posts and solutions. Try asking for the English version of the Harness introduction.
+
+Each build exports published Markdown in both languages to the public `/mcp-index.json` file. Static hosting requires no running MCP service.
+
 ## Try an AI-assisted edit
 
 [Six repository skills](docs/guide.md#agent-skills) cover setup, drafting, translation, SEO, site audits and release checks. Try `$blog-author Turn my notes into bilingual drafts without publishing.` If your client cannot discover skills, ask it to read [the authoring instructions](.agents/skills/blog-author/SKILL.md) directly.

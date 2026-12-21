@@ -74,7 +74,7 @@ try {
   function fill(i, draft, tag = tags?.[i]) {
     const title = ['验证笔记', 'Verification notes'][i]
     const meta = { column, title, description: title, date: '2026-01-01', draft, tags: tag ? [tag] : [] }
-    if (project) meta.solutions = [project]
+    if (project && !draft) meta.solutions = [project]
     meta.sources = [{ title: 'Test source', url: 'https://notes.example.org/reference' }]
     write(files[i], '---\n' + dump(meta) + '---\n\n' + title + '\n')
   }

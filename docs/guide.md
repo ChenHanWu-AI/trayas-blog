@@ -80,6 +80,10 @@ sources:
 
 检查 `dist/llms-full.txt`、`dist/en/llms-full.txt` 和两份 RSS。导出文件公开可读，引用链接中不要带私人信息。
 
+## MCP 维护 / MCP maintenance
+
+按 [MCP 指南](mcp.md) 配置客户端。发布与撤稿检查覆盖 dist/mcp-index.json。线上若使用缓存，替换静态产物后需确认这个文件已更新。默认样稿没有解决方案，list_solutions 返回空列表是正常情况。
+
 ## 搜索回归测试
 
 先运行 `npm run check`。可选的浏览器测试需要 Python 3、Playwright 和 Chromium。准备好环境后运行 `python scripts/test_search.py`。使用 Edge 时可将环境变量 BROWSER_CHANNEL 设为 msedge。

@@ -2,6 +2,9 @@
 
 ## Unreleased / 待发布
 
+- 新增可选的只读 MCP Server、10 个工具和中英文目录。发布与撤稿检查覆盖公开索引。
+- Added an optional read-only MCP server, ten tools and bilingual resources. Release and withdrawal checks cover the public catalog.
+
 - 新增六个仓库级 Agent Skills、双语草稿预检和独立工作流测试。发布与撤稿校验现覆盖旧构建、单篇页面和双语 AI 导出。
 - Added six repository skills, draft pair validation and isolated workflow tests. Release checks now reject stale builds and verify both language versions and AI exports.
 

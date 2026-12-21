@@ -1,5 +1,7 @@
 # Trayas Blog
 
+For MCP changes read [docs/mcp.md](docs/mcp.md). Keep the service optional and read-only. Rebuild with npm run check, run npm run test:skills and use npm --prefix packages/mcp-server ci followed by npm --prefix packages/mcp-server test. Verify /mcp-index.json contains published pairs only. Never expose a local listener publicly.
+
 Use the repository skills in [.agents/skills](.agents/skills) when applicable. If the client does not discover them, read the relevant SKILL.md directly. Match setup → blog-setup, new content → blog-author, translation → blog-translate, indexing → blog-seo, regression review → blog-audit, release preparation → blog-publish. Run commands from the repository root. Replace COLUMN/SLUG with the article ID, without a locale prefix or .md.
 
 Run `npm run check:article -- COLUMN/SLUG` on filled pairs, including drafts. For public output first run `npm run check`, then append the positional mode `visible`, `release` or `withdrawn` to the article check. See [the guide](docs/guide.md#agent-skills). After skill or workflow changes run `npm run test:skills` to verify an isolated publication and withdrawal. These checks do not grant permission to publish.

@@ -1,3 +1,4 @@
+import { articleId } from '../src/lib/article-id.mjs'
 import fs from 'node:fs'
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
@@ -11,7 +12,7 @@ if (args.includes('--help')) {
   console.log('npm run new -- <column> <slug> [--dry-run]\nColumns / 栏目: ' + ids.join(', '))
   process.exit(0)
 }
-if (args.length !== (dryRun ? 3 : 2) || !ids.includes(column) || !slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+if (args.length !== (dryRun ? 3 : 2) || !ids.includes(column) || !slug || !articleId.test(column + '/' + slug)) {
   console.error('Usage: npm run new -- harness my-first-post\nColumns: ' + ids.join(', '))
   process.exit(1)
 }

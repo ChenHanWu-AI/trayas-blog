@@ -1,3 +1,4 @@
+import { articleId } from '../src/lib/article-id.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { verifyBuild } from './build_record.mjs'
@@ -142,7 +143,7 @@ async function inspectBuild(id, mode, posts) {
 
 try {
   const [id, mode, ...extra] = process.argv.slice(2)
-  assert(!extra.length && /^[a-z][a-z-]*\/[a-z0-9]+(-[a-z0-9]+)*$/.test(id)
+  assert(!extra.length && articleId.test(id)
     && [undefined, 'visible', 'withdrawn', 'release'].includes(mode),
     'Usage: npm run check:article -- COLUMN/SLUG [visible | withdrawn | release]')
   const posts = inspectPair(id, mode)

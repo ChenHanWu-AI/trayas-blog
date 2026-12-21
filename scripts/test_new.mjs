@@ -14,6 +14,8 @@ try {
   assert.equal(help.status, 0)
   const column = help.stdout.split(': ').at(-1).split(',')[0].trim()
   for (const slug of ['../outside', 'nul', 'a--b', 'COM1']) assert.equal(run(column, slug).status, 1)
+  assert.equal(run(column, 'x'.repeat(252), '--dry-run').status, 0)
+  assert.equal(run(column, 'x'.repeat(253), '--dry-run').status, 1)
   const preview = run(column, 'test-note', '--dry-run')
   assert.equal(preview.status, 0)
   assert(!existsSync(join(dir, 'src/content')))

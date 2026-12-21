@@ -1,3 +1,4 @@
+import { articleId } from '../src/lib/article-id.mjs'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { verifyBuild } from './build_record.mjs'
@@ -39,6 +40,7 @@ for (const prefix of ['', 'en/']) {
   const { articles, solutions } = catalog[lang]
   assert.deepEqual(articles.map(a => a.url).sort(), posts.map(p => config.url + p.url).sort(), lang + ' MCP URLs')
   for (const article of articles) {
+    assert(articleId.test(article.id), 'Unsupported MCP article ID: ' + article.id)
     assert.equal(article.lang, lang)
     assert.equal(article.url, config.url + '/' + prefix + article.id + '/')
     assert(!('draft' in article || 'commentKey' in article))

@@ -123,6 +123,10 @@ def check(browser, origin, width, prefix, other):
     round_trip("compute/latency/", 1, TOOLS - {"navigate_chapter"})
     page.set_viewport_size({"width": width, "height": 3000})
     round_trip("compute/latency/", 0, TOOLS - {"navigate_chapter"})
+    for index in (1, 0, 1):
+        selected = call("get_current_article")["sections"][index]
+        call("jump_to_section", id=selected["id"])
+        verify_section(index)
     assert not errors, errors
     page.close()
     print(width, prefix, "all six native tools passed", flush=True)

@@ -40,7 +40,7 @@
 | Goal | Try asking | Integration |
 | --- | --- | --- |
 | Write and maintain posts | Draft a post in Chinese and English from my notes. Check the tags and leave both drafts unpublished. | [6 Agent Skills](docs/guide.md#agent-skills) |
-| Research from an AI client | Find the Harness introduction, its sources and the English permalink. | [10 read-only MCP tools](docs/mcp.md) |
+| Research from an AI client | Find the Harness introduction, its sources and the English permalink. | [13 read-only MCP tools](docs/mcp.md) |
 | Read in the browser | Summarize this section, then switch to Chinese and keep my place. | [Up to 14 WebMCP tools](docs/webmcp.md) · Experimental |
 
 **Try it yourself** · Open the [live homepage](https://www.trayas.cn/en/) in a compatible browser. Call `navigate_page` with `{"page":"solutions"}` to open the solutions directory. The homepage offers 7 tools, standalone posts 13 and series chapters 14.
@@ -108,6 +108,33 @@ Edit `my-first-post.md` in the [Chinese](src/content/blog/harness/) and [English
 - **Solutions** · [Group existing posts by industry, use case and platform](src/data/solutions/README.md). A post can belong to both a series and a solution.
 
 [Author guide](docs/guide.md) · [Site settings](site.config.mjs) · [Deployment](docs/deploy.md)
+
+## How search works
+
+[Search evaluation and limitations](docs/search-audit.md#english-summary)
+
+Ask a question with or without a question mark. Results show up to three matching sections per article and flag partial matches.
+
+Search by title to open an article or by a term in the body to jump to a matching section. Each language has its own static indexes. Browser search works without a model or API key.
+
+```mermaid
+flowchart TB
+    MD["Markdown · Published pairs"] --> A["Articles · BM25S"]
+    MD --> S["Headings + atomic blocks"]
+    S --> B["Passages · BM25S"]
+    A --> R["RRF · one vote per article per list"]
+    B --> R
+    R --> U["Site search · section links"]
+    U -.-> W["WebMCP · experimental"]
+    R --> M["MCP · article search"]
+    B --> P["MCP · passages + context"]
+    classDef source fill:#11283e,color:#fafafa,stroke:#11283e
+    classDef index fill:#d8f5ed,color:#123a36,stroke:#258578
+    classDef fusion fill:#ffedcf,color:#613d12,stroke:#d29032
+    class MD source
+    class A,B index
+    class R fusion
+```
 
 ## Contribute
 

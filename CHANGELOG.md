@@ -2,6 +2,10 @@
 
 ## Unreleased / 待发布
 
+- 无问号问句、部分匹配标记和多小节跳转。Search now detects common questions, filters weak matches and links up to three sections per article.
+
+- 双语小节检索、排名融合和三个只读 MCP 工具。Bilingual section links, rank fusion and three passage tools.
+
 - 修复中文跨分词漏搜和特殊符号被忽略的问题。Exact hits no longer hide substring matches in other articles.
 
 - 新增中英文 BM25S 稀疏评分与长文检索。Site search, WebMCP and MCP now share bilingual BM25 scoring.

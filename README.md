@@ -40,7 +40,7 @@
 | 你想做什么 | 可以这样问 | 接入方式 |
 | --- | --- | --- |
 | 写作和维护 | 根据我的笔记创建中英文草稿，检查标签，先不发布。 | [6 个 Agent Skills](docs/guide.md#agent-skills) |
-| 在外部 AI 客户端查资料 | 找到 Harness 导论，列出参考来源和英文链接。 | [10 个只读 MCP 工具](docs/mcp.md) |
+| 在外部 AI 客户端查资料 | 找到 Harness 导论，列出参考来源和英文链接。 | [13 个只读 MCP 工具](docs/mcp.md) |
 | 在浏览器里阅读 | 读一下当前小节，切到英文版，保留阅读位置。 | [最多 14 个 WebMCP 工具](docs/webmcp.md) · 实验性 |
 
 **亲手试试** · 在支持 WebMCP 的浏览器打开[实站首页](https://www.trayas.cn/)，调用 `navigate_page`，传入 `{"page":"solutions"}`，就能打开解决方案目录。首页提供 7 个工具，普通文章 13 个，系列章节 14 个。
@@ -106,6 +106,33 @@ npm run new -- harness my-first-post
 - **解决方案** · [按行业、场景与平台组织文章](src/data/solutions/README.md)，同一篇文章可以同时属于系列和解决方案。
 
 [使用手册](docs/guide.md) · [站点配置](site.config.mjs) · [部署指南](docs/deploy.md)
+
+## 双层搜索架构
+
+[双语检索评测与已知局限](docs/search-audit.md)
+
+可直接输入不带问号的常见中英文问题。每篇文章最多提供三个命中小节，词项覆盖较低时会显示“部分匹配”。
+
+搜文章标题，直接打开原文。搜正文里的技术词，结果会带上命中小节的标题和链接。中英文独立建索引，浏览器本地检索，无需 API 密钥。
+
+```mermaid
+flowchart TB
+    MD["Markdown · Published pairs"] --> A["Articles · BM25S"]
+    MD --> S["Headings + atomic blocks"]
+    S --> B["Passages · BM25S"]
+    A --> R["RRF · one vote per article per list"]
+    B --> R
+    R --> U["Site search · section links"]
+    U -.-> W["WebMCP · experimental"]
+    R --> M["MCP · article search"]
+    B --> P["MCP · passages + context"]
+    classDef source fill:#11283e,color:#fafafa,stroke:#11283e
+    classDef index fill:#d8f5ed,color:#123a36,stroke:#258578
+    classDef fusion fill:#ffedcf,color:#613d12,stroke:#d29032
+    class MD source
+    class A,B index
+    class R fusion
+```
 
 ## 参与项目
 

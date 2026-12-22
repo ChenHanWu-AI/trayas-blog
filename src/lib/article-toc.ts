@@ -1,7 +1,7 @@
-import { landingChanges, readingSection, resetLanding } from './reading-position';
+import { headingId, landingChanges, readingSection, resetLanding } from './reading-position';
 
 const entries = Array.from(document.querySelectorAll<HTMLAnchorElement>('#toc-list a'))
-  .map(link => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+  .map(link => ({ link, heading: document.getElementById(headingId(link.hash)) }))
   .filter(item => item.heading);
 
 if (entries.length) {
@@ -10,7 +10,7 @@ if (entries.length) {
   for (const link of links) {
     link.addEventListener('click', event => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      if (link.hash === location.hash) {
+      if (headingId(link.hash) === headingId(location.hash)) {
         resetLanding();
         requestAnimationFrame(update);
       }
@@ -39,7 +39,7 @@ if (entries.length) {
   };
   update();
   // Font swaps can shift the target after the browser's initial fragment jump.
-  const initial = entries.find(item => item.link.hash === location.hash)?.heading;
+  const initial = entries.find(item => headingId(item.link.hash) === headingId(location.hash))?.heading;
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   if (initial && navigation?.type === 'navigate') {
     const controller = new AbortController();

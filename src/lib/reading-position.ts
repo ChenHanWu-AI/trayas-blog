@@ -1,19 +1,29 @@
 // Short pages can place several heading targets at the same scroll offset.
-let fragment = location.hash;
+export function headingId(hash: string) {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    // A malformed incoming link must not break the reader.
+    return '';
+  }
+}
+
+let fragment = headingId(location.hash);
 let landing: number | undefined;
 let released = false;
 
 export function readingSection(links: HTMLAnchorElement[]) {
-  if (fragment !== location.hash) {
-    fragment = location.hash;
+  const id = headingId(location.hash);
+  if (fragment !== id) {
+    fragment = id;
     landing = undefined;
     released = false;
   }
   if (landing !== undefined && Math.abs(scrollY - landing) > 1) released = true;
   const bottom = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
-  const target = !released && fragment && links.find(link => link.hash === fragment);
+  const target = !released && fragment && links.find(link => headingId(link.hash) === fragment);
   if (target) {
-    const heading = document.getElementById(decodeURIComponent(fragment.slice(1)));
+    const heading = document.getElementById(fragment);
     if (heading) {
       const top = heading.getBoundingClientRect().top;
       const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
@@ -26,7 +36,7 @@ export function readingSection(links: HTMLAnchorElement[]) {
   if (scrollY <= 0) return;
   let active: HTMLAnchorElement | undefined;
   for (const link of links) {
-    const heading = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    const heading = document.getElementById(headingId(link.hash));
     if (!heading || heading.getBoundingClientRect().top > 100) break;
     active = link;
   }

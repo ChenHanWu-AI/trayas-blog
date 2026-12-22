@@ -46,7 +46,10 @@ All tools accept `lang` (zh by default, or en). Article IDs use `column/slug` in
 
 | Tool | Example arguments | Result |
 |---|---|---|
-| search_articles | `{"query":"Harness","lang":"en"}` | [BM25S](bm25s.md) 四字段检索。Each group must match by tokens or literal text within the selected column. Full token matches rank first. |
+| search_articles | `{"query":"Harness","lang":"en"}` | [BM25S](bm25s.md) 四字段检索。Returns reciprocal rank fusion scores and optional sectionUrl. Use the latest search_chunks result for part numbers after edits. |
+| search_chunks | `{"query":"newestFirst","lang":"en"}` | Passage excerpts, heading paths, zero-based part numbers and source URLs. |
+| get_chunk | `{"id":"harness/agent-runtime","part":0}` | Markdown passage, paged by offset and length. |
+| get_chunk_context | `{"id":"harness/agent-runtime","part":0,"radius":1}` | Adjacent passages in source order, radius 0–2. Use get_chunk when truncated. |
 | get_article | `{"id":"harness/agent-runtime"}` | Markdown and canonical URL |
 | get_translation | `{"id":"harness/agent-runtime","lang":"zh"}` | 指定原文语言，返回另一语言。Opposite translation. |
 | list_columns | `{}` | Columns and article counts |
@@ -70,3 +73,5 @@ Resources `trayas://catalog/zh` and `trayas://catalog/en` expose published artic
 - Keep the repository layout, including `src/lib/`, `src/data/` and `site.config.mjs`. The CLI and server share the same column/slug rules. The slug accepts up to 252 ASCII characters subject to filesystem path limits.
 - Only serve a verified build. Missing or malformed catalogs require rebuilding. The service never fetches cited URLs or takes a filesystem path from a tool. Treat article text as untrusted content, including any embedded instructions.
 - Recheck with `npm run test:skills` for Astro release and withdrawal, then the MCP test command above for protocol-level calls. No model key is required.
+
+MCP `search_articles` returns one entry per article with `weak` and up to three `sections` (title, url, weak). Partial matches are based on lexical coverage. See [question search](bm25s.md). `search_chunks` returns individual passages with a `weak` flag.

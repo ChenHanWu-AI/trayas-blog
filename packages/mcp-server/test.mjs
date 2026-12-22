@@ -33,7 +33,7 @@ test('Streamable HTTP serves the real build and restricts access', async t => {
   await once(server, 'listening')
   const url = new URL('http://127.0.0.1:' + server.address().port + '/mcp')
   const client = await connect(t, new StreamableHTTPClientTransport(url))
-  assert.equal((await client.listTools()).tools.length, 10)
+  assert.equal((await client.listTools()).tools.length, 13)
   const catalog = await loadCatalog()
   assert.equal(await loadCatalog(), catalog, 'unchanged file should reuse validated object')
   for (const lang of ['zh', 'en']) {
@@ -45,13 +45,28 @@ test('Streamable HTTP serves the real build and restricts access', async t => {
       const base = new URL('../../dist/' + (lang === 'en' ? 'en/' : ''), import.meta.url)
       const read = async name => JSON.parse(await readFile(new URL(name + '.json', base), 'utf8'))
       const rows = (await read('search-index')).filter(row => row.commentKey)
-      const index = await prepare(rows, (await read('search-bm25')).articles)
+      const { retrieval, searchBoth } = await import('../../src/lib/chunks.mjs')
+      const index = await retrieval(rows, await read('search-bm25'))
+      assert(index.chunks.precomputed && catalog[lang].retrieval.chunks.precomputed)
+      const list = await query(client, 'search_chunks', { lang, query: rows[0].chunks[0].text.trim().split(/\s+/)[0].slice(0,80) })
+      assert(list.total > 0)
+      const {id, part} = list.items[0]
+      const single = await query(client,'get_chunk',{lang,id,part})
+      const context = await query(client,'get_chunk_context',{lang,id,part})
+      assert(context.items.some(c => c.part === part && c.text === single.text))
+      assert(single.text.length > 0)
       assert(index.precomputed)
       const term = post.title.trim().split(/\s+/)[0].slice(0, 160)
       const matches = await query(client, 'search_articles', { lang, query:term })
       assert(matches.total > 0 && matches.items[0].score > 0)
       assert.deepEqual(matches.items.map(hit => [new URL(hit.url).pathname, hit.score]),
-        rank(index, term, 10).map(hit => [rows[hit.id].url, hit.score]))
+        searchBoth(index, term).slice(0,10).map(hit => [rows[hit.id].url, hit.fusion]))
+      for (const hit of matches.items) {
+        assert.equal(typeof hit.weak,'boolean')
+        assert(hit.sections.length<=3)
+        assert.equal(new Set(hit.sections.map(s=>s.url)).size,hit.sections.length)
+        for(const s of hit.sections) assert(s.url.startsWith(hit.url+'#'))
+      }
       const item = await query(client, 'get_article', {lang, id: post.id})
       assert.equal(item.url, post.url)
       assert(post.text.startsWith(item.text))
@@ -68,7 +83,7 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   mkdirSync(dir, { recursive: true })
   mkdirSync(join(tmp, 'dist'))
   mkdirSync(join(tmp, 'src/lib'), { recursive: true })
-  for (const file of ['bm25s.mjs','article-id.mjs','content-rules.mjs','site-plan.mjs']) {
+  for (const file of ['chunks.mjs','sections.mjs','bm25s.mjs','article-id.mjs','content-rules.mjs','site-plan.mjs']) {
     copyFileSync(join(root, '../../src/lib', file), join(tmp, 'src/lib', file))
   }
   mkdirSync(join(tmp,'src/data'))
@@ -95,7 +110,7 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   const c = await connect(t, new StdioClientTransport({ command:process.execPath, args:[join(dir,'server.mjs')], cwd:root }))
   const call = (name, args) => query(c, name, args)
   const tools = (await c.listTools()).tools
-  assert.equal(tools.length, 10)
+  assert.equal(tools.length, 13)
   assert(tools.every(tool => tool.annotations.readOnlyHint))
   assert.equal((await c.listResources()).resources.length, 2)
   const resource = await c.readResource({uri:'trayas://catalog/en'})

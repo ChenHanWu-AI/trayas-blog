@@ -1,4 +1,4 @@
-import { getCollection } from 'astro:content'
+import { getCollection, render } from 'astro:content'
 import { config } from '../../site.config.mjs'
 import { COLUMNS, COLUMN_IDS } from '../data/columns'
 import { validateCatalog } from '../lib/content-rules.mjs'
@@ -9,8 +9,12 @@ import { projects } from '../lib/solutions'
 async function catalog(lang: Lang) {
   const base = config.url + (lang === 'en' ? '/en/' : '/')
   const posts = await getCollection(lang === 'en' ? 'blogEn' : 'blog', p => !p.data.draft)
-  const articles = posts.sort((a,b) => +b.data.date - +a.data.date || a.id.localeCompare(b.id))
-    .map(({ id, data, body }) => ({
+  const articles = await Promise.all(posts.sort((a,b) => +b.data.date - +a.data.date || a.id.localeCompare(b.id))
+    .map(async post => {
+      const { id, data, body } = post
+      const { headings } = await render(post)
+      return {
+      headings: headings.map(({ depth, slug }) => ({ depth, slug })),
       id, lang, url: base + id + '/', title: data.title, column: data.column,
       summary: data.tldr || data.description || '', description: data.description || '', tags: data.tags,
       date: data.date, updated: data.updated, text: body ?? '',
@@ -18,6 +22,7 @@ async function catalog(lang: Lang) {
       reader: data.series && data.order != null ? config.url + readerUrl(lang, data.order) : undefined,
       sources: (data.sources ?? []).map(({title, url}) => ({title, url})),
       solutions: data.solutions,
+      }
     }))
   return {
     articles,

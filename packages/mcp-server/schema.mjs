@@ -11,6 +11,7 @@ const named = { id: slug, title: label, url }
 const article = z.strictObject({
   id: z.string().regex(articleId), lang: z.enum(['zh', 'en']), column: slug,
   title: label, url, date: z.iso.datetime(), updated: z.iso.datetime().optional(),
+  headings: z.array(z.strictObject({ depth: z.number().int().min(1).max(6), slug: z.string() })).default([]),
   text: z.string(), summary: z.string(), description: z.string().optional(), tags: z.array(label),
   series: slug.optional(), order: order.optional(), reader: url.optional(),
   related: z.array(order), solutions: z.array(slug),

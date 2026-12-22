@@ -1,5 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
-import { prepare, articleRow } from '../../src/lib/bm25s.mjs'
+import { retrieval } from '../../src/lib/chunks.mjs'
+import { splitSections } from '../../src/lib/sections.mjs'
+import { articleRow } from '../../src/lib/bm25s.mjs'
 import { parseCatalog } from './schema.mjs'
 
 const file = new URL('../../dist/mcp-index.json', import.meta.url)
@@ -19,9 +21,11 @@ export async function loadCatalog() {
     for (const lang of ['zh', 'en']) {
       const sidecar = new URL((lang === 'zh' ? '' : 'en/') + 'search-bm25.json', file)
       let saved
-      try { saved = JSON.parse(await readFile(sidecar, 'utf8')).articles } catch { /* Optional accelerator */ }
+      try { saved = JSON.parse(await readFile(sidecar, 'utf8')) } catch { /* Optional accelerator */ }
       const site = data[lang]
-      const index = await prepare(site.articles.map(articleRow), saved)
+      const index = await retrieval(site.articles.map(post => ({
+        ...articleRow(post), chunks: splitSections(post.text, post.headings)
+      })), saved)
       Object.defineProperty(site, 'retrieval', { value: index })
     }
     if (key !== await revision()) throw Error()

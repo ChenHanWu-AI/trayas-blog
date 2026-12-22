@@ -30,6 +30,13 @@ def check(browser, origin, width, prefix, other):
         page.evaluate("a => { setTimeout(() => (" + CALL + ")(a), 0) }", [name, args])
         page.wait_for_url(url)
 
+    def verify_section(index):
+        page.evaluate("() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))")
+        section = call("get_current_article")["sections"][index]
+        assert unquote(page.url.split("#", 1)[1]) == section["id"]
+        context = call("get_reading_context")
+        assert (context["section"], context["title"]) == (section["id"], section["title"]), (page.url, context)
+
     page.goto(origin + prefix)
     assert page.evaluate("!!document.modelContext?.executeTool"), "Use a WebMCP-capable browser"
     tools({"open_search", "switch_language"})
@@ -64,8 +71,7 @@ def check(browser, origin, width, prefix, other):
         assert "error" in call("navigate_chapter", direction=direction)
     navigate("switch_language", origin + other + reader + "#*", language="en" if other == "/en/" else "zh")
     tools(TOOLS)
-    translated = call("get_current_article")
-    assert unquote(page.url.split("#")[1]) == translated["sections"][pos]["id"]
+    verify_section(pos)
     # Only one published chapter ships. Add adjacent links in memory to exercise both directions.
     for direction in ("prev", "next"):
         page.goto(origin + prefix + reader)

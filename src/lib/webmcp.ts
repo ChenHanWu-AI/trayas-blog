@@ -1,3 +1,5 @@
+import { readingSection, resetLanding } from './reading-position';
+
 // The browser owns tool discovery. No endpoint, credentials or external SDK.
 type Args = Record<string, string>;
 type Context = { registerTool(tool: object): Promise<void> | void };
@@ -38,17 +40,10 @@ export function register(search: (query: string) => Promise<unknown>, closeSearc
   const lang = document.documentElement.lang === 'en' ? 'en' : 'zh';
   const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>('#toc-list a'))
     .map(link => ({ link, id: decodeURIComponent(link.hash.slice(1)), title: link.textContent?.trim() }));
-  // Several headings may share the same final scroll position on short pages.
-  let jump: { index: number; y: number } | undefined;
-  window.addEventListener('scroll', () => {
-    if (jump && scrollY !== jump.y) jump = undefined;
-  }, { passive: true });
+  const links = sections.map(section => section.link);
   function current() {
-    if (jump && scrollY === jump.y) return jump.index;
-    if (!scrollY || !sections.length) return -1;
-    const first = document.getElementById(sections[0].id);
-    if (!first || first.getBoundingClientRect().top > 100) return -1;
-    return sections.findIndex(s => s.link.getAttribute('aria-current') === 'location');
+    const active = readingSection(links);
+    return active ? links.indexOf(active) : -1;
   }
 
   // Only follow existing site navigation. Tool arguments never become URLs.
@@ -91,7 +86,7 @@ export function register(search: (query: string) => Promise<unknown>, closeSearc
     document.querySelector<HTMLDialogElement>('dialog.reader-dialog[open]')?.close();
     location.hash = section.link.hash;
     heading.scrollIntoView({ behavior: 'instant' });
-    jump = { index: sections.indexOf(section), y: scrollY };
+    resetLanding();
     return { section: id };
   }, ['id']);
   if (article.querySelector('.series-nav')) {

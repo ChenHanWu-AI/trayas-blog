@@ -31,7 +31,18 @@ def check(browser, origin, width, prefix, other):
         page.wait_for_url(url)
 
     def verify_section(index):
-        page.evaluate("() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))")
+        page.wait_for_function("document.readyState === 'complete'")
+        page.evaluate("""async () => {
+          await document.fonts.ready;
+          let previous = -1, stable = 0;
+          for (let frame = 0; frame < 180; frame++) {
+            await new Promise(requestAnimationFrame);
+            stable = previous === scrollY ? stable + 1 : 0;
+            if (stable >= 5) return;
+            previous = scrollY;
+          }
+          throw Error('Fragment scrolling did not settle');
+        }""")
         section = call("get_current_article")["sections"][index]
         assert unquote(page.url.split("#", 1)[1]) == section["id"]
         context = call("get_reading_context")

@@ -1,6 +1,7 @@
-import { normalize, prepare, rank, tokenize } from './bm25s.mjs';
+import { normalize, prepare, rank, tokenize, plainText } from './bm25s.mjs';
 
-export type Item = { title: string; description: string; url: string; column: string; tags: string[]; body?: string };
+import { retrieval, searchBoth } from './chunks.mjs';
+export type Item = { title: string; description: string; url: string; column: string; tags: string[]; body?: string; section?: string; weak?: boolean; sections?: { title: string; url: string; weak: boolean }[] };
 
 export async function loadSearch(en: boolean) {
   const root = en ? '/en/' : '/';
@@ -14,12 +15,21 @@ export async function loadSearch(en: boolean) {
   ]);
   const isProject = (row: Item) => row.url.startsWith(root + 'solutions/');
   const indices = await Promise.all([
-    prepare(rows.filter(row => !isProject(row)), saved?.articles),
+    retrieval(rows.filter(row => !isProject(row)), saved),
     prepare(rows.filter(isProject), saved?.solutions),
   ]);
-  return (query: string) => indices.flatMap(index =>
-    rank(index, query).map(({ id, score }) => ({ it: index.rows[id] as Item, score }))
-  );
+  const [posts, projects] = indices;
+  return (query: string) => [
+    ...searchBoth(posts, query).map(({ id, chunk, fragment, fusion, weak, sections }) => {
+      const row = posts.rows[id] as Item;
+      const it = fragment ? { ...row, url: row.url + fragment, section: chunk.path, body: plainText(chunk.text) } : row;
+      const links = sections.map(({anchor,path,weak}) => ({
+        title: path, url: row.url + '#' + encodeURIComponent(anchor), weak
+      }));
+      return { it: { ...it, weak, sections: links } as Item, score: fusion };
+    }),
+    ...rank(projects, query).map(({ id, score }) => ({ it: projects.rows[id] as Item, score }))
+  ];
 }
 
 // Use exact spans first so punctuation, mixed case and technical identifiers survive.

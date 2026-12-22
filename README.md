@@ -99,6 +99,8 @@ npm run new -- harness my-first-post
 
 ## 搜索、引用与内容组织
 
+**[BM25S 站内搜索](docs/bm25s.md)** · 试试在示例站搜 `补丁 Harness`。构建时预先计算中英文关键词分数，网页搜索、WebMCP 和 MCP 共用检索逻辑，无需搜索服务器。
+
 - **SEO** · 文章和阅读器共用规范地址。构建生成双语互链、JSON-LD 和分享卡片。查看[站点地图](https://www.trayas.cn/sitemap-index.xml)与 [RSS](https://www.trayas.cn/rss.xml)。
 - **GEO** · [llms.txt](https://www.trayas.cn/llms.txt) 提供目录和摘要，[llms-full.txt](https://www.trayas.cn/llms-full.txt) 提供公开全文与来源。导出文件不保证搜索排名或 AI 引用。
 - **解决方案** · [按行业、场景与平台组织文章](src/data/solutions/README.md)，同一篇文章可以同时属于系列和解决方案。

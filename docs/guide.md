@@ -94,6 +94,8 @@ Both translations must list the same distinct chapter and solution IDs, in any o
 
 ## 搜索回归测试
 
+[BM25S 构建与验收](bm25s.md) · 每次发布请同步替换两种语言的 search-index.json、search-bm25.json 及根目录 mcp-index.json。
+
 先运行 `npm run check`。可选的浏览器测试需要 Python 3、Playwright 和 Chromium。准备好环境后运行 `python scripts/test_search.py`。使用 Edge 时可将环境变量 BROWSER_CHANNEL 设为 msedge。
 
 脚本通过本地临时端口提供 dist，使用模拟索引验证 5 组界面下的 23 个查询，覆盖输入法、结果高亮和键盘操作。真实文章能否搜到仍需核对自己的内容。

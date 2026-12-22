@@ -89,6 +89,12 @@ def check(browser, origin, width, prefix, other):
     page.goto(origin + prefix)
     tools(GLOBAL)
     assert "error" in call("open_search", query="  ")
+    mixed = "补丁 Ｈａｒｎｅｓｓ" if prefix == "/" else "patch HARNESS"
+    via_tool = call("open_search", query=mixed)
+    assert via_tool["results"][0]["url"] == prefix + "harness/agent-runtime/"
+    assert [row["url"] for row in via_tool["results"]] == page.locator("#search-results a").evaluate_all(
+        "links=>links.map(a=>a.getAttribute('href'))")
+    assert page.locator("#search-results a").first.locator(".r-title mark").count() >= 2
     result = call("open_search", query="Harness Engineering")
     path = prefix + "harness/agent-runtime/"
     assert result["results"][0]["url"] == path

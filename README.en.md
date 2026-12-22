@@ -101,6 +101,8 @@ Edit `my-first-post.md` in the [Chinese](src/content/blog/harness/) and [English
 
 ## Discovery and organization
 
+**[BM25S search](docs/bm25s.md)** · Try `patch Harness` in the English starter. The build precomputes separate Chinese and English scores for the search dialog, WebMCP and MCP. No search service required.
+
 - **SEO** · Reader pages point to the original post as canonical. The build generates language alternates, JSON-LD and social previews. Inspect the [sitemap](https://www.trayas.cn/sitemap-index.xml) and [RSS feed](https://www.trayas.cn/en/rss.xml).
 - **GEO** · [llms.txt](https://www.trayas.cn/en/llms.txt) lists posts and summaries. [llms-full.txt](https://www.trayas.cn/en/llms-full.txt) exports published text and sources. Neither guarantees rankings or citations.
 - **Solutions** · [Group existing posts by industry, use case and platform](src/data/solutions/README.md). A post can belong to both a series and a solution.

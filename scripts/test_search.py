@@ -53,6 +53,20 @@ def check(browser, origin, path, width, theme):
             expect(results.last).to_be_in_viewport()
         field.press('Escape')
         expect(field).to_be_hidden()
+    # Missing accelerator must still honor every term and preserve original text.
+    page.route('**/search-bm25.json', lambda route: route.abort())
+    page.route('**/search-index.json', lambda route: route.fulfill(json=[
+        dict(title='ＡＩ ﬂow 权限管理', url=path, tags=[], description='', column='Test'),
+        dict(title='ＡＩ 📚', url=path, tags=[], description='', column='Test'),
+    ]))
+    page.reload()
+    page.keyboard.press('Control+k')
+    field.fill('权限管理 AI flow')
+    expect(results).to_have_count(1)
+    expect(results.first.locator('.r-title mark')).to_have_text(['ＡＩ', 'ﬂow', '权限', '管理'])
+    field.fill('AI 📚')
+    expect(results).to_have_count(1)
+    expect(results.first).to_contain_text('📚')
     assert not errors, errors
     page.close()
     print(path, width, theme, len(CASES), 'passed', flush=True)

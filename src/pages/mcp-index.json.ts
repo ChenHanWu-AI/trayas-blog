@@ -12,7 +12,7 @@ async function catalog(lang: Lang) {
   const articles = posts.sort((a,b) => +b.data.date - +a.data.date || a.id.localeCompare(b.id))
     .map(({ id, data, body }) => ({
       id, lang, url: base + id + '/', title: data.title, column: data.column,
-      summary: data.tldr || data.description || '', tags: data.tags,
+      summary: data.tldr || data.description || '', description: data.description || '', tags: data.tags,
       date: data.date, updated: data.updated, text: body ?? '',
       series: data.series, order: data.order, related: data.relatedChapters ?? [],
       reader: data.series && data.order != null ? config.url + readerUrl(lang, data.order) : undefined,

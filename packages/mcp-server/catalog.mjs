@@ -1,4 +1,5 @@
 import { readFile, stat } from 'node:fs/promises'
+import { prepare, articleRow } from '../../src/lib/bm25s.mjs'
 import { parseCatalog } from './schema.mjs'
 
 const file = new URL('../../dist/mcp-index.json', import.meta.url)
@@ -15,6 +16,14 @@ export async function loadCatalog() {
     const key = await revision()
     if (cached?.key === key) return cached.data
     const data = parseCatalog(JSON.parse(await readFile(file, 'utf8')))
+    for (const lang of ['zh', 'en']) {
+      const sidecar = new URL((lang === 'zh' ? '' : 'en/') + 'search-bm25.json', file)
+      let saved
+      try { saved = JSON.parse(await readFile(sidecar, 'utf8')).articles } catch { /* Optional accelerator */ }
+      const site = data[lang]
+      const index = await prepare(site.articles.map(articleRow), saved)
+      Object.defineProperty(site, 'retrieval', { value: index })
+    }
     if (key !== await revision()) throw Error()
     cached = { key, data }
     return data

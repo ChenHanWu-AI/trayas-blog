@@ -12,6 +12,8 @@ Run `npm run check:article -- COLUMN/SLUG` on filled pairs, including drafts. Fo
 
 Check draft dates, chapter numbers and solution IDs before switching either draft flag. The local build record in .astro covers src, public, site.config.mjs, astro.config.mjs and dist. Rebuild after changes. Never edit the record or dist to clear failures. Keep .astro out of Git and hosting uploads.
 
+Read [BM25S](docs/bm25s.md) when changing retrieval. Keep both language indexes, the browser and MCP aligned. Test with npm run check and npm --prefix packages/mcp-server test.
+
 After search changes, run `python scripts/test_search.py` on the latest dist with Playwright. See docs/guide.md for browser setup. Check both full-text exports when changing sources or publication dates.
 
 Use the author's language. Read site.config.mjs, docs/guide.md and the example posts first. Never request production credentials or publish without approval.

@@ -46,7 +46,7 @@ All tools accept `lang` (zh by default, or en). Article IDs use `column/slug` in
 
 | Tool | Example arguments | Result |
 |---|---|---|
-| search_articles | `{"query":"Harness","lang":"en"}` | 标题、标签、摘要、正文加权匹配。All terms must match. Optional column filter. |
+| search_articles | `{"query":"Harness","lang":"en"}` | [BM25S](bm25s.md) 四字段检索。All terms must match. Optional column filter before substring fallback. |
 | get_article | `{"id":"harness/agent-runtime"}` | Markdown and canonical URL |
 | get_translation | `{"id":"harness/agent-runtime","lang":"zh"}` | 指定原文语言，返回另一语言。Opposite translation. |
 | list_columns | `{}` | Columns and article counts |

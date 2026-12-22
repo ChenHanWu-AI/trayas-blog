@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { rank, prepare } from '../../src/lib/bm25s.mjs'
+import { readFile } from 'node:fs/promises'
 import { listen } from './http.mjs'
 import { loadCatalog } from './catalog.mjs'
 
@@ -35,10 +37,21 @@ test('Streamable HTTP serves the real build and restricts access', async t => {
   const catalog = await loadCatalog()
   assert.equal(await loadCatalog(), catalog, 'unchanged file should reuse validated object')
   for (const lang of ['zh', 'en']) {
+    assert.equal(catalog[lang].retrieval.precomputed, true)
     const post = catalog[lang].articles[0]
     const result = await query(client, 'list_columns', {lang})
     assert.equal(result.total, catalog[lang].columns.length)
     if (post) {
+      const base = new URL('../../dist/' + (lang === 'en' ? 'en/' : ''), import.meta.url)
+      const read = async name => JSON.parse(await readFile(new URL(name + '.json', base), 'utf8'))
+      const rows = (await read('search-index')).filter(row => row.commentKey)
+      const index = await prepare(rows, (await read('search-bm25')).articles)
+      assert(index.precomputed)
+      const term = post.title.trim().split(/\s+/)[0].slice(0, 160)
+      const matches = await query(client, 'search_articles', { lang, query:term })
+      assert(matches.total > 0 && matches.items[0].score > 0)
+      assert.deepEqual(matches.items.map(hit => [new URL(hit.url).pathname, hit.score]),
+        rank(index, term, 10).map(hit => [rows[hit.id].url, hit.score]))
       const item = await query(client, 'get_article', {lang, id: post.id})
       assert.equal(item.url, post.url)
       assert(post.text.startsWith(item.text))
@@ -55,7 +68,7 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   mkdirSync(dir, { recursive: true })
   mkdirSync(join(tmp, 'dist'))
   mkdirSync(join(tmp, 'src/lib'), { recursive: true })
-  for (const file of ['article-id.mjs','content-rules.mjs','site-plan.mjs']) {
+  for (const file of ['bm25s.mjs','article-id.mjs','content-rules.mjs','site-plan.mjs']) {
     copyFileSync(join(root, '../../src/lib', file), join(tmp, 'src/lib', file))
   }
   mkdirSync(join(tmp,'src/data'))
@@ -89,6 +102,9 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   assert.equal(JSON.parse(resource.contents[0].text)[0].title,'Intro')
   assert.equal((await call('search_articles',{query:'导论'})).items[0].id,id)
   assert.equal((await call('search_articles',{query:'hello',limit:1})).nextOffset,1)
+  assert.equal((await call('search_articles',{query:'ＨＥＬＬＯ 导论',column:'notes'})).items[0].id,id)
+  assert.equal((await call('search_articles',{query:'hello',column:'other'})).total,0)
+  assert.equal((await call('search_articles',{query:'hello missing'})).total,0)
   assert.equal((await call('get_article',{id,length:1})).text,'🌱')
   assert.equal((await call('get_article',{id,offset:1})).text,'Hello')
   assert.equal((await call('get_translation',{id})).title,'Intro')

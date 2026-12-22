@@ -8,7 +8,7 @@ A compatible browser agent can use these tools in the current tab. The site load
 
 | Tool | Input | 可用页面与行为 / Availability and behavior |
 | --- | --- | --- |
-| `open_search` | `{"query":"Harness"}` | 全站，打开搜索框并显示结果。Uses the current language index and returns the total and first 20 matches. |
+| `open_search` | `{"query":"Harness"}` | 全站，打开搜索框并显示结果。Uses the same [BM25S](bm25s.md) ranking as the search dialog and returns the total and first 20 matches. |
 | `switch_language` | `{"language":"en"}` | 全站，切换到 zh 或 en。Uses the page language link and preserves reader mode. |
 | `get_current_article` | `{}` | 文章及阅读器。Returns title, description, language, path and section IDs. |
 | `get_reading_context` | `{}` | 文章及阅读器。Returns the active section and page scroll percentage. The introduction has no active section. |

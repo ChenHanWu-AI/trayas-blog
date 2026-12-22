@@ -2,7 +2,7 @@
 interface Props { lang?: 'zh' | 'en' }
 const { lang = 'zh' } = Astro.props;
 const isEn = lang === 'en';
-// 纯前端搜索：构建时生成 /search-index.json，浏览器里过滤
+// 按需加载当前语言的公开内容和预计算 BM25 分数
 ---
 <div class="search-modal" id="search-modal" hidden>
   <div class="search-panel" role="dialog" aria-modal="true" aria-label={isEn ? 'Search' : '搜索'}>
@@ -14,6 +14,7 @@ const isEn = lang === 'en';
 </div>
 
 <script>
+  import { loadSearch, matches, renderMatch, type Item } from '../lib/search-client';
   const modal = document.getElementById('search-modal') as HTMLElement;
   const isEn = document.documentElement.lang === 'en';
   const input = document.getElementById('search-input') as HTMLInputElement;
@@ -22,20 +23,12 @@ const isEn = lang === 'en';
   const summary = document.getElementById('search-summary') as HTMLElement;
   const openBtn = document.getElementById('search-open') as HTMLButtonElement | null;
 
-  type Item = { title: string; description: string; url: string; column: string; tags: string[]; body?: string };
-  let index: Promise<Item[]> | undefined;
+  let index: ReturnType<typeof loadSearch> | undefined;
   let sel = -1;
   let lastQuery = '';
 
-  async function load(): Promise<Item[]> {
-    if (index) return index;
-    index = fetch(isEn ? '/en/search-index.json' : '/search-index.json', { cache: 'no-store' })
-      .then(res => {
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json() as Promise<Item[]>;
-      })
-      .catch(error => { index = undefined; throw error; });
-    return index;
+  function load() {
+    return index ??= loadSearch(isEn).catch(error => { index = undefined; throw error; });
   }
 
   function render(items: Item[]) {
@@ -53,34 +46,15 @@ const isEn = lang === 'en';
       const a = document.createElement('a');
       a.href = it.url;
       if (i === 0) a.classList.add('sel');
-      const appendMatch = (className: string, text: string) => {
-        const span = document.createElement('span');
-        span.className = className;
-        const escaped = lastQuery.trim().replace(/[.*+?^{}()|[\]\\$]/g, '\\$&');
-        let start = 0;
-        for (const match of text.matchAll(new RegExp(escaped, 'gi'))) {
-          span.append(text.slice(start, match.index));
-          const mark = document.createElement('mark');
-          mark.textContent = match[0];
-          span.append(mark);
-          start = match.index! + match[0].length;
-        }
-        span.append(text.slice(start));
-        a.append(span);
-      };
-      appendMatch('r-title', it.title);
-
-      // 命中正文时，给出上下文片段
-      const kw = lastQuery.trim();
-      let desc = `${it.column}${it.description ? ' · ' + it.description : ''}`;
+      renderMatch(a, 'r-title', it.title, lastQuery);
+      let desc = it.column + (it.description ? ' · ' + it.description : '');
       const body = it.body || '';
-      const pos = kw ? body.toLowerCase().indexOf(kw.toLowerCase()) : -1;
-      if (pos >= 0 && !(it.description || '').toLowerCase().includes(kw.toLowerCase())) {
-        const start = Math.max(0, pos - 30);
-        const snippet = (start > 0 ? '…' : '') + body.slice(start, pos + kw.length + 60) + '…';
-        desc = snippet;
+      const hit = matches(body, lastQuery, true)[0];
+      if (hit && !matches(it.description || '', lastQuery).length) {
+        const start = Math.max(0, hit[0] - 30);
+        desc = (start > 0 ? '…' : '') + body.slice(start, hit[1] + 60) + '…';
       }
-      appendMatch('r-desc', desc);
+      renderMatch(a, 'r-desc', desc, lastQuery);
       li.appendChild(a);
       list.appendChild(li);
     });
@@ -90,9 +64,9 @@ const isEn = lang === 'en';
     lastQuery = q;
     const kw = q.trim().toLowerCase();
     if (!kw) return render([]);
-    let items: Item[];
+    let find: Awaited<ReturnType<typeof loadSearch>>;
     try {
-      items = await load();
+      find = await load();
     } catch {
       if (lastQuery !== q) return;
       render([]);
@@ -100,21 +74,7 @@ const isEn = lang === 'en';
       return { error: 'Search unavailable' };
     }
     if (lastQuery !== q) return;
-    const scored = items
-      .map((it) => {
-        const title = it.title.toLowerCase();
-        const desc = (it.description || '').toLowerCase();
-        const tags = it.tags.join(' ').toLowerCase();
-        const body = (it.body || '').toLowerCase();
-        let score = 0;
-        if (title.includes(kw)) score += 10;
-        if (tags.includes(kw)) score += 5;
-        if (desc.includes(kw)) score += 3;
-        if (body.includes(kw)) score += 1;
-        return { it, score, body };
-      })
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score);
+    const scored = find(q);
     render(scored.map((x) => x.it));
     return { total: scored.length, results: scored.slice(0, 20).map(({ it }) => ({ title: it.title, url: it.url })) };
   }

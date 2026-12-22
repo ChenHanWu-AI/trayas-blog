@@ -29,6 +29,14 @@ The TOC, reading mode links and WebMCP share one section resolver. At the bottom
 
 For each language round trip, verify the actual context ID and title after scrolling settles, along with the URL, active TOC and available mode links. Include article and reader views, mobile layouts, pages shorter than the viewport, successive jumps and a manual return to the introduction.
 
+### 页底定位回归 / End-of-page regression cases
+
+在 1440 × 800 的示例阅读器中，每一步都要核对工具、目录高亮和模式链接。For each case, compare the native tool result, highlighted heading and mode link after scrolling settles.
+
+1. 选择第三节，上滚 100 像素再回页底。再次调用 `jump_to_section` 选择第三节，即使地址与滚动位置不变也应刷新目录。Repeat the third-section jump after scrolling away and back to the bottom.
+2. 在同一页把窗口高度从 800 调到 920 再恢复到 800，随后切换语言。浏览器自动贴底应保留第三节，手动滚离后按实际位置定位。Resize and restore the same tab before switching languages. Browser scroll clamping preserves the target until the reader moves away.
+3. 用小写百分号编码的中文锚点打开「让工具返回结果」，切到英文后应定位到 `close-the-loop`。Equivalent percent encodings must select the same heading.
+
 ## 维护与验收 / Maintenance and checks
 
 - `src/components/SearchModal.astro` 复用搜索排序和键盘交互。`src/lib/webmcp.ts` registers tools in the top-level page, preferring document.modelContext with a legacy navigator fallback.

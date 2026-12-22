@@ -2,6 +2,9 @@
 
 ## Unreleased / 待发布
 
+- 修复重复跳转后目录未刷新、调整窗口高度后小节偏移，以及中文锚点编码大小写影响定位的问题。三项均新增浏览器回归用例。
+- Fixed stale TOC links after repeat jumps, section drift on viewport resize and case-sensitive matching of percent-encoded anchors. Added native browser coverage for all three.
+
 - 修复双语往返时页底小节错位。新增真实浏览器回归测试，核对译文和原文的实际阅读位置。
 - Fixed section drift near the bottom of translated pages. Native browser tests now check the reading context in both directions.
 

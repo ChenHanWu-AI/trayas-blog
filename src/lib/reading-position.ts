@@ -9,7 +9,7 @@ export function headingId(hash: string) {
 }
 
 let fragment = headingId(location.hash);
-let landing: number | undefined;
+let landing: { y: number; limit: number } | undefined;
 let released = false;
 
 export function readingSection(links: HTMLAnchorElement[]) {
@@ -19,16 +19,21 @@ export function readingSection(links: HTMLAnchorElement[]) {
     landing = undefined;
     released = false;
   }
-  if (landing !== undefined && Math.abs(scrollY - landing) > 1) released = true;
-  const bottom = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
+  const limit = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  const bottom = Math.ceil(scrollY) >= limit;
+  // On resize the browser may clamp the old offset or stay pinned to the end.
+  if (landing) {
+    const pinned = bottom && Math.abs(landing.y - landing.limit) <= 1 && limit !== landing.limit;
+    if (!pinned && Math.abs(scrollY - Math.min(landing.y, limit)) > 1) released = true;
+  }
   const target = !released && fragment && links.find(link => headingId(link.hash) === fragment);
   if (target) {
     const heading = document.getElementById(fragment);
     if (heading) {
       const top = heading.getBoundingClientRect().top;
       const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
-      if (Math.abs(top - margin) <= 2 || (bottom && top >= margin - 2 && top < innerHeight)) {
-        landing = scrollY;
+      if (Math.abs(top - margin) <= 2 || ((bottom || landing !== undefined) && top >= margin - 2 && top < innerHeight)) {
+        landing = { y: scrollY, limit };
         return target;
       }
     }

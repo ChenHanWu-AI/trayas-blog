@@ -17,13 +17,53 @@
 
 ![Trayas Blog · 写一篇博客，连成一本书](docs/cover.png)
 
-为写技术博客、连载教程和双语笔记的人做的 **Astro 静态博客**。每种语言只写一份 Markdown。读者可以从搜索结果打开单篇文章，也可以切到三栏阅读器，接着读完整个系列。
+**把技术博客写成一本能连着读的书。** 每篇文章只维护一对中英文 Markdown。读者从搜索进入单篇文章，切到系列阅读器后，可以沿着左侧大纲读下一章，也可以从右侧目录跳到某一节。
 
-**默认无需数据库、AI 密钥或评论服务。** 仓库使用示例文章，沿用 [Trayas 官网](https://www.trayas.cn/) 的界面。官网的私有后台、统计和文章没有打包进来。
+[打开普通文章](https://www.trayas.cn/harness/harness-engineering/) · [进入三栏阅读器](https://www.trayas.cn/series/claude-code/00/) · [看英文版](https://www.trayas.cn/en/series/claude-code/00/)
 
-## 让 AI 在本地启动博客
+![同一篇文章的普通视图与系列阅读器](docs/layouts.png)
 
-**复制下面整段话，发给能操作本机终端的 Codex、Claude Code 或 Cursor Agent。** 在电脑上打开一个空文件夹，允许助手在里面运行命令。只想看效果可以直接复制。想保留自己的版本，先 [Fork 一份](https://github.com/ChenHanWu-AI/trayas-blog/fork)，把下方仓库地址换成你的 Fork 地址。
+<details>
+<summary>更多截图 · 首页、系列目录、夜间模式与手机端</summary>
+
+![中文首页](docs/home-1440.png)
+![系列目录](docs/series-1440.png)
+![英文夜间阅读](docs/night.png)
+<img src="docs/home-390.png" width="320" alt="手机首页">
+
+</details>
+
+## AI 能帮你做什么
+
+**博客本身无需数据库或模型密钥。** 以下功能按需使用，模型与授权由你选择的客户端提供。
+
+| 你想做什么 | 可以这样问 | 接入方式 |
+| --- | --- | --- |
+| 写作和维护 | 根据我的笔记创建中英文草稿，检查标签，先不发布。 | [6 个 Agent Skills](docs/guide.md#agent-skills) |
+| 在外部 AI 客户端查资料 | 找到 Harness 导论，列出参考来源和英文链接。 | [10 个只读 MCP 工具](docs/mcp.md) |
+| 在浏览器里阅读 | 读一下当前小节，切到英文版，保留阅读位置。 | [最多 14 个 WebMCP 工具](docs/webmcp.md) · 实验性 |
+
+**亲手试试** · 在支持 WebMCP 的浏览器打开[实站首页](https://www.trayas.cn/)，调用 `navigate_page`，传入 `{"page":"solutions"}`，就能打开解决方案目录。首页提供 7 个工具，普通文章 13 个，系列章节 14 个。
+
+## Fork 后在本地运行
+
+[Fork 这个仓库](https://github.com/ChenHanWu-AI/trayas-blog/fork)，将 `YOUR-USERNAME` 换成你的 GitHub 用户名。推荐 Node.js 22.x（至少 22.22.1）和 npm 10.8.2+。
+
+~~~sh
+git clone https://github.com/YOUR-USERNAME/trayas-blog.git
+cd trayas-blog
+npm ci
+npm run dev
+~~~
+
+打开终端显示的本地地址，访问 `/en/` 查看英文版。仓库提供示例文章和实站布局，官网文章、统计与私有后台不随仓库分发。
+
+### 让 AI 在本地启动博客
+
+<details>
+<summary>展开复制给 Codex、Claude Code 或 Cursor 的启动提示词</summary>
+
+在空文件夹中打开支持终端的助手。要在自己的 Fork 上工作，请先替换仓库地址。
 
 ~~~text
 请直接帮我在这台电脑上运行 Trayas Blog，并打开浏览器预览。
@@ -42,84 +82,28 @@
 5. 打开中文首页，发我可点击的本地链接、项目目录和停止、重启方法。
 ~~~
 
-打开后试试 **中英文切换**，再从「系列」进入三栏阅读器。预览只在这台电脑上运行，关闭服务后链接就会失效。[准备公开上线？查看部署指南](docs/deploy.md)
+</details>
 
-### 阅读效果
+### 发布第一篇双语文章
 
-![同一份 Markdown 的普通文章与系列阅读模式](docs/layouts.png)
-
-## 把它变成你的博客
-
-1. [Fork 到你的 GitHub](https://github.com/ChenHanWu-AI/trayas-blog/fork)。建议保留仓库名 `trayas-blog`，改名后记得同步修改下面两行命令。
-2. 将 `YOUR-USERNAME` 换成你的 GitHub 用户名。推荐使用 Node.js 22.22.1+ 的 22.x 版本与 npm。
+停止预览后，在项目根目录运行配置向导并创建草稿。
 
 ~~~sh
-git clone https://github.com/YOUR-USERNAME/trayas-blog.git
-cd trayas-blog
-npm ci
 npm run setup
-npm run dev
-~~~
-
-3. 配置向导会预览域名、站名、署名和双语简介，输入 `y` 后保存。只想体验可跳过 setup。后续直接编辑 [site.config.mjs](site.config.mjs)。用下面的命令创建第一对草稿。
-
-~~~sh
 npm run new -- harness my-first-post
 ~~~
 
-创建前可用 `node scripts/new.mjs harness my-first-post --dry-run` 预览路径。运行 `npm run tags -- 循环` 查询中英文标签。
+编辑 [中文目录](src/content/blog/harness/) 和 [英文目录](src/content/en/blog/harness/) 下的 `my-first-post.md`。按[标签表](src/data/tag-pairs.json)核对译名，两版同时设为 `draft: false`，再运行 `npm run check`。
 
-中文在 `src/content/blog/harness/`，英文在 `src/content/en/blog/harness/`。编辑两份文件，核对标签和摘要，同时改为 `draft: false`。运行 `npm run check` 后用 `npm run preview` 检查正式构建。
+**上线前**请替换示例域名、文章、图标和分享图。公开仓库中的草稿源文件也能被看到。[从 Fork 部署到域名根目录 →](docs/deploy.md)
 
-**准备上线？** [从自己的 Fork 部署](docs/deploy.md) 可以保留上下游关系。[直接在 Vercel 复制模板](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FChenHanWu-AI%2Ftrayas-blog) 会走新项目流程。上线前请换掉 `example.com`、样稿、图标和分享图。
+## 搜索、引用与内容组织
 
-## 值得先试的三个地方
+- **SEO** · 文章和阅读器共用规范地址。构建生成双语互链、JSON-LD 和分享卡片。查看[站点地图](https://www.trayas.cn/sitemap-index.xml)与 [RSS](https://www.trayas.cn/rss.xml)。
+- **GEO** · [llms.txt](https://www.trayas.cn/llms.txt) 提供目录和摘要，[llms-full.txt](https://www.trayas.cn/llms-full.txt) 提供公开全文与来源。导出文件不保证搜索排名或 AI 引用。
+- **解决方案** · [按行业、场景与平台组织文章](src/data/solutions/README.md)，同一篇文章可以同时属于系列和解决方案。
 
-| 试一试 | 你会看到 |
-| --- | --- |
-| [打开导论](https://www.trayas.cn/harness/harness-engineering/)，点击「进入系列阅读」 | 同一篇文章多了章节大纲和小节目录。手机上用抽屉导航，切换模式保留当前小节。 |
-| 按 Ctrl / ⌘ + K，再切到英文 | 两种语言分别搜索。构建时检查缺失的译文、章节编号和[标签对应关系](src/data/tag-pairs.json)。 |
-| 打开 [llms.txt](https://www.trayas.cn/llms.txt) 和 [llms-full.txt](https://www.trayas.cn/llms-full.txt) | 前者给出目录与摘要，后者汇集公开文章的 Markdown 和来源链接。英文入口在 `/en/` 下。 |
-
-### SEO 与 GEO，直接看输出
-
-- **搜索与分享** · 自动生成 canonical、hreflang、JSON-LD、Open Graph、[站点地图](https://www.trayas.cn/sitemap-index.xml) 和 [RSS](https://www.trayas.cn/rss.xml)。系列阅读页指向原文，避免在站点地图中重复列出。
-- **AI 阅读** · 可以把公开全文直接交给 AI 工具整理。导出文件不保证搜索排名或 AI 引用。草稿不会进入发布页面，公开仓库里的草稿源文件仍然可见。
-- **项目知识库** · 用 [YAML](src/data/solutions/README.md) 按行业、场景和平台组织已有文章。默认展示空目录。
-
-<details>
-<summary><b>看更多界面 · 中文首页、系列目录、英文夜间模式和手机端</b></summary>
-
-![中文首页](docs/home-1440.png)
-![系列目录](docs/series-1440.png)
-![英文夜间阅读](docs/night.png)
-<img src="docs/home-390.png" width="320" alt="手机首页">
-
-</details>
-
-## 浏览器智能体 · WebMCP（实验性）
-
-试着让支持 WebMCP 的浏览器助手「搜索 Harness，打开文章，跳到第三节，再切换到英文」。最多 14 个[浏览器工具](docs/webmcp.md)支持搜索、打开解决方案、阅读正文与查询来源，无需启动 MCP Server。
-
-## 用 MCP 查询博客
-
-中英文的 `relatedChapters` 和 `solutions` 必须包含相同的成员，顺序可不同，不能重复。章节编号必须存在于系列大纲中。
-
-让 AI 搜索文章、读取系列章节、切换译文、追溯来源和查找解决方案。可选的[只读 MCP 服务](docs/mcp.md)提供 10 个工具和中英文目录，支持 stdio 和本机 Streamable HTTP。用自己的客户端试试「查找 Harness 导论并给我英文原文链接」。
-
-构建会生成公开的 `/mcp-index.json`，含双语已发布正文。静态部署不需要运行 MCP 服务。服务端会校验索引、隐藏草稿配对，并在文件变化时刷新缓存。
-
-## 给 AI 助手的第一条任务
-
-仓库自带[六个 Agent Skills](docs/guide.md#agent-skills)，覆盖初始化、写稿、翻译、SEO、审计和发布准备。在支持仓库技能的客户端中试试 `$blog-author 根据我的笔记创建双语草稿，不发布`。也可以直接让助手读[对应的 SKILL.md](.agents/skills/blog-author/SKILL.md)。
-
-双语稿写完后，运行 `npm run check:article -- 栏目ID/文章slug` 核对日期、章节、标签和解决方案。发布或撤稿前先跑 `npm run check`，再按[单篇验收指南](docs/guide.md#agent-skills)检查两版页面及 AI 导出。
-
-在自己的 Fork 里打开 Codex 或 Claude Code，粘贴下面这段话。
-
-> 先读 AGENTS.md 和 site.config.mjs。把站名改成「我的技术笔记」，用文字代替 Logo。根据我提供的笔记生成一对中英文草稿，按标签表核对翻译，运行 npm run check，告诉我修改了哪些文件。先不要发布。
-
-也可以全程手动写作。[使用手册](docs/guide.md) 说明了系列骨架、可选 Artalk 评论和撤稿流程。首版提供中英配对发布、七个示例栏目和一个系列骨架。
+[使用手册](docs/guide.md) · [站点配置](site.config.mjs) · [部署指南](docs/deploy.md)
 
 ## 参与项目
 

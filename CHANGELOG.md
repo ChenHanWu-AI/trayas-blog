@@ -2,6 +2,9 @@
 
 ## Unreleased / 待发布
 
+- 修复双语往返时页底小节错位。新增真实浏览器回归测试，核对译文和原文的实际阅读位置。
+- Fixed section drift near the bottom of translated pages. Native browser tests now check the reading context in both directions.
+
 - 新增六个实验性 WebMCP 工具及双语浏览器测试。Six experimental WebMCP tools expose search, reading context and bilingual navigation in compatible browsers.
 
 - 统一单篇预检、构建及 MCP 的双语关联校验，拦截错误索引地址、无效章节和方案分类错配。

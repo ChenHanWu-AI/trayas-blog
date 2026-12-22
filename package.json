@@ -20,6 +20,10 @@
     "@astrojs/sitemap": "^3.2.1",
     "astro": "^5.1.0",
     "js-yaml": "4.3.3",
-    "parse5": "8.1.1"
+    "parse5": "8.1.1",
+    "unified": "11.0.5",
+    "remark-parse": "11.0.0",
+    "remark-gfm": "4.0.1",
+    "mdast-util-to-string": "4.0.0"
   }
 }

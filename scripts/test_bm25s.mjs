@@ -106,3 +106,72 @@ for (const prefix of ['', 'en/']) test('published index and language parity ' + 
     assert((await prepare(selected, data[key])).precomputed)
   }
 })
+
+import { splitSections } from '../src/lib/sections.mjs'
+import { retrieval, searchBoth, chunkHits, saveChunks } from '../src/lib/chunks.mjs'
+
+test('Markdown blocks, duplicate headings and inherited paths', () => {
+  const text = '## Root\n\n~~~js\n## hidden\n~~~\n\n### Sub\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n- x\n- y\n\n### Sub\n\n尾部'
+  const chunks = splitSections(text,[{depth:2,slug:'root'},{depth:3,slug:'sub'},{depth:3,slug:'sub-1'}],8)
+  assert.deepEqual(chunks.map(c=>c.anchor),['root','sub','sub','sub-1'])
+  assert.equal(chunks[1].path,'Root › Sub')
+  assert(chunks[0].text.includes('## hidden') && chunks[1].text.includes('| 1 | 2 |'))
+  assert.equal(chunks[2].text,'- x\n- y')
+  for(const c of chunks) assert.equal(text.slice(c.start,c.end),c.text)
+})
+
+test('RRF deduplicates, honors filters and preserves strict symbols', async () => {
+  const row = {...doc('权限 权限','Introduction'),chunks:['权限','权限'].map((text,i)=>({text,path:'规则',anchor:'权限-'+i}))}
+  const index = await retrieval([row],{})
+  assert.equal(searchBoth(index,'权限').length,1)
+  assert.equal(decodeURIComponent(searchBoth(index,'权限')[0].fragment),'#权限-0')
+  assert.equal(searchBoth(index,'Introduction')[0].fragment,undefined)
+  assert.equal(chunkHits(index,'权限',()=>false).length,0)
+  assert.equal(chunkHits(index,'权限📚').length,0)
+  assert.equal(chunkHits(index,'权限是什么？').length,2)
+  assert.equal(chunkHits(index,'What is unknownterm?').length,0)
+})
+
+for (const prefix of ['', 'en/']) test('published passage anchors '+prefix,async()=>{
+  const read = name => JSON.parse(readFileSync('dist/'+prefix+name+'.json'))
+  const rows = read('search-index').filter(r=>r.commentKey)
+  const data = read('search-bm25')
+  assert.deepEqual(data.chunks,JSON.parse(JSON.stringify(await saveChunks(rows))))
+  for(const row of rows) {
+    const html = readFileSync('dist'+row.url+'index.html','utf8')
+    for(const c of row.chunks) if(c.anchor) assert(html.includes('id="'+c.anchor+'"'),row.url+c.anchor)
+  }
+})
+
+test('bilingual question detection, low coverage, literal symbols', async () => {
+  const index = await retrieval([doc('权限 管理 permission policy C++'), doc('permission')],{})
+  for (const q of ['如何管理权限','How do I manage permission policy']) {
+    const hits = searchBoth(index,q)
+    assert.deepEqual(hits.map(h=>h.id),[0])
+    assert.deepEqual(searchBoth(index,q+'？'),hits)
+  }
+  assert.equal(searchBoth(index,'How do I use permission for telescope repair').length,0)
+  assert.equal(searchBoth(index,'permission📚').length,0)
+  assert.equal(searchBoth(index,'C++')[0].id,0)
+  assert.equal(searchBoth(index,'How do I manage permission policy across teams')[0].weak,true)
+})
+
+test('up to three distinct anchors without extra RRF votes',async()=>{
+  const chunks = ['one','one','two','three','four'].map(anchor=>({text:'hello',path:'Title',anchor}))
+  const index = await retrieval([{...doc('hello'),chunks}],{})
+  const [hit] = searchBoth(index,'hello')
+  assert.equal(hit.fusion,2/61)
+  assert.deepEqual(hit.sections.map(c=>c.anchor),['one','two','three'])
+  assert.deepEqual(searchBoth(index,'hello',()=>false),[])
+})
+
+test('question operators and partial destination badge',async()=>{
+  const chunks = [{anchor:'a',path:'A',text:'alpha beta'}]
+  const index = await retrieval([{...doc('alpha beta gamma delta C++ C#'),chunks}],{})
+  for(const q of ['What is C++','How do I use C#?','什么是C++'])
+    assert.equal(searchBoth(index,q).length,1)
+  assert.equal(searchBoth(index,'What is C++📚').length,0)
+  const hit = searchBoth(index,'How to alpha beta gamma delta epsilon')[0]
+  assert.equal(hit.fragment,'#a')
+  assert(hit.weak && hit.sections[0].weak)
+})

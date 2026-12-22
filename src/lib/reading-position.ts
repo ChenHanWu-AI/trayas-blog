@@ -33,7 +33,11 @@ export function readingSection(links: HTMLAnchorElement[]) {
   return active && bottom ? links.at(-1) : active;
 }
 
+// A repeated jump can leave both location.hash and scrollY unchanged.
+export const landingChanges = new EventTarget();
+
 export function resetLanding() {
   landing = undefined;
   released = false;
+  landingChanges.dispatchEvent(new Event('change'));
 }

@@ -1,4 +1,4 @@
-import { readingSection, resetLanding } from './reading-position';
+import { landingChanges, readingSection, resetLanding } from './reading-position';
 
 const entries = Array.from(document.querySelectorAll<HTMLAnchorElement>('#toc-list a'))
   .map(link => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
@@ -55,6 +55,7 @@ if (entries.length) {
       }
     });
   }
+  landingChanges.addEventListener('change', update);
   window.addEventListener('hashchange', update);
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);

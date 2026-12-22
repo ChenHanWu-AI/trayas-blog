@@ -2,6 +2,8 @@
 
 ## Unreleased / 待发布
 
+- 修复中文跨分词漏搜和特殊符号被忽略的问题。Exact hits no longer hide substring matches in other articles.
+
 - 新增中英文 BM25S 稀疏评分与长文检索。Site search, WebMCP and MCP now share bilingual BM25 scoring.
 
 - WebMCP 新增 8 个工具，支持导航、打开已发布文章、查询目录、读取正文和追溯来源。系列页内的章节最多提供 14 个工具。

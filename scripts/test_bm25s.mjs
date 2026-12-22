@@ -62,8 +62,28 @@ test('symbol-only terms are required and column scope precedes fallback', async 
   const index = await prepare([doc('AI Agent GPT'), doc('AI Agent 📚 GPT-4')])
   assert.deepEqual(ids(index, 'AI 📚'), [1])
   assert.deepEqual(ids(index, 'AI 🚀'), [])
-  assert.deepEqual(ids(index, 'GPT'), [0])
+  assert.deepEqual(ids(index, 'GPT'), [0,1])
   assert.deepEqual(rank(index, 'GPT', Infinity, id => id === 1).map(h => h.id), [1])
+})
+
+test('adding an exact hit cannot hide a literal match across Chinese word boundaries', async () => {
+  const rows = [doc('同样是让模型帮忙写代码 Harness'), doc('企业项目里同样成立 算力')]
+  for (const saved of [undefined, await serialize(rows)]) {
+    const index = await prepare(rows, saved)
+    assert.deepEqual(ids(index, '同样').sort(), [0,1])
+    assert.deepEqual(ids(index, '同样 Harness'), [0])
+    assert.deepEqual(ids(index, '同样 算力'), [1])
+    assert.deepEqual(ids(index, '同样 Missing'), [])
+  }
+})
+
+test('attached and standalone symbols cannot silently disappear', async () => {
+  const index = await prepare([doc('AI'),doc('AI📚'),doc('AI+'),doc('AI 📚'),doc('C++')])
+  assert.deepEqual(ids(index,'AI📚'), [1])
+  assert.deepEqual(ids(index,'AI 📚'), [1,3])
+  assert.deepEqual(ids(index,'AI+'), [2])
+  assert.deepEqual(ids(index,'AI🚀'), [])
+  assert.deepEqual(ids(index,'C++'), [4])
 })
 
 test('invalid or stale postings never resurrect withdrawn text', async () => {

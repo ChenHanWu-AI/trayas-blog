@@ -79,53 +79,61 @@ export async function serialize(rows) {
 }
 
 export async function prepare(rows, saved) {
+  const normalized = rows.map(row => fields(row).map(normalize))
   if (saved?.version === 1 && saved.columns && globalThis.crypto?.subtle &&
       saved.checksum === await digest([rows.map(fields), saved.columns])) {
-    return { rows, columns: saved.columns, precomputed: true }
+    return { rows, normalized, columns: saved.columns, precomputed: true }
   }
   // Recompute only from the caller's current public rows, never stale postings.
-  return { rows, columns: buildIndex(rows), precomputed: false }
+  return { rows, normalized, columns: buildIndex(rows), precomputed: false }
 }
 
-export function rank({ rows, columns }, query, limit = Infinity, accept = () => true) {
+// Require literal punctuation when the tokenizer would otherwise drop it.
+// Keep recognized identifiers (C++, C#, Node.js) on the BM25 path.
+function queryPart(part) {
+  const tokens = tokenize(part)
+  const symbols = value => value.replace(/[\p{Script=Han}\p{Script=Latin}\p{N}]/gu, '')
+  return { part, terms: symbols(part) === symbols(tokens.join('')) ? [...new Set(tokens)] : [] }
+}
+
+export function rank({ rows, columns, normalized }, query, limit = Infinity, accept = () => true) {
   const text = normalize(query.trim())
   if (!text) return []
-  const terms = tokenize(text)
-  // Operators and punctuation are literal, never interpreted as a query language.
-  const parts = [...new Set(text.split(/\s+/))]
-  const literal = /\S[|*\\&]\S/u.test(text) || parts.some(part => !/[\p{Script=Han}\p{Script=Latin}\p{N}]/u.test(part))
-  const tokens = literal ? [] : [...new Set(terms)]
+  const groups = [...new Set(text.split(/\s+/))].map(queryPart)
+  const tokens = [...new Set(groups.flatMap(group => group.terms))]
   const scores = new Map()
-  const lists = tokens.map(t => Object.hasOwn(columns, t) ? columns[t] : []).sort((a,b) => a.length - b.length)
-  // Start at the rarest term. Every distinct query term must occur.
-  if (lists[0]?.length) {
-    for (let i = 0; i < lists.length; i++) {
-      const list = lists[i]
-      for (let j = 0; j < list.length; j += 2) {
-        const id = list[j]
-        const hit = scores.get(id)
-        if (!i) scores.set(id, { id, score: list[j + 1], matched: 1 })
-        else if (hit?.matched === i) {
-          hit.score += list[j + 1]
-          hit.matched++
-        }
-      }
+  for (const term of tokens) {
+    const postings = Object.hasOwn(columns, term) ? columns[term] : []
+    for (let i = 0; i < postings.length; i += 2) {
+      const id = postings[i]
+      if (!scores.has(id)) scores.set(id, new Map())
+      scores.get(id).set(term, postings[i + 1])
     }
   }
-  const hits = [...scores.values()].filter(hit => hit.matched === tokens.length && accept(hit.id))
-  // Keep type-ahead, symbols and unsegmented substrings usable on a lexical miss.
-  if (!hits.length) {
-    rows.forEach((row, id) => {
-      if (!accept(id)) return
-      const values = fields(row).map(normalize)
-      let score = 0
-      for (const part of parts) {
-        const field = values.findIndex(value => value.includes(part))
-        if (field < 0) return
-        score += weights[field]
+
+  // Check each missing group against the same document. Another document's
+  // exact match must never disable a substring or cross-boundary Han match.
+  const hits = []
+  for (let id = 0; id < rows.length; id++) {
+    if (!accept(id)) continue
+    const exact = scores.get(id)
+    let bonus = 0
+    let complete = true
+    const matched = new Set()
+    for (const { part, terms } of groups) {
+      if (terms.length && terms.every(term => exact?.has(term))) {
+        for (const term of terms) matched.add(term)
+        continue
       }
-      hits.push({ id, score, matched: 0 })
-    })
+      const values = normalized[id]
+      const field = values.findIndex(value => value.includes(part))
+      if (field < 0) { complete = false; break }
+      bonus += weights[field] * 0.05
+    }
+    if (!complete) continue
+    let score = bonus
+    for (const term of matched) score += exact.get(term)
+    hits.push({ id, score, matched: matched.size, partial: bonus > 0 })
   }
-  return hits.sort((a,b) => b.score - a.score || a.id - b.id).slice(0, limit)
+  return hits.sort((a,b) => Number(a.partial) - Number(b.partial) || b.score - a.score || a.id - b.id).slice(0, limit)
 }

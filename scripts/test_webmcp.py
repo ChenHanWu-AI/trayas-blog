@@ -102,6 +102,13 @@ def check(browser, origin, width, prefix, other):
     page.set_viewport_size({"width": width, "height": 800})
     round_trip(reader, 2, TOOLS)
     round_trip("harness/agent-runtime/", 2, TOOLS)
+    page.evaluate("scrollTo({top:0,behavior:'instant'})")
+    page.wait_for_function("scrollY === 0")
+    assert call("get_reading_context")["section"] is None
+    navigate("switch_language", origin + other + "harness/agent-runtime/",
+             language="en" if other == "/en/" else "zh")
+    tools(TOOLS)
+    assert call("get_reading_context")["section"] is None
     # Only one published chapter ships. Add adjacent links in memory to exercise both directions.
     for direction in ("prev", "next"):
         page.goto(origin + prefix + reader)

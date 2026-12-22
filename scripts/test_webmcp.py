@@ -97,6 +97,7 @@ def check(browser, origin, width, prefix, other):
 
     page.set_viewport_size({"width": width, "height": 800})
     round_trip(reader, 2, TOOLS)
+    round_trip("harness/agent-runtime/", 2, TOOLS)
     # Only one published chapter ships. Add adjacent links in memory to exercise both directions.
     for direction in ("prev", "next"):
         page.goto(origin + prefix + reader)

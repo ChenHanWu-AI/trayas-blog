@@ -19,6 +19,16 @@ A compatible browser agent can use these tools in the current tab. The site load
 
 Open the sample reader and ask a compatible assistant to list sections, jump to the third and switch languages. Rediscover tools and IDs after navigation. Navigation changes the current tab. Search opens the existing dialog. No tool accepts arbitrary destinations or edits site content.
 
+## 小节定位 / Section tracking
+
+文章目录、阅读模式链接和 WebMCP 共用 `src/lib/reading-position.ts`。多个标题都只能滚到页底时，优先采用本次到达的目标标题。手动滚离后按实际位置判断。阅读百分比表示页面滚动进度，100% 时仍可能在阅读倒数第二节。
+
+The TOC, reading mode links and WebMCP share one section resolver. At the bottom, the requested anchor can identify a section even when several headings share a scroll offset. Scrolling away releases the anchor. A scroll percentage of 100 does not identify the last heading.
+
+验收时在 1440 × 800 打开示例阅读器第三节，切到英文再切回中文。等待字体与滚动稳定后，每一步核对地址、目录、模式链接和 `get_reading_context` 的 ID 与标题。还要覆盖普通文章、移动端、一屏短文、连续跳转和滚回页首。
+
+For each language round trip, verify the actual context ID and title after scrolling settles, along with the URL, active TOC and available mode links. Include article and reader views, mobile layouts, pages shorter than the viewport, successive jumps and a manual return to the introduction.
+
 ## 维护与验收 / Maintenance and checks
 
 - `src/components/SearchModal.astro` 复用搜索排序和键盘交互。`src/lib/webmcp.ts` registers tools in the top-level page, preferring document.modelContext with a legacy navigator fallback.

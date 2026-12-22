@@ -72,6 +72,20 @@ def check(browser, origin, width, prefix, other):
     navigate("switch_language", origin + other + reader + "#*", language="en" if other == "/en/" else "zh")
     tools(TOOLS)
     verify_section(pos)
+    def round_trip(route, index, expected):
+        page.goto(origin + prefix + route)
+        tools(expected)
+        section_id = call("get_current_article")["sections"][index]["id"]
+        assert call("jump_to_section", id=section_id)["section"] == section_id
+        verify_section(index)
+        for destination in (other, prefix):
+            navigate("switch_language", origin + destination + route + "#*",
+                     language="en" if destination == "/en/" else "zh")
+            tools(expected)
+            verify_section(index)
+
+    page.set_viewport_size({"width": width, "height": 800})
+    round_trip(reader, 2, TOOLS)
     # Only one published chapter ships. Add adjacent links in memory to exercise both directions.
     for direction in ("prev", "next"):
         page.goto(origin + prefix + reader)

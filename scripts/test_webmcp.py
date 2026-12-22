@@ -45,6 +45,10 @@ def check(browser, origin, width, prefix, other):
         }""")
         section = call("get_current_article")["sections"][index]
         assert unquote(page.url.split("#", 1)[1]) == section["id"]
+        active = page.locator('#toc-list a[aria-current="location"]')
+        assert unquote(active.get_attribute("href")) == "#" + section["id"]
+        for link in page.locator(".reader-open, .mode-switch").all():
+            assert unquote(link.get_attribute("href")).endswith("#" + section["id"])
         context = call("get_reading_context")
         assert (context["section"], context["title"]) == (section["id"], section["title"]), (page.url, context)
 

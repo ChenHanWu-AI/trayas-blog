@@ -66,3 +66,7 @@ python scripts/test_search.py
 ```
 
 原生工具测试覆盖中英文、1440 和 390 像素宽、搜索键盘操作、阅读器、末节定位、双语跳转和首尾边界。另测目录导航、搜索打开文章、正文边界和来源。非空方案列表与示例引用由测试临时提供。样例只有一章，前后章成功路径使用临时 DOM 链接。The suite uses native tool calls, with in-memory adjacent links and an empty translation map for fallback cases. It does not verify model choice or every browser. The separate search suite runs without experimental flags.
+
+Body hits may include heading fragments. Pass the current open_search result unchanged to open_article before changing the search. Plain article paths remain available.
+
+WebMCP `open_search` returns one entry per article with `weak` and up to three `sections` (title, url, weak). Partial matches are based on lexical coverage. See [question search](bm25s.md). Use the current result URL with `open_article` (up to 8192 characters). Other tool fields retain the 512-character limit.

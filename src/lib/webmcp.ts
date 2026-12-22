@@ -12,13 +12,14 @@ export function register(search: (query: string) => Promise<unknown>, closeSearc
   if (!api?.registerTool || window.top !== window) return;
 
   async function tool(name: string, description: string, run: (value: string) => unknown, field?: Field) {
+    const maxLength = name === 'open_article' ? 8192 : 512;
     const [key, choices, optional] = field ?? [''];
     try {
       await api!.registerTool({
         name, description,
         inputSchema: {
           type: 'object', additionalProperties: false,
-          properties: key ? { [key]: { type: 'string', minLength: 1, maxLength: 512, enum: choices } } : {},
+          properties: key ? { [key]: { type: 'string', minLength: 1, maxLength, enum: choices } } : {},
           required: key && !optional ? [key] : [],
         },
         async execute(args: Args = {}) {
@@ -30,7 +31,7 @@ export function register(search: (query: string) => Promise<unknown>, closeSearc
             return { error: 'Invalid arguments' };
           }
           const value = key ? args[key] : '';
-          if (key && (typeof value !== 'string' || !value.trim() || value.length > 512 ||
+          if (key && (typeof value !== 'string' || !value.trim() || value.length > maxLength ||
               (choices && !choices.includes(value)))) return { error: 'Invalid ' + key };
           try {
             return await run(value);
@@ -94,6 +95,13 @@ export function register(search: (query: string) => Promise<unknown>, closeSearc
   }, ['page']);
   void tool('open_article', 'Open a published article using the exact local url from open_search or list_series.', async url => {
     const data = await directoryFor(lang);
+    const result = Array.from(document.querySelectorAll<HTMLAnchorElement>('#search-results a'))
+      .find(a => a.getAttribute('href') === url && a.hash && data.articles.includes(a.pathname)
+        && !a.search && url.startsWith(a.pathname + '#'));
+    if (result) {
+      closeSearch();
+      return visit(result);
+    }
     return openPath(data.articles.find(path => path === url));
   }, ['url']);
   for (const key of ['solutions', 'series', 'columns'] as const) {

@@ -23,7 +23,10 @@ def check(browser, origin, width, prefix, other):
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     def tools(expected):
-        page.wait_for_function("async n => (await document.modelContext.getTools()).length >= n", arg=len(expected))
+        page.wait_for_function("""async names => {
+          const actual = (await document.modelContext.getTools()).map(t => t.name).sort();
+          return JSON.stringify(actual) === JSON.stringify(names);
+        }""", arg=sorted(expected))
         assert set(page.evaluate("async()=> (await document.modelContext.getTools()).map(t=>t.name)")) == expected
 
     def call(name, **args):
@@ -83,6 +86,18 @@ def check(browser, origin, width, prefix, other):
     tools(GLOBAL)
     navigate("navigate_page", origin + prefix + "harness/", page=prefix + "harness/")
     tools(GLOBAL)
+    section = call("open_search", query="newestFirst")["results"][0]["url"]
+    assert section.startswith(prefix + "harness/agent-runtime/#")
+    navigate("open_article", origin + section, url=section)
+    tools(TOOLS)
+    assert page.evaluate("!!document.getElementById(decodeURIComponent(location.hash.slice(1)))")
+    same = call("open_search", query="newestFirst")["results"][0]
+    assert same["sections"][0]["url"] == section
+    call("open_article", url=section)
+    expect(page.locator("#search-modal")).to_be_hidden()
+    assert not page.locator("main").first.evaluate("el=>el.inert")
+    page.goto(origin + prefix)
+    tools(GLOBAL)
     match = call("open_search", query="Harness")["results"][0]["url"]
     navigate("open_article", origin + match, url=match)
     tools(TOOLS)
@@ -92,7 +107,7 @@ def check(browser, origin, width, prefix, other):
     mixed = "补丁 Ｈａｒｎｅｓｓ" if prefix == "/" else "patch HARNESS"
     via_tool = call("open_search", query=mixed)
     assert via_tool["results"][0]["url"] == prefix + "harness/agent-runtime/"
-    assert [row["url"] for row in via_tool["results"]] == page.locator("#search-results a").evaluate_all(
+    assert [row["url"] for row in via_tool["results"]] == page.locator("#search-results a.r-main").evaluate_all(
         "links=>links.map(a=>a.getAttribute('href'))")
     assert page.locator("#search-results a").first.locator(".r-title mark").count() >= 2
     result = call("open_search", query="Harness Engineering")

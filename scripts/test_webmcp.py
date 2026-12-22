@@ -1,7 +1,7 @@
 """Run against the bundled examples after npm run check. Uses native browser tools."""
 import json
 import os
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 from test_search import QuietHandler, ThreadingHTTPServer, Thread, partial, sync_playwright, expect
 
 TOOLS = {"open_search", "switch_language", "get_current_article", "get_reading_context",
@@ -100,6 +100,49 @@ def check(browser, origin, width, prefix, other):
             verify_section(index)
 
     page.set_viewport_size({"width": width, "height": 800})
+    def repeat_jump():
+        page.goto(origin + "/en/" + reader + "#close-the-loop")
+        tools(TOOLS)
+        verify_section(2)
+        page.evaluate("scrollBy({top:-100,behavior:'instant'})")
+        page.wait_for_function("document.querySelector('#toc-list a.cur').hash !== '#close-the-loop'")
+        page.evaluate("scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
+        page.wait_for_function("document.querySelector('#toc-list a.cur').hash === '#verify-the-outcome'")
+        assert call("jump_to_section", id="close-the-loop")["section"] == "close-the-loop"
+        verify_section(2)
+
+    def resize_reader():
+        page.goto(origin + prefix + reader)
+        tools(TOOLS)
+        selected = call("get_current_article")["sections"][2]["id"]
+        call("jump_to_section", id=selected)
+        verify_section(2)
+        before = page.evaluate("scrollY")
+        page.set_viewport_size({"width": width, "height": 920})
+        assert page.evaluate("scrollY") < before
+        verify_section(2)
+        page.set_viewport_size({"width": width, "height": 800})
+        verify_section(2)
+        navigate("switch_language", origin + other + reader + "#*",
+                 language="en" if other == "/en/" else "zh")
+        tools(TOOLS)
+        verify_section(2)
+
+    def encoded_heading():
+        fragment = quote("让工具返回结果").lower()
+        page.goto(origin + "/" + reader + "#" + fragment)
+        tools(TOOLS)
+        assert page.locator(":target").get_attribute("id") == "让工具返回结果"
+        verify_section(2)
+        navigate("switch_language", origin + "/en/" + reader + "#close-the-loop", language="en")
+        tools(TOOLS)
+        verify_section(2)
+
+    if width == 1440:
+        if prefix == "/":
+            repeat_jump()
+            encoded_heading()
+        resize_reader()
     round_trip(reader, 2, TOOLS)
     round_trip("harness/agent-runtime/", 2, TOOLS)
     page.evaluate("scrollTo({top:0,behavior:'instant'})")

@@ -125,6 +125,9 @@ def check(browser, origin, width, prefix, other):
     page.evaluate("document.querySelector('article.post').dataset.altSections = '[]'")
     call("jump_to_section", id=target)
     navigate("switch_language", origin + other + reader, language="en" if other == "/en/" else "zh")
+    tools(TOOLS)
+    assert page.evaluate("location.hash") == ""
+    assert call("get_reading_context")["section"] is None
     page.goto(origin + prefix + "compute/latency/")
     tools(TOOLS - {"navigate_chapter"})
     round_trip("compute/latency/", 1, TOOLS - {"navigate_chapter"})

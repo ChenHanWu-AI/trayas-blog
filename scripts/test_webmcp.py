@@ -1,0 +1,104 @@
+"""Run against the bundled examples after npm run check. Uses native browser tools."""
+import json
+import os
+from urllib.parse import unquote
+from test_search import QuietHandler, ThreadingHTTPServer, Thread, partial, sync_playwright, expect
+
+TOOLS = {"open_search", "switch_language", "get_current_article", "get_reading_context",
+         "jump_to_section", "navigate_chapter"}
+CALL = """async ([name, args]) => {
+  const api = document.modelContext;
+  const tool = (await api.getTools()).find(t => t.name === name);
+  return await api.executeTool(tool, args);
+}"""
+
+
+def check(browser, origin, width, prefix, other):
+    page = browser.new_page(viewport={"width": width, "height": 560})
+    page.set_default_timeout(6000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    def tools(expected):
+        page.wait_for_function("async n => (await document.modelContext.getTools()).length >= n", arg=len(expected))
+        assert set(page.evaluate("async()=> (await document.modelContext.getTools()).map(t=>t.name)")) == expected
+
+    def call(name, **args):
+        return json.loads(page.evaluate(CALL, [name, args]))
+
+    def navigate(name, url, **args):
+        page.evaluate("a => { setTimeout(() => (" + CALL + ")(a), 0) }", [name, args])
+        page.wait_for_url(url)
+
+    page.goto(origin + prefix)
+    assert page.evaluate("!!document.modelContext?.executeTool"), "Use a WebMCP-capable browser"
+    tools({"open_search", "switch_language"})
+    assert "error" in call("open_search", query="  ")
+    result = call("open_search", query="Harness Engineering")
+    path = prefix + "harness/agent-runtime/"
+    assert result["results"][0]["url"] == path
+    expect(page.locator("#search-input")).to_be_focused()
+    page.keyboard.press("Enter")
+    page.wait_for_url(origin + path)
+    tools(TOOLS)
+    article = call("get_current_article")
+    assert article["title"] == page.locator("article h1").inner_text()
+    assert article["path"] == path and article["sections"]
+    assert "error" in call("jump_to_section", id="not-a-heading")
+    assert call("get_reading_context")["section"] is None
+    page.locator("a.reader-open").first.evaluate("a => a.click()")
+    reader = "series/claude-code/00/"
+    page.wait_for_url(origin + prefix + reader)
+    tools(TOOLS)
+    sections = call("get_current_article")["sections"]
+    target = sections[-1]["id"]
+    call("open_search", query="no-match-zzzzz")
+    assert call("jump_to_section", id=target)["section"] == target
+    expect(page.locator("#search-input")).to_be_hidden()
+    page.wait_for_function("scrollY > 0")
+    page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    ctx = call("get_reading_context")
+    assert ctx["section"] == target and ctx["percent"] > 0, ctx
+    pos = [s["id"] for s in sections].index(ctx["section"])
+    for direction in ("prev", "next"):
+        assert "error" in call("navigate_chapter", direction=direction)
+    navigate("switch_language", origin + other + reader + "#*", language="en" if other == "/en/" else "zh")
+    tools(TOOLS)
+    translated = call("get_current_article")
+    assert unquote(page.url.split("#")[1]) == translated["sections"][pos]["id"]
+    # Only one published chapter ships. Add adjacent links in memory to exercise both directions.
+    for direction in ("prev", "next"):
+        page.goto(origin + prefix + reader)
+        tools(TOOLS)
+        page.evaluate("""([dir,path]) => {
+          const a = document.createElement('a');
+          a.className = 'sn-link ' + dir;
+          a.href = path;
+          document.querySelector('.series-nav').append(a);
+        }""", [direction, path])
+        navigate("navigate_chapter", origin + path, direction=direction)
+    page.goto(origin + prefix + reader)
+    tools(TOOLS)
+    page.evaluate("document.querySelector('article.post').dataset.altSections = '[]'")
+    call("jump_to_section", id=target)
+    navigate("switch_language", origin + other + reader, language="en" if other == "/en/" else "zh")
+    page.goto(origin + prefix + "compute/latency/")
+    tools(TOOLS - {"navigate_chapter"})
+    assert not errors, errors
+    page.close()
+    print(width, prefix, "all six native tools passed", flush=True)
+
+
+if __name__ == "__main__":
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory="dist")) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL") or None,
+                args=["--enable-experimental-web-platform-features", "--enable-blink-features=WebMCP"])
+            print("Browser", browser.version)
+            for width in (1440, 390):
+                for prefix, other in (("/", "/en/"), ("/en/", "/")):
+                    check(browser, "http://127.0.0.1:" + str(server.server_port), width, prefix, other)
+            browser.close()
+        finally:
+            server.shutdown()

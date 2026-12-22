@@ -7,7 +7,7 @@ import SolutionLinks from '../../components/SolutionLinks.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import ArticleFrame from '../../components/ArticleFrame.astro';
 import { COLUMNS } from '../../content.config';
-import { getSeriesItems, readerUrl, referenceAnchor } from '../../lib/series';
+import { getSeriesItems, readerUrl, referenceAnchor, alternateSections } from '../../lib/series';
 import { SERIES_ID } from '../../data/claude-code-series';
 
 interface Props { entry: CollectionEntry<'blog'>; reader?: boolean }
@@ -40,6 +40,7 @@ const related = allPosts
 
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const referenceId = entry.data.series === SERIES_ID ? referenceAnchor(headings) : undefined;
+const alternateIds = await alternateSections('zh', entry.id, toc, Boolean(referenceId && entry.data.sources?.length));
 if (referenceId && entry.data.sources?.length) toc.push({ depth: 2, slug: referenceId, text: '参考资料' });
 
 // 系列文章：额外渲染系列导航（非系列文章完全不受影响）
@@ -129,7 +130,7 @@ const breadcrumbLd = {
 >
   <ArticleFrame lang="zh" {reader} {toc} {order} items={seriesItems} articleHref={`/${entry.id}/`}
     backHref={`/${entry.data.column}/`} backLabel={`${col?.no} ${col?.name}`}>
-    <article class="post">
+    <article class="post" data-alt-sections={JSON.stringify(alternateIds)}>
       {reader && <div class="reader-kicker">Claude Code 源码解读 <span>/</span> {String(order).padStart(2, '0')}</div>}
       <h1>{entry.data.title}</h1>
       {entry.data.description && <p class="post-sub">{entry.data.description}</p>}

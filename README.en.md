@@ -92,6 +92,10 @@ Edit the files under `src/content/blog/harness/` and `src/content/en/blog/harnes
 
 </details>
 
+## Browse with WebMCP (experimental)
+
+Ask a compatible browser assistant to find the Harness article, jump to section three and switch to Chinese. Six [browser tools](docs/webmcp.md) reuse site search, section anchors and chapter navigation without a running MCP server.
+
 ## Query your blog with MCP
 
 Both translations must list the same distinct chapter and solution IDs, in any order. Chapter numbers must exist in the series outline.

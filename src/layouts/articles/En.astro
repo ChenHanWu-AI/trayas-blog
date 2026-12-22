@@ -7,7 +7,7 @@ import SolutionLinks from '../../components/SolutionLinks.astro';
 import ArticleFrame from '../../components/ArticleFrame.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { COLUMNS } from '../../content.config';
-import { getSeriesItems, readerUrl, referenceAnchor } from '../../lib/series';
+import { getSeriesItems, readerUrl, referenceAnchor, alternateSections } from '../../lib/series';
 import { SERIES_ID } from '../../data/claude-code-series';
 
 interface Props { entry: CollectionEntry<'blogEn'>; reader?: boolean }
@@ -27,6 +27,7 @@ try {
 
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const referenceId = entry.data.series === SERIES_ID ? referenceAnchor(headings) : undefined;
+const alternateIds = await alternateSections('en', entry.id, toc, Boolean(referenceId && entry.data.sources?.length));
 if (referenceId && entry.data.sources?.length) toc.push({ depth: 2, slug: referenceId, text: 'References' });
 
 const isSeries = entry.data.series === SERIES_ID;
@@ -93,7 +94,7 @@ const breadcrumbLd = {
 >
   <ArticleFrame lang="en" {reader} {toc} {order} items={seriesItems} articleHref={`/en/${entry.id}/`}
     backHref={`/en/${entry.data.column}/`} backLabel={`L${col?.no} ${colName}`}>
-    <article class="post">
+    <article class="post" data-alt-sections={JSON.stringify(alternateIds)}>
       {reader && <div class="reader-kicker">Reading Claude Code <span>/</span> {String(order).padStart(2, '0')}</div>}
       <h1>{entry.data.title}</h1>
       {entry.data.description && <p class="post-sub">{entry.data.description}</p>}

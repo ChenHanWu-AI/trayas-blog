@@ -97,7 +97,7 @@ const isEn = lang === 'en';
       if (lastQuery !== q) return;
       render([]);
       empty.textContent = isEn ? 'Search unavailable. Try again.' : '搜索暂时不可用，请重试。';
-      return;
+      return { error: 'Search unavailable' };
     }
     if (lastQuery !== q) return;
     const scored = items
@@ -116,6 +116,7 @@ const isEn = lang === 'en';
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score);
     render(scored.map((x) => x.it));
+    return { total: scored.length, results: scored.slice(0, 20).map(({ it }) => ({ title: it.title, url: it.url })) };
   }
 
   let opener: HTMLElement | null = null;
@@ -157,6 +158,14 @@ const isEn = lang === 'en';
     }
   });
   modal.addEventListener('click', (e) => { if (e.target === modal) hide(); });
+  if ('modelContext' in document || 'modelContext' in navigator) {
+    import('../lib/webmcp').then(({ register }) => register(async (query) => {
+      show();
+      input.value = query;
+      return await search(query) ?? { error: 'Search superseded' };
+    }, () => { if (!modal.hidden) hide(); })).catch(() => console.warn('WebMCP unavailable'));
+  }
+
   input.addEventListener('input', () => search(input.value));
   input.addEventListener('keydown', (e) => {
     const links = list.querySelectorAll('a');

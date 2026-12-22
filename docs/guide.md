@@ -88,6 +88,10 @@ Both translations must list the same distinct chapter and solution IDs, in any o
 
 按 [MCP 指南](mcp.md) 配置客户端。发布与撤稿检查覆盖 dist/mcp-index.json。线上若使用缓存，替换静态产物后需确认这个文件已更新。默认样稿没有解决方案，list_solutions 返回空列表是正常情况。
 
+## WebMCP 浏览器工具 / Browser tools
+
+修改搜索、目录、语言切换或章节链接后，按[原生工具验收说明](webmcp.md)运行 `python scripts/test_webmcp.py`。Use the bundled examples to verify all six tools in both languages.
+
 ## 搜索回归测试
 
 先运行 `npm run check`。可选的浏览器测试需要 Python 3、Playwright 和 Chromium。准备好环境后运行 `python scripts/test_search.py`。使用 Edge 时可将环境变量 BROWSER_CHANNEL 设为 msedge。

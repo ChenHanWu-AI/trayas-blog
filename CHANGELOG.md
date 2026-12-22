@@ -2,6 +2,8 @@
 
 ## Unreleased / 待发布
 
+- 新增六个实验性 WebMCP 工具及双语浏览器测试。Six experimental WebMCP tools expose search, reading context and bilingual navigation in compatible browsers.
+
 - 统一单篇预检、构建及 MCP 的双语关联校验，拦截错误索引地址、无效章节和方案分类错配。
 - Preflight, builds and MCP now share translation rules. Catalog checks reject incorrect URLs, unknown chapters and mismatched solution taxonomy.
 

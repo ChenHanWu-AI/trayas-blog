@@ -97,6 +97,10 @@ npm run new -- harness my-first-post
 
 </details>
 
+## 浏览器智能体 · WebMCP（实验性）
+
+试着让支持 WebMCP 的浏览器助手「搜索 Harness，打开文章，跳到第三节，再切换到英文」。六个[浏览器工具](docs/webmcp.md)复用站内搜索、目录和章节导航，无需启动 MCP Server。
+
 ## 用 MCP 查询博客
 
 中英文的 `relatedChapters` 和 `solutions` 必须包含相同的成员，顺序可不同，不能重复。章节编号必须存在于系列大纲中。

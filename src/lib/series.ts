@@ -1,4 +1,4 @@
-import { getCollection } from 'astro:content';
+import { getCollection, getEntry, render } from 'astro:content';
 import {
   chapters,
   modules,
@@ -6,6 +6,18 @@ import {
   seriesStatusLabel,
   type SeriesChapter,
 } from '../data/claude-code-series';
+
+// Pair translated anchors only when both outlines have the same H2/H3 structure.
+export async function alternateSections(lang: 'zh' | 'en', id: string, toc: { depth: number }[], references: boolean) {
+  const target = lang === 'zh' ? await getEntry('blogEn', id) : await getEntry('blog', id);
+  if (!target || target.data.draft) return [];
+  const { headings } = await render(target);
+  const sections = headings.filter(h => h.depth === 2 || h.depth === 3);
+  if (toc.length !== sections.length || toc.some((h, i) => h.depth !== sections[i].depth)) return [];
+  const ids = sections.map(h => h.slug);
+  if (references && target.data.sources?.length) ids.push(referenceAnchor(headings));
+  return ids;
+}
 
 export type Lang = 'zh' | 'en';
 

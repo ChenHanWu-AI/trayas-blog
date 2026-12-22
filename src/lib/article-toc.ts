@@ -1,22 +1,17 @@
+import { readingSection } from './reading-position';
+
 const entries = Array.from(document.querySelectorAll<HTMLAnchorElement>('#toc-list a'))
   .map(link => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
   .filter(item => item.heading);
 
 if (entries.length) {
   const switches = document.querySelectorAll<HTMLAnchorElement>('.reader-open, .mode-switch');
+  const links = entries.map(item => item.link);
   let current: HTMLAnchorElement | undefined;
   const update = () => {
-    let active = entries[0].link;
-    for (const { link, heading } of entries) {
-      if (heading!.getBoundingClientRect().top > 100) break;
-      active = link;
-    }
-    if (window.scrollY > 0 && Math.ceil(window.scrollY + innerHeight) >= document.documentElement.scrollHeight) {
-      active = entries[entries.length - 1].link;
-    }
-    // A previous fragment stays in the URL even after scrolling back to the introduction.
-    const hash = window.scrollY > 0 && entries[0].heading!.getBoundingClientRect().top <= 100
-      ? active.hash : '';
+    const selected = readingSection(links);
+    const active = selected ?? links[0];
+    const hash = selected?.hash ?? '';
     for (const link of switches) if (link.hash !== hash) link.hash = hash;
     if (active === current) return;
     for (const { link } of entries) {
@@ -51,6 +46,7 @@ if (entries.length) {
       }
     });
   }
+  window.addEventListener('hashchange', update);
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update);
 }

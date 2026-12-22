@@ -1,4 +1,4 @@
-import { readingSection } from './reading-position';
+import { readingSection, resetLanding } from './reading-position';
 
 const entries = Array.from(document.querySelectorAll<HTMLAnchorElement>('#toc-list a'))
   .map(link => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
@@ -7,6 +7,15 @@ const entries = Array.from(document.querySelectorAll<HTMLAnchorElement>('#toc-li
 if (entries.length) {
   const switches = document.querySelectorAll<HTMLAnchorElement>('.reader-open, .mode-switch');
   const links = entries.map(item => item.link);
+  for (const link of links) {
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (link.hash === location.hash) {
+        resetLanding();
+        requestAnimationFrame(update);
+      }
+    });
+  }
   let current: HTMLAnchorElement | undefined;
   const update = () => {
     const selected = readingSection(links);
@@ -32,7 +41,7 @@ if (entries.length) {
   // Font swaps can shift the target after the browser's initial fragment jump.
   const initial = entries.find(item => item.link.hash === location.hash)?.heading;
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  if (initial && switches.length && navigation?.type === 'navigate') {
+  if (initial && navigation?.type === 'navigate') {
     const controller = new AbortController();
     for (const event of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
       window.addEventListener(event, () => controller.abort(), { signal: controller.signal, passive: true });

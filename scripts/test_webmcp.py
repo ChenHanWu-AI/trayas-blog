@@ -116,6 +116,9 @@ def check(browser, origin, width, prefix, other):
     navigate("switch_language", origin + other + reader, language="en" if other == "/en/" else "zh")
     page.goto(origin + prefix + "compute/latency/")
     tools(TOOLS - {"navigate_chapter"})
+    round_trip("compute/latency/", 1, TOOLS - {"navigate_chapter"})
+    page.set_viewport_size({"width": width, "height": 3000})
+    round_trip("compute/latency/", 0, TOOLS - {"navigate_chapter"})
     assert not errors, errors
     page.close()
     print(width, prefix, "all six native tools passed", flush=True)

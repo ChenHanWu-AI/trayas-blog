@@ -2,6 +2,9 @@
 
 ## Unreleased / 待发布
 
+- WebMCP 新增 8 个工具，支持导航、打开已发布文章、查询目录、读取正文和追溯来源。系列页内的章节最多提供 14 个工具。
+- Eight new browser tools add directory navigation, published article opening, body and section reading, and source lookup.
+
 - 修复重复跳转后目录未刷新、调整窗口高度后小节偏移，以及中文锚点编码大小写影响定位的问题。三项均新增浏览器回归用例。
 - Fixed stale TOC links after repeat jumps, section drift on viewport resize and case-sensitive matching of percent-encoded anchors. Added native browser coverage for all three.
 

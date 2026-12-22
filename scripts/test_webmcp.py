@@ -4,7 +4,10 @@ import os
 from urllib.parse import quote, unquote
 from test_search import QuietHandler, ThreadingHTTPServer, Thread, partial, sync_playwright, expect
 
-TOOLS = {"open_search", "switch_language", "get_current_article", "get_reading_context",
+GLOBAL = {"open_search", "switch_language", "navigate_page", "open_article",
+          "list_solutions", "list_series", "list_columns"}
+TOOLS = GLOBAL | {"get_article_content", "get_section_content", "get_sources",
+         "get_current_article", "get_reading_context",
          "jump_to_section", "navigate_chapter"}
 CALL = """async ([name, args]) => {
   const api = document.modelContext;
@@ -26,9 +29,9 @@ def check(browser, origin, width, prefix, other):
     def call(name, **args):
         return json.loads(page.evaluate(CALL, [name, args]))
 
-    def navigate(name, url, **args):
+    def navigate(name, destination, **args):
         page.evaluate("a => { setTimeout(() => (" + CALL + ")(a), 0) }", [name, args])
-        page.wait_for_url(url)
+        page.wait_for_url(destination)
 
     def verify_section(index):
         page.wait_for_function("document.readyState === 'complete'")
@@ -54,7 +57,37 @@ def check(browser, origin, width, prefix, other):
 
     page.goto(origin + prefix)
     assert page.evaluate("!!document.modelContext?.executeTool"), "Use a WebMCP-capable browser"
-    tools({"open_search", "switch_language"})
+    tools(GLOBAL)
+    assert call("list_solutions") == {"total": 0, "items": []}
+    cols = call("list_columns")
+    assert cols["total"] == 7 and all(c["url"] == prefix + c["id"] + "/" for c in cols["items"])
+    series = call("list_series")
+    assert series["items"][0]["chapters"][0]["url"] == prefix + "harness/agent-runtime/"
+    reader_path = series["items"][0]["chapters"][0]["reader"]
+    navigate("navigate_page", origin + reader_path, page=reader_path)
+    tools(TOOLS)
+    assert "error" in call("navigate_page", page=prefix + "series/claude-code/999/")
+    # Exercise a populated directory without publishing a demo project.
+    def populated(route):
+        data = route.fetch().json()
+        lang = "en" if prefix == "/en/" else "zh"
+        data[lang]["solutions"] = [{"id": "sample", "url": prefix + "solutions/sample/", "title": "Example"}]
+        route.fulfill(json=data)
+
+    page.route("**/webmcp.json", populated, times=1)
+    assert call("list_solutions")["items"][0]["url"] == prefix + "solutions/sample/"
+    for invalid in ("https://example.org/", "//example.org/", "/admin/", "/harness/missing/", "../"):
+        assert "error" in call("navigate_page", page=invalid)
+        assert "error" in call("open_article", url=invalid)
+    navigate("navigate_page", origin + prefix + "solutions/", page="solutions")
+    tools(GLOBAL)
+    navigate("navigate_page", origin + prefix + "harness/", page=prefix + "harness/")
+    tools(GLOBAL)
+    match = call("open_search", query="Harness")["results"][0]["url"]
+    navigate("open_article", origin + match, url=match)
+    tools(TOOLS)
+    page.goto(origin + prefix)
+    tools(GLOBAL)
     assert "error" in call("open_search", query="  ")
     result = call("open_search", query="Harness Engineering")
     path = prefix + "harness/agent-runtime/"
@@ -66,6 +99,22 @@ def check(browser, origin, width, prefix, other):
     article = call("get_current_article")
     assert article["title"] == page.locator("article h1").inner_text()
     assert article["path"] == path and article["sections"]
+    first, sub, following = article["sections"][:3]
+    page.evaluate("""() => {
+      const extra = document.createElement('p');
+      extra.textContent = 'TEST_PRIVATE_COMMENT';
+      document.querySelector('article.post').append(extra);
+    }""")
+    body = call("get_article_content")["text"]
+    assert first["title"] in body and following["title"] in body and "TEST_PRIVATE_COMMENT" not in body
+    block = call("get_section_content", id=first["id"])["text"]
+    assert sub["title"] in block and following["title"] not in block
+    assert "error" in call("get_section_content", id="missing")
+    assert "error" in call("get_section_content")
+    assert call("get_sources") == {"total": 0, "sources": []}
+    page.evaluate("""() => document.querySelector('article.post').insertAdjacentHTML('beforeend',
+      '<section data-article-sources><ol><li><a href="https://example.org/paper">Paper</a></li></ol></section>')""")
+    assert call("get_sources") == {"total": 1, "sources": [{"title": "Paper", "url": "https://example.org/paper"}]}
     assert "error" in call("jump_to_section", id="not-a-heading")
     assert call("get_reading_context")["section"] is None
     page.locator("a.reader-open").first.evaluate("a => a.click()")
@@ -81,6 +130,8 @@ def check(browser, origin, width, prefix, other):
     page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     ctx = call("get_reading_context")
     assert ctx["section"] == target and ctx["percent"] > 0, ctx
+    active = call("get_section_content")
+    assert active["id"] == target and sections[-1]["title"] in active["text"]
     pos = [s["id"] for s in sections].index(ctx["section"])
     for direction in ("prev", "next"):
         assert "error" in call("navigate_chapter", direction=direction)
@@ -182,7 +233,7 @@ def check(browser, origin, width, prefix, other):
         verify_section(index)
     assert not errors, errors
     page.close()
-    print(width, prefix, "all six native tools passed", flush=True)
+    print(width, prefix, "all 14 native tools passed", flush=True)
 
 
 if __name__ == "__main__":

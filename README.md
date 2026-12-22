@@ -99,7 +99,7 @@ npm run new -- harness my-first-post
 
 ## 浏览器智能体 · WebMCP（实验性）
 
-试着让支持 WebMCP 的浏览器助手「搜索 Harness，打开文章，跳到第三节，再切换到英文」。六个[浏览器工具](docs/webmcp.md)复用站内搜索、目录和章节导航，无需启动 MCP Server。
+试着让支持 WebMCP 的浏览器助手「搜索 Harness，打开文章，跳到第三节，再切换到英文」。最多 14 个[浏览器工具](docs/webmcp.md)支持搜索、打开解决方案、阅读正文与查询来源，无需启动 MCP Server。
 
 ## 用 MCP 查询博客
 

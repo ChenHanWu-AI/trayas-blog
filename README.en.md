@@ -94,7 +94,7 @@ Edit the files under `src/content/blog/harness/` and `src/content/en/blog/harnes
 
 ## Browse with WebMCP (experimental)
 
-Ask a compatible browser assistant to find the Harness article, jump to section three and switch to Chinese. Six [browser tools](docs/webmcp.md) reuse site search, section anchors and chapter navigation without a running MCP server.
+Ask a compatible browser assistant to find the Harness article, jump to section three and switch to Chinese. Up to 14 [browser tools](docs/webmcp.md) support search, navigation, article reading and reference lookup without a running MCP server.
 
 ## Query your blog with MCP
 

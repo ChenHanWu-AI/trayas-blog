@@ -2,7 +2,7 @@
 
 Keep article, translation and catalog checks in `src/lib/content-rules.mjs`. 中英文的 `relatedChapters` 和 `solutions` 必须包含相同的成员，顺序可不同，不能重复。章节编号必须存在于系列大纲中。修改站点地址、栏目或系列大纲后，重新构建并重启 MCP。仅修改文章时重新构建即可。
 
-For browser tools read [docs/webmcp.md](docs/webmcp.md). Keep navigation scoped to existing links. Run python scripts/test_webmcp.py against a fresh example build in a compatible browser after search, TOC or navigation changes.
+For browser tools read [docs/webmcp.md](docs/webmcp.md). Keep navigation scoped to published routes in webmcp.json. Keep body markers around Markdown only. Verify all 14 tools. Run python scripts/test_webmcp.py against a fresh example build in a compatible browser after search, TOC or navigation changes.
 
 For MCP changes read [docs/mcp.md](docs/mcp.md). Keep the service optional and read-only. Preserve src/lib/article-id.mjs and update packages/mcp-server/schema.mjs and the client tests when changing the catalog format. Never fall back to cached data on read or validation failure. Rebuild with npm run check, run npm run test:skills and use npm --prefix packages/mcp-server ci followed by npm --prefix packages/mcp-server test. Verify /mcp-index.json contains published pairs only. Never expose a local listener publicly.
 

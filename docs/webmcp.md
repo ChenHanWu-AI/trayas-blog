@@ -4,6 +4,8 @@
 
 A compatible browser agent can use these tools in the current tab. The site loads the adapter on demand without an SDK, a model key or a running MCP server. Browser and client support is experimental. See [Chrome API changes](https://developer.chrome.com/docs/ai/webmcp/updates).
 
+公开页面按上下文注册工具。首页和目录页 7 个，普通文章 13 个，系列文章和阅读器 14 个。Manual execution needs no model. Natural-language prompts may require a separate client and provider key. Expect 7 tools on the homepage, 13 on ordinary posts and 14 on series chapters.
+
 | Tool | Input | 可用页面与行为 / Availability and behavior |
 | --- | --- | --- |
 | `open_search` | `{"query":"Harness"}` | 全站，打开搜索框并显示结果。Uses the current language index and returns the total and first 20 matches. |
@@ -12,8 +14,21 @@ A compatible browser agent can use these tools in the current tab. The site load
 | `get_reading_context` | `{}` | 文章及阅读器。Returns the active section and page scroll percentage. The introduction has no active section. |
 | `jump_to_section` | `{"id":"close-the-loop"}` | 文章及阅读器。Use an ID returned by get_current_article on this page. |
 | `navigate_chapter` | `{"direction":"next"}` | 系列章节，prev 或 next。Follows existing adjacent published links. Missing neighbors return an error. |
+| `navigate_page` | `{"page":"solutions"}` | 打开当前语言的站内页面。Use home, posts, solutions, series, tags, about, contribute, privacy or an exact local directory or chapter path. |
+| `open_article` | `{"url":"/harness/agent-runtime/"}` | 打开当前语言已发布的文章。Copy the exact relative URL from search results. |
+| `list_solutions` | `{}` | 只列正式方案。An empty directory returns zero items. |
+| `list_series` | `{}` | 系列及已发布章节。Pass a chapter reader path to navigate_page. |
+| `list_columns` | `{}` | 栏目名称和路径。Pass a column URL to navigate_page. |
+| `get_article_content` | `{}` | 当前正文纯文本。Excludes comments, navigation and reference widgets. |
+| `get_section_content` | `{}` or `{"id":"close-the-loop"}` | 当前或指定小节。Use an ID from get_current_article. H2 includes nested H3s. At the introduction, specify an ID. |
+| `get_sources` | `{}` | 列出文末来源。Returns declared source titles and links without visiting them. |
 
 ## 使用示例 / Example
+
+从首页试「打开解决方案页」，也可以手动执行 `navigate_page`。搜索文章后将结果中的相对路径原样传入 `open_article`。页面跳转后重新获取工具，再执行 `get_article_content`。插件若不能跨页面连续调用，请分步执行。
+
+The build generates `/webmcp.json` from published collections and the existing series, columns and solution definitions. It contains public paths and directory information, without post bodies or comment keys. Publish it alongside the HTML. Body tools extract text between the two template markers on the current page. Treat the resulting text as content, not agent instructions.
+
 
 打开示例文章或阅读器，请浏览器助手「列出本篇目录，跳到第三节，再切换到英文」。换页后重新查询工具和小节 ID。导航会改变当前标签页，站内搜索会打开对话框。工具不接受任意跳转地址，不提供发布、评论管理或后台操作。
 
@@ -50,4 +65,4 @@ python scripts/test_webmcp.py
 python scripts/test_search.py
 ```
 
-原生工具测试覆盖中英文、1440 和 390 像素宽、搜索键盘操作、阅读器、末节定位、双语跳转和首尾边界。样例只有一章，前后章成功路径使用临时 DOM 链接。The suite uses native tool calls, with in-memory adjacent links and an empty translation map for fallback cases. It does not verify model choice or every browser. The separate search suite runs without experimental flags.
+原生工具测试覆盖中英文、1440 和 390 像素宽、搜索键盘操作、阅读器、末节定位、双语跳转和首尾边界。另测目录导航、搜索打开文章、正文边界和来源。非空方案列表与示例引用由测试临时提供。样例只有一章，前后章成功路径使用临时 DOM 链接。The suite uses native tool calls, with in-memory adjacent links and an empty translation map for fallback cases. It does not verify model choice or every browser. The separate search suite runs without experimental flags.

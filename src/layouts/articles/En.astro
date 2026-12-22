@@ -119,7 +119,9 @@ const breadcrumbLd = {
         </div>
       )}
 
+      <template data-body-start></template>
       <Content />
+      <template data-body-end></template>
       {entry.data.solutions.length > 0 && <SolutionLinks lang="en" id={entry.id} />}
       <ArticleLinks lang="en" sources={entry.data.sources} items={seriesItems} {reader} {referenceId}
         orders={entry.data.relatedChapters} current={entry.data.order} />

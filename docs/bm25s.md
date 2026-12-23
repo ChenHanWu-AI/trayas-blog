@@ -52,3 +52,9 @@ Both lists use independent BM25S scores. Reciprocal rank fusion (k=60) combines 
 ## Questions and passage links
 
 Common question words work with or without a trailing question mark. Keyword queries still require all groups. After removing stop words and duplicates, a question needs at least 35% coverage rounded up and at least two matching terms, capped at the number of terms. Results below 50% coverage are marked Partial match. Each article has one vote per ranking list and up to three distinct heading links. Arrow keys traverse links. Selecting a heading on the current page closes search.
+
+## 紧凑索引 / Compact passages
+
+公开正文中能逐字定位的块使用 `from` 和 `to`，按 JavaScript UTF-16 下标切片，左闭右开。无法逐字匹配的 Markdown 块保留 `text`。直接读取 JSON 的工具应先调用 `unpackRows`。浏览器按语言首次搜索时重新验证缓存，部署时同步替换脚本和索引，已打开的旧页面需要刷新。
+
+Use `unpackRows` from `src/lib/chunks.mjs` before ranking raw search rows. It accepts inline Markdown and compact ranges. Publish the browser bundle and indexes together and reload old tabs. Size savings depend on the proportion of plain text.

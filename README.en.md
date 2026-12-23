@@ -111,6 +111,8 @@ Edit `my-first-post.md` in the [Chinese](src/content/blog/harness/) and [English
 
 ## How search works
 
+[Local capacity measurements for 100–3,000 bilingual pairs](docs/capacity-test.md#capacity-results)
+
 [Search evaluation and limitations](docs/search-audit.md#english-summary)
 
 Ask a question with or without a question mark. Results show up to three matching sections per article and flag partial matches.

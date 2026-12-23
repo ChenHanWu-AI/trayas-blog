@@ -4,7 +4,8 @@ import Base from '../../layouts/Base.astro';
 import SeriesNav from '../../components/SeriesNav.astro';
 import ArticleLinks from '../../components/ArticleLinks.astro';
 import SolutionLinks from '../../components/SolutionLinks.astro';
-import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { navigation } from '../../lib/navigation';
+import { getEntry, render, type CollectionEntry } from 'astro:content';
 import ArticleFrame from '../../components/ArticleFrame.astro';
 import { COLUMNS } from '../../content.config';
 import { getSeriesItems, readerUrl, referenceAnchor, alternateSections } from '../../lib/series';
@@ -16,27 +17,14 @@ const order = entry.data.order ?? 0;
 const { Content, headings } = await render(entry);
 const col = COLUMNS.find((c) => c.id === entry.data.column);
 
-const sameCol = (await getCollection('blog', ({ data }) => data.column === entry.data.column && !data.draft)).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
-);
-const i = sameCol.findIndex((p) => p.id === entry.id);
+const { columns, positions, relatedPosts } = await navigation();
+const sameCol = columns.get(entry.data.column)!;
+const i = positions.get(entry.id)!;
 const newer = i > 0 ? sameCol[i - 1] : null;
 const older = i < sameCol.length - 1 ? sameCol[i + 1] : null;
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
-const allPosts = await getCollection('blog', ({ data }) => !data.draft);
-const related = allPosts
-  .filter((p) => p.id !== entry.id)
-  .map((p) => ({
-    p,
-    score:
-      (p.data.column === entry.data.column ? 2 : 0) +
-      p.data.tags.filter((t) => entry.data.tags.includes(t)).length,
-  }))
-  .filter((x) => x.score > 0)
-  .sort((a, b) => b.score - a.score)
-  .slice(0, 3)
-  .map((x) => x.p);
+const related = relatedPosts(entry);
 
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const referenceId = entry.data.series === SERIES_ID ? referenceAnchor(headings) : undefined;
@@ -61,8 +49,8 @@ const crumb = reader ? [
 
 let altHref: string | undefined;
 try {
-  const enPosts = await getCollection('blogEn', ({ data }) => !data.draft);
-  if (enPosts.some((p) => p.id === entry.id)) altHref = `/en/${entry.id}/`;
+  const alternate = await getEntry('blogEn', entry.id);
+  if (alternate && !alternate.data.draft) altHref = `/en/${entry.id}/`;
 } catch {
   altHref = undefined;
 }

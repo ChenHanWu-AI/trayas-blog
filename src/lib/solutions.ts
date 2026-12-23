@@ -9,7 +9,14 @@ export type Project = Solution & {
   articles: { id: string; title: string; href: string; date: string; modified: string; summary: string }[];
 };
 
-export async function projects(lang: Lang): Promise<Project[]> {
+const built = new Map<Lang, Promise<Project[]>>();
+export function projects(lang: Lang) {
+  if (import.meta.env.DEV) return buildProjects(lang);
+  if (!built.has(lang)) built.set(lang, buildProjects(lang));
+  return built.get(lang)!;
+}
+
+async function buildProjects(lang: Lang): Promise<Project[]> {
   const en = lang === 'en';
   const posts = await getCollection(en ? 'blogEn' : 'blog', ({ data }) => !data.draft);
   const catalog = demo ? [...solutions, ...examples.filter(x => !solutions.some(s => s.id === x.id))] : solutions;

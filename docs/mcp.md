@@ -75,3 +75,9 @@ Resources `trayas://catalog/zh` and `trayas://catalog/en` expose published artic
 - Recheck with `npm run test:skills` for Astro release and withdrawal, then the MCP test command above for protocol-level calls. No model key is required.
 
 MCP `search_articles` returns one entry per article with `weak` and up to three `sections` (title, url, weak). Partial matches are based on lexical coverage. See [question search](bm25s.md). `search_chunks` returns individual passages with a `weak` flag.
+
+## 构建期分块 / Precomputed spans
+
+更新后重新构建并重启 MCP。MCP 从文章自身的 Markdown 按 `spans` 取回小节。越界、空区间或重叠会使目录加载失败。无 spans 的旧目录仍使用原解析流程。
+
+Rebuild and restart the server when upgrading. Each new article record stores heading paths, anchors and ordered UTF-16 offsets into its own Markdown. The server slices that source once per catalog revision. Legacy records without spans use the Markdown parser. Deploy both languages and the MCP catalog together.

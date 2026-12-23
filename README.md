@@ -109,6 +109,8 @@ npm run new -- harness my-first-post
 
 ## 双层搜索架构
 
+[100 至 3000 对文章的本地容量实测](docs/capacity-test.md)
+
 [双语检索评测与已知局限](docs/search-audit.md)
 
 可直接输入不带问号的常见中英文问题。每篇文章最多提供三个命中小节，词项覆盖较低时会显示“部分匹配”。

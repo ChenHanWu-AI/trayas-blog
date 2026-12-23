@@ -2,6 +2,8 @@
 
 ## Unreleased / 待发布
 
+- 复用构建期栏目导航与知识块，固定同日文章顺序，压缩重复正文。MCP uses precomputed passage offsets. Rebuild and restart MCP after upgrading. [Capacity measurements](docs/capacity-test.md).
+
 - 无问号问句、部分匹配标记和多小节跳转。Search now detects common questions, filters weak matches and links up to three sections per article.
 
 - 双语小节检索、排名融合和三个只读 MCP 工具。Bilingual section links, rank fusion and three passage tools.

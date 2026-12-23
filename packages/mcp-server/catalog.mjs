@@ -24,7 +24,11 @@ export async function loadCatalog() {
       try { saved = JSON.parse(await readFile(sidecar, 'utf8')) } catch { /* Optional accelerator */ }
       const site = data[lang]
       const index = await retrieval(site.articles.map(post => ({
-        ...articleRow(post), chunks: splitSections(post.text, post.headings)
+        ...articleRow(post), chunks: post.spans?.map((span,i) => {
+          if (span.start >= span.end || span.end > post.text.length ||
+              (i && span.start < post.spans[i-1].end)) throw Error('Invalid passage range')
+          return { ...span, text: post.text.slice(span.start,span.end) }
+        }) ?? splitSections(post.text, post.headings)
       })), saved)
       Object.defineProperty(site, 'retrieval', { value: index })
     }

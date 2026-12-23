@@ -1,5 +1,26 @@
 import { plainText, tokenize, rank, prepare, normalize, serialize } from './bm25s.mjs'
 
+// Omit exact copies only. Markdown that differs from the display text stays inline.
+export function packRow(row) {
+  let offset = 0
+  const chunks = row.chunks.map(chunk => {
+    const from = row.body.indexOf(chunk.text,offset)
+    if (from < 0) return chunk
+    offset = from + chunk.text.length
+    return { path: chunk.path, anchor: chunk.anchor, from, to: offset }
+  })
+  return { ...row, chunks }
+}
+
+export function unpackRows(rows) {
+  return rows.map(row => !row.chunks ? row : ({ ...row, chunks: row.chunks.map(c => {
+    if (typeof c.text === 'string') return c
+    if (!Number.isInteger(c.from) || !Number.isInteger(c.to) || c.from < 0 ||
+        c.from >= c.to || c.to > row.body.length) throw Error('Invalid search passage')
+    return { ...c, text: row.body.slice(c.from,c.to) }
+  }) }))
+}
+
 export function units(rows) {
   return rows.flatMap(({ chunks = [] }, parent) => chunks.map(({ path, text }, part) =>
     ({ parent, part, title: path, tags: [], description: '', body: plainText(text) })))

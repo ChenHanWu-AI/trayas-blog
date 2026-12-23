@@ -1,4 +1,5 @@
-import { getCollection, render } from 'astro:content'
+import { searchRows } from '../lib/search-data'
+import { getCollection } from 'astro:content'
 import { config } from '../../site.config.mjs'
 import { COLUMNS, COLUMN_IDS } from '../data/columns'
 import { validateCatalog } from '../lib/content-rules.mjs'
@@ -9,12 +10,14 @@ import { projects } from '../lib/solutions'
 async function catalog(lang: Lang) {
   const base = config.url + (lang === 'en' ? '/en/' : '/')
   const posts = await getCollection(lang === 'en' ? 'blogEn' : 'blog', p => !p.data.draft)
-  const articles = await Promise.all(posts.sort((a,b) => +b.data.date - +a.data.date || a.id.localeCompare(b.id))
-    .map(async post => {
+  const { rows } = await searchRows(lang)
+  const chunks = new Map(rows.map(row => [row.url, row.chunks]))
+  const articles = posts.sort((a,b) => +b.data.date - +a.data.date || a.id.localeCompare(b.id))
+    .map(post => {
       const { id, data, body } = post
-      const { headings } = await render(post)
+      const path = (lang === 'en' ? '/en/' : '/') + id + '/'
       return {
-      headings: headings.map(({ depth, slug }) => ({ depth, slug })),
+      spans: chunks.get(path)!.map(({start,end,path,anchor}) => ({start,end,path,anchor})),
       id, lang, url: base + id + '/', title: data.title, column: data.column,
       summary: data.tldr || data.description || '', description: data.description || '', tags: data.tags,
       date: data.date, updated: data.updated, text: body ?? '',
@@ -23,7 +26,7 @@ async function catalog(lang: Lang) {
       sources: (data.sources ?? []).map(({title, url}) => ({title, url})),
       solutions: data.solutions,
       }
-    }))
+    })
   return {
     articles,
     columns: COLUMNS.map(c => ({ id: c.id, name: lang === 'zh' ? c.name : c.en, url: base + c.id + '/' })),

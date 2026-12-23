@@ -5,7 +5,7 @@ import SeriesNav from '../../components/SeriesNav.astro';
 import ArticleLinks from '../../components/ArticleLinks.astro';
 import SolutionLinks from '../../components/SolutionLinks.astro';
 import ArticleFrame from '../../components/ArticleFrame.astro';
-import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { getEntry, render, type CollectionEntry } from 'astro:content';
 import { COLUMNS } from '../../content.config';
 import { getSeriesItems, readerUrl, referenceAnchor, alternateSections } from '../../lib/series';
 import { SERIES_ID } from '../../data/claude-code-series';
@@ -19,8 +19,8 @@ const colName = col?.en ?? '';
 
 let altHref: string | undefined;
 try {
-  const zh = await getCollection('blog', ({ data }) => !data.draft);
-  if (zh.some((p) => p.id === entry.id)) altHref = `/${entry.id}/`;
+  const zh = await getEntry('blog', entry.id);
+  if (zh && !zh.data.draft) altHref = `/${entry.id}/`;
 } catch {
   altHref = undefined;
 }

@@ -29,3 +29,5 @@ For a fresh Fork, offer `npm run setup` or `node scripts/setup.mjs --en` after n
 5. Run npm run check. Inspect the generated homepage, search, canonical, hreflang and both feeds. State which tests actually ran. Deployment is a separate action.
 
 示例请求：根据我给的笔记建立双语草稿，沿用标签对照表，检查 SEO、RSS 和 AI 全文导出，未经确认不要发布。
+
+For performance changes, see [capacity measurements](docs/capacity-test.md). Verify both language indexes via unpackRows, compare MCP passages with the raw Markdown, and test same-date navigation. Deploy generated indexes and browser bundles together and restart MCP after a catalog format change.

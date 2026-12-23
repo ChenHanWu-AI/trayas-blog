@@ -44,10 +44,14 @@ test('Streamable HTTP serves the real build and restricts access', async t => {
     if (post) {
       const base = new URL('../../dist/' + (lang === 'en' ? 'en/' : ''), import.meta.url)
       const read = async name => JSON.parse(await readFile(new URL(name + '.json', base), 'utf8'))
-      const rows = (await read('search-index')).filter(row => row.commentKey)
-      const { retrieval, searchBoth } = await import('../../src/lib/chunks.mjs')
+      const { retrieval, searchBoth, unpackRows } = await import('../../src/lib/chunks.mjs')
+      const rows = unpackRows((await read('search-index')).filter(row => row.commentKey))
       const index = await retrieval(rows, await read('search-bm25'))
       assert(index.chunks.precomputed && catalog[lang].retrieval.chunks.precomputed)
+      for (const [i,row] of rows.entries()) {
+        const expected = row.chunks.map(c=>[c.anchor,c.path,c.text])
+        assert.deepEqual(catalog[lang].retrieval.rows[i].chunks.map(c=>[c.anchor,c.path,c.text]),expected)
+      }
       const list = await query(client, 'search_chunks', { lang, query: rows[0].chunks[0].text.trim().split(/\s+/)[0].slice(0,80) })
       assert(list.total > 0)
       const {id, part} = list.items[0]
@@ -217,6 +221,16 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   await bad('get_article',{id:longId+'x'})
   save(data)
   assert.equal((await call('get_article',{id})).title,'导论')
+  // A corrupt range must invalidate the catalog, not return cached results.
+  for (const ranges of [
+    [{start:0,end:500,path:'A',anchor:'a'}],
+    [{start:0,end:4,path:'A',anchor:'a'},{start:3,end:5,path:'B',anchor:'b'}]
+  ]) {
+    const invalid = structuredClone(data)
+    invalid.zh.articles[0].spans = ranges
+    save(invalid)
+    await bad('search_articles',{query:'hello'})
+  }
   const revised = structuredClone(data)
   revised.en.articles[0].title = 'Start'
   save(revised)

@@ -5,7 +5,15 @@ import { COLUMNS } from '../content.config';
 import { solutionSearch } from './solutions';
 import { articleRow, serialize } from './bm25s.mjs';
 
-export async function searchRows(lang: 'zh' | 'en') {
+type Language = 'zh' | 'en';
+const built = new Map<Language, ReturnType<typeof buildRows>>();
+export function searchRows(lang: Language) {
+  if (import.meta.env.DEV) return buildRows(lang);
+  if (!built.has(lang)) built.set(lang, buildRows(lang));
+  return built.get(lang)!;
+}
+
+async function buildRows(lang: Language) {
   const en = lang === 'en';
   const posts = await getCollection(en ? 'blogEn' : 'blog', ({ data }) => !data.draft);
   const rows = await Promise.all(posts.sort((a,b) => +b.data.date - +a.data.date || a.id.localeCompare(b.id))

@@ -1,12 +1,12 @@
 import { normalize, prepare, rank, tokenize, plainText } from './bm25s.mjs';
 
-import { retrieval, searchBoth } from './chunks.mjs';
+import { retrieval, searchBoth, unpackRows } from './chunks.mjs';
 export type Item = { title: string; description: string; url: string; column: string; tags: string[]; body?: string; section?: string; weak?: boolean; sections?: { title: string; url: string; weak: boolean }[] };
 
 export async function loadSearch(en: boolean) {
   const root = en ? '/en/' : '/';
   const read = async (name: string) => {
-    const response = await fetch(root + name, { cache: 'no-store' });
+    const response = await fetch(root + name, { cache: 'no-cache' });
     if (!response.ok) throw Error(String(response.status));
     return response.json();
   };
@@ -15,7 +15,7 @@ export async function loadSearch(en: boolean) {
   ]);
   const isProject = (row: Item) => row.url.startsWith(root + 'solutions/');
   const indices = await Promise.all([
-    retrieval(rows.filter(row => !isProject(row)), saved),
+    retrieval(unpackRows(rows.filter(row => !isProject(row))), saved),
     prepare(rows.filter(isProject), saved?.solutions),
   ]);
   const [posts, projects] = indices;

@@ -108,7 +108,7 @@ for (const prefix of ['', 'en/']) test('published index and language parity ' + 
 })
 
 import { splitSections } from '../src/lib/sections.mjs'
-import { retrieval, searchBoth, chunkHits, saveChunks } from '../src/lib/chunks.mjs'
+import { retrieval, searchBoth, chunkHits, saveChunks, packRow, unpackRows } from '../src/lib/chunks.mjs'
 
 test('Markdown blocks, duplicate headings and inherited paths', () => {
   const text = '## Root\n\n~~~js\n## hidden\n~~~\n\n### Sub\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n- x\n- y\n\n### Sub\n\n尾部'
@@ -134,7 +134,7 @@ test('RRF deduplicates, honors filters and preserves strict symbols', async () =
 
 for (const prefix of ['', 'en/']) test('published passage anchors '+prefix,async()=>{
   const read = name => JSON.parse(readFileSync('dist/'+prefix+name+'.json'))
-  const rows = read('search-index').filter(r=>r.commentKey)
+  const rows = unpackRows(read('search-index').filter(r=>r.commentKey))
   const data = read('search-bm25')
   assert.deepEqual(data.chunks,JSON.parse(JSON.stringify(await saveChunks(rows))))
   for(const row of rows) {
@@ -174,4 +174,16 @@ test('question operators and partial destination badge',async()=>{
   const hit = searchBoth(index,'How to alpha beta gamma delta epsilon')[0]
   assert.equal(hit.fragment,'#a')
   assert(hit.weak && hit.sections[0].weak)
+})
+
+test('compact search passages round-trip repeated Unicode and inline Markdown',()=>{
+  const chunks = ['词🌿','词🌿','**bold**'].map(text=>({text,anchor:'a',path:'A'}))
+  const row = {...doc('词🌿 词🌿 bold'),chunks}
+  const packed = packRow(row)
+  assert.equal(packed.chunks[1].from,4)
+  assert.equal(packed.chunks[2].text,'**bold**')
+  assert.deepEqual(unpackRows([packed])[0].chunks.map(c=>c.text),chunks.map(c=>c.text))
+  assert.deepEqual(unpackRows([row]),[row])
+  packed.chunks[0].to=100
+  assert.throws(()=>unpackRows([packed]))
 })

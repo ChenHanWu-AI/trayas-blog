@@ -58,3 +58,11 @@ Edge 首轮在 start 时立即取消。后续探针改成延迟 150 ms，Chrome 
 按下按钮开始识别，最多等待 2.2 秒后松开。每语言每浏览器一次。empty 表示结束时没有转写，network 表示浏览器报告网络错误。进程正常退出只表示探针执行完成，必须查看 synthetic 字段；只有 match 才表示识别到指定短句。当前未获得有效转写，无法计算识别延迟。不能推断真实设备一定会失败。
 
 下一步先做单按钮和按需出现的单行文字输入，保留点击朗读与停止。语音识别待前台真人授权测试。模型网关未接入，本机未配置 DEEPSEEK_API_KEY，DeepSeek 首字及端到端首音未测。密钥仅允许由未来服务端读取。
+
+### 01 补测 · 独立 ASR 对照
+
+Chrome 虚拟麦克风 → getUserMedia → Web Audio 16 kHz 单声道 → 临时 NumPy 波形 → sherpa-onnx 2.0.4，CPU 3 线程，SenseVoice INT8，显式 zh/en。模型来自 [sherpa-onnx 发布包](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2)。模型、依赖和一次性实验脚本位于本机临时目录 trayas-echo-asr01，未打包到站点。原生识别探针不包含本实验。
+
+首次固定短句都丢了开头。增加 1 秒前导静音并延长采集后，中文命中「打开文章」，英文一次全静音却返回 I。英文允许虚拟设备循环供音后得到 Open the article。两种成功波形各重复解码三次，中文 135/142/108 ms，英文 171/203/121 ms。仅测 decode 阶段附近的本机耗时，不含模型加载、采音、网络。非六条独立语料。多项条件同时变化，尚未定位丢字根因。
+
+演示前必须等设备就绪再提示开口，静音与空结果禁止触发操作。仍需统一条件下的真人短句、噪声、打断和端到端延迟测试。云端候选为千问实时 ASR 与实时 TTS，尚未实测。

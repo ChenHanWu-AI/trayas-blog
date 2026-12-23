@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | Write and maintain posts | Draft a post in Chinese and English from my notes. Check the tags and leave both drafts unpublished. | [6 Agent Skills](docs/guide.md#agent-skills) |
 | Research from an AI client | Find the Harness introduction, its sources and the English permalink. | [13 read-only MCP tools](docs/mcp.md) |
-| Read in the browser | Summarize this section, then switch to Chinese and keep my place. | [Up to 14 WebMCP tools](docs/webmcp.md) · Experimental |
+| Read in the browser | Summarize this section, then switch to Chinese and keep my place. | [Up to 14 WebMCP tools](docs/webmcp.md) / [Codex + Chrome](docs/webmcp.md#codex--chrome-devtools-mcp) · Experimental |
 
 **Try it yourself** · Open the [live homepage](https://www.trayas.cn/en/) in a compatible browser. Call `navigate_page` with `{"page":"solutions"}` to open the solutions directory. The homepage offers 7 tools, standalone posts 13 and series chapters 14.
 
@@ -111,7 +111,9 @@ Edit `my-first-post.md` in the [Chinese](src/content/blog/harness/) and [English
 
 ## How search works
 
-[Local capacity measurements for 100–3,000 bilingual pairs](docs/capacity-test.md#capacity-results)
+**A local build of 3,000 Chinese–English article pairs (6,000 Markdown files) took 103.1 seconds**, down 77% from 440.9 seconds. The first MCP search took 2.31 seconds, down from 14.31 seconds.
+
+Each measurement comes from a single run with synthetic posts on the same Windows PC with 16 GB of RAM. We didn't test concurrent traffic. [See build times, memory use and search latency for 100, 500, 1,000 and 3,000 pairs](docs/capacity-test.md#capacity-results)
 
 [Search evaluation and limitations](docs/search-audit.md#english-summary)
 

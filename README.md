@@ -41,7 +41,7 @@
 | --- | --- | --- |
 | 写作和维护 | 根据我的笔记创建中英文草稿，检查标签，先不发布。 | [6 个 Agent Skills](docs/guide.md#agent-skills) |
 | 在外部 AI 客户端查资料 | 找到 Harness 导论，列出参考来源和英文链接。 | [13 个只读 MCP 工具](docs/mcp.md) |
-| 在浏览器里阅读 | 读一下当前小节，切到英文版，保留阅读位置。 | [最多 14 个 WebMCP 工具](docs/webmcp.md) · 实验性 |
+| 在浏览器里阅读 | 读一下当前小节，切到英文版，保留阅读位置。 | [最多 14 个 WebMCP 工具](docs/webmcp.md) / [Codex + Chrome](docs/webmcp.md#codex--chrome-devtools-mcp) · 实验性 |
 
 **亲手试试** · 在支持 WebMCP 的浏览器打开[实站首页](https://www.trayas.cn/)，调用 `navigate_page`，传入 `{"page":"solutions"}`，就能打开解决方案目录。首页提供 7 个工具，普通文章 13 个，系列章节 14 个。
 
@@ -109,7 +109,9 @@ npm run new -- harness my-first-post
 
 ## 双层搜索架构
 
-[100 至 3000 对文章的本地容量实测](docs/capacity-test.md)
+**3000 对中英文文章（6000 个 Markdown 文件）在本地用 103.1 秒完成构建**，比优化前的 440.9 秒缩短约 77%。MCP 首次搜索从 14.31 秒降至 2.31 秒。
+
+以上为同一台 16 GB 内存的 Windows 电脑使用合成文章的单次测量，未测试线上并发。[查看 100、500、1000、3000 对文章的构建、内存与搜索数据](docs/capacity-test.md)
 
 [双语检索评测与已知局限](docs/search-audit.md)
 

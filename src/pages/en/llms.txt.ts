@@ -19,6 +19,8 @@ export const GET: APIRoute = async () => {
   lines.push('');
   lines.push('## Where to get data');
   lines.push('');
+  lines.push(`Browser agents can use WebMCP to call open_search, open_article and switch_language. Rediscover tools after navigation. On an article, use get_current_article for section IDs and get_section_content for the text. Public navigation data: ${SITE}/webmcp.json`);
+  lines.push('');
   lines.push(`1. All pages: ${SITE}/sitemap-index.xml`);
   lines.push(`2. English search index (title / description / tags / body, JSON): ${SITE}/en/search-index.json`);
   lines.push(`3. Full-text RSS: ${SITE}/en/rss.xml`);

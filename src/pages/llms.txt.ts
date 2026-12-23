@@ -21,6 +21,8 @@ export const GET: APIRoute = async () => {
   lines.push('');
   lines.push('## 取数顺序（推荐）');
   lines.push('');
+  lines.push(`浏览器助手可通过 WebMCP 调用 open_search、open_article 和 switch_language。打开文章后重新发现工具，用 get_current_article 获取小节 ID，再用 get_section_content 阅读原文。公开导航数据: ${SITE}/webmcp.json`);
+  lines.push('');
   lines.push(`1. 全站页面清单：${SITE}/sitemap-index.xml`);
   lines.push(`2. 全站搜索索引（标题 / 摘要 / 标签，JSON）：${SITE}/search-index.json`);
   lines.push(`3. RSS 全文入口：${SITE}/rss.xml`);

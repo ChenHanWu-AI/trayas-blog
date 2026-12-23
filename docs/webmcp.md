@@ -70,3 +70,19 @@ python scripts/test_search.py
 Body hits may include heading fragments. Pass the current open_search result unchanged to open_article before changing the search. Plain article paths remain available.
 
 WebMCP `open_search` returns one entry per article with `weak` and up to three `sections` (title, url, weak). Partial matches are based on lexical coverage. See [question search](bm25s.md). Use the current result URL with `open_article` (up to 8192 characters). Other tool fields retain the 512-character limit.
+
+## Codex + Chrome DevTools MCP
+
+在安装了 Chrome 和兼容 Node.js 的电脑上运行一次。使用隔离的无头浏览器，不连接日常浏览器。此配置对本机 Codex 全局生效，允许浏览器自动化，范围超过本站的只读工具。仅在可信任务中启用，不要在测试浏览器登录私人账号。
+
+Run once with Chrome and a compatible Node.js installation. This global Codex integration controls an isolated headless browser. DevTools can do more than read blog pages. Keep personal accounts out of this browser.
+
+```sh
+codex mcp add chrome-devtools -- npx -y chrome-devtools-mcp@1.17.0 --isolated --headless --no-usage-statistics --no-performance-crux --categoryExperimentalWebmcp --chromeArg=--enable-blink-features=WebMCP
+```
+
+Windows 可用 npx.cmd。若找不到 Chrome，在末尾追加 --executablePath 指向本机 Chrome。重新打开 Codex 会话，在首页试「搜索 Harness，打开首篇文章，读第一节并跳到对应英文小节」。先用 list_pages 取得 pageId，再用 list_webmcp_tools 和 execute_webmcp_tool。每次跳转后重新发现工具。/webmcp.json 仅提供公开路径。卸载用 codex mcp remove chrome-devtools。
+
+On Windows use npx.cmd and add --executablePath if Chrome is outside the default location. Start a new Codex session. Ask it to search for Harness, open the first result, read its first section and switch to the corresponding English section. Get the pageId from list_pages. Rediscover tools after navigation. The public /webmcp.json catalog only lists routes and metadata. Remove with codex mcp remove chrome-devtools.
+
+[Chrome WebMCP](https://developer.chrome.com/docs/devtools/application/webmcp) · [Codex MCP](https://developers.openai.com/codex/mcp/)

@@ -1,0 +1,127 @@
+"""Isolated integration checks. Run with both Echo ports free."""
+import os
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+origin = 'http://127.0.0.1:48773'
+
+
+def test(browser, password):
+    anon = browser.new_context()
+    assert anon.request.get(origin+'/admin/').status == 401
+    assert anon.request.get(origin+'/admin/stats').status == 401
+    assert anon.request.post('http://127.0.0.1:48772/settings',headers={'Origin':origin},
+                             data={'action':'clear'}).status==403
+    reader = anon.new_page()
+    reader.goto(origin+'/harness/agent-runtime/')
+    reader.locator('.comments textarea').fill('双语测试 <b>plain</b>')
+    reader.locator('.comments button').click()
+    expect(reader.locator('.comments output')).to_contain_text('等待审核')
+    reader.goto(origin+'/en/harness/agent-runtime/')
+    expect(reader.locator('.comments p')).to_have_count(0)
+    bot=browser.new_context(user_agent='ChatGPT-User')
+    assert bot.request.get(origin+'/').ok
+    bot.close()
+    admin=browser.new_context(http_credentials={'username':'admin','password':password,'origin':origin})
+    p=admin.new_page()
+    p.set_default_timeout(12000)
+    p.on('dialog',lambda d:d.accept())
+    p.on('pageerror',lambda e:print(str(e)[:130]))
+    p.goto(origin+'/admin/')
+    expect(p.locator('#sync')).to_have_text('已同步')
+    expect(p.locator('#m-ai')).to_have_text('1')
+    expect(p.locator('#m-comments')).to_have_text('1')
+    for width in [1440,390]:
+        p.set_viewport_size({'width':width,'height':860})
+        for pane in ['overview','comments','settings','echo']:
+            p.locator('[data-pane="'+pane+'"]').click()
+            expect(p.locator('#pane-'+pane)).to_be_visible()
+            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,pane)
+    p.locator('[data-pane="overview"]').click()
+    p.locator('[data-range="today"]').click()
+    expect(p.locator('#trend-title')).to_have_text('今日 24 小时')
+    p.locator('[data-pane="comments"]').click()
+    p.locator('[data-filter="pending"]').click()
+    expect(p.locator('.c-body')).to_have_text('双语测试 <b>plain</b>')
+    p.get_by_role('button',name='审核通过',exact=True).click()
+    expect(p.locator('.c-body')).to_have_count(0)
+    p.locator('[data-filter="all"]').click()
+    p.get_by_role('button',name='置顶',exact=True).click()
+    expect(p.locator('.c-meta')).to_contain_text('已置顶')
+    reader.reload()
+    expect(reader.locator('.comments p')).to_have_text('双语测试 <b>plain</b>')
+    expect(reader.locator('.comments strong')).to_contain_text('Pinned')
+    p.get_by_role('button',name='取消置顶',exact=True).click()
+    expect(p.get_by_role('button',name='置顶',exact=True)).to_be_visible()
+    p.get_by_role('button',name='删除',exact=True).click()
+    expect(p.locator('.c-body')).to_have_count(0)
+    p.locator('[data-filter="deleted"]').click()
+    p.get_by_role('button',name='恢复',exact=True).click()
+    expect(p.locator('.c-body')).to_have_count(0)
+    p.locator('[data-filter="all"]').click()
+    expect(p.locator('.c-body')).to_have_count(1)
+    p.goto(origin+'/stats/')
+    expect(p.locator('#report')).to_contain_text('七日明细')
+    p.goto(origin+'/admin/#echo')
+    p.locator('#key').fill('sk-'+secrets.token_hex(20))
+    p.locator('#save').click()
+    expect(p.locator('#model')).to_have_text('已配置')
+    p.locator('#clear').click()
+    expect(p.locator('#model')).to_have_text('未配置')
+    print('PASS login, stats, report, mobile, moderation, bilingual, Echo proxy',flush=True)
+
+
+if __name__=='__main__':
+    import socket
+    for port in (48772,48773):
+        with socket.socket() as check:
+            check.bind(('127.0.0.1', port))
+    with tempfile.TemporaryDirectory() as tmp:
+        password=secrets.token_hex(24)
+        env=dict(os.environ, TRAYAS_ADMIN_PASSWORD=password,TRAYAS_ADMIN_USER='admin',
+                 TRAYAS_DATA_DIR=tmp,TRAYAS_STATS='1',DEEPSEEK_API_KEY='')
+        env.pop('TRAYAS_ADMIN_PASSWORD')
+        env.update(TRAYAS_LOCAL_SETUP='1',TRAYAS_BRIDGE=secrets.token_urlsafe(36))
+        processes=[]
+        try:
+            for cmd in [['node','scripts/echo/dev.mjs'],[sys.executable,'-B','scripts/echo/server.py']]:
+                processes.append(subprocess.Popen(cmd,env=env,stdout=subprocess.DEVNULL))
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None)
+                probe=browser.new_page()
+                for _ in range(60):
+                    if any(p.poll() is not None for p in processes):
+                        raise RuntimeError('Free both preview ports first')
+                    if (Path(tmp)/'dashboard.sqlite3').exists():
+                        break
+                    try:
+                        if probe.goto(origin,timeout=6000).ok:
+                            time.sleep(1)
+                            break
+                    except Exception:
+                        time.sleep(.4)
+                assert all(p.poll() is None for p in processes)
+                first=browser.new_page()
+                first.goto(origin+'/admin/')
+                first.locator('[name=first]').fill(password)
+                first.locator('[name=second]').fill(password)
+                with first.expect_response(lambda r: r.request.method=='POST' and r.url.endswith('/admin/')) as setup:
+                    first.locator('button').click(no_wait_after=True)
+                assert setup.value.status==303
+                first.close()
+                env.pop('TRAYAS_BRIDGE')
+                env['TRAYAS_ADMIN_PASSWORD']=password
+                test(browser,password)
+                browser.close()
+            for script in ('test_admin.py','test_browser.py'):
+                subprocess.run([sys.executable,'-X','utf8','-B','scripts/echo/'+script],env=env,check=True)
+        finally:
+            for proc in processes:
+                if proc.poll() is None:
+                    proc.terminate()
+                proc.wait()

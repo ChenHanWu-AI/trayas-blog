@@ -88,6 +88,10 @@ Both translations must list the same distinct chapter and solution IDs, in any o
 
 按 [MCP 指南](mcp.md) 配置客户端。发布与撤稿检查覆盖 dist/mcp-index.json。线上若使用缓存，替换静态产物后需确认这个文件已更新。默认样稿没有解决方案，list_solutions 返回空列表是正常情况。
 
+## Echo 本机预览 / Local preview
+
+先读 [本机后台手册](local-admin.md)，在开源版根目录运行 `python -B scripts/echo/preview.py`，为 admin 设置独立密码。打开[本地管理后台](http://127.0.0.1:48773/admin/#echo)填写密钥。[Echo 开发手册](echo/README.md) 说明如何试用真实页面、启用本地语音和可选的 DeepSeek 规划。仅本机预览，正常静态构建不加载助手。Local preview only. No model credentials are required for the preset actions.
+
 ## WebMCP 浏览器工具 / Browser tools
 
 修改搜索、目录、语言切换或章节链接后，按[原生工具验收说明](webmcp.md)运行 `python scripts/test_webmcp.py`。Use the bundled examples to verify all 14 tools in both languages. Publish `webmcp.json` with the site.
@@ -123,3 +127,8 @@ relatedChapters: [0]
 执行 npm run check 和 npm run preview。检查语言切换、键盘搜索、阅读器、RSS 和 /llms-full.txt。检查站点地图无重复章节 URL，确认没有 example.com。若需 GitHub Actions，可将 check.yml.example 复制到 .github/workflows/check.yml。
 
 静态托管使用 npm run build 和 dist。若采用 GitHub Pages，请使用根域名或独立域名，项目子路径不受支持。托管商日志、评论及隐私说明由站主自行管理。
+
+
+## Core workflow / 核心维护
+
+[Shared core, private profiles and release checks / 统一核心、私有内容和版本验收](core-release.md)

@@ -14,6 +14,8 @@ if (mount) {
         el: '#artalk', site: mount.dataset.site, server: '/artalk',
         pageKey: mount.dataset.commentKey || location.pathname.replace(/^\/en\//, '/'),
         pageTitle: document.title,
+        locale: document.documentElement.lang.startsWith('en') ? 'en-US' : 'zh-CN',
+        darkMode: 'auto',
       });
     };
     script.onerror = () => { mount.textContent = document.documentElement.lang === 'en' ? 'Comments unavailable' : '评论暂不可用'; };

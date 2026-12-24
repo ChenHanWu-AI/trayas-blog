@@ -1,0 +1,35 @@
+name: Core checks
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.14.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci
+      - run: npm --prefix packages/mcp-server ci
+      - run: python -m pip install playwright beautifulsoup4
+      - run: python -m playwright install --with-deps chromium
+      - run: npm run check
+      - run: npm run guard
+      - run: npm run test:admin
+      - run: npm run test:skills
+      - run: npm --prefix packages/mcp-server test
+      - run: python scripts/test_search.py
+      - run: python scripts/test_webmcp.py
+      - run: python -B scripts/echo/test_dashboard.py

@@ -68,7 +68,7 @@ const baseGraph: Record<string, unknown> = {
     {
       '@type': 'Organization',
       '@id': `${origin}/#org`,
-      name: config.name,
+      name: !isEn && config.organization ? config.organization : config.name,
       url: `${origin}/`,
       description: isEn ? config.en : config.zh,
       logo: {
@@ -100,7 +100,8 @@ const baseGraph: Record<string, unknown> = {
     {
       '@type': 'Person',
       '@id': `${origin}/#person`,
-      name: config.author,
+      name: isEn ? config.authorEn || config.author : config.author,
+      ...(config.organization ? {worksFor: {'@id': origin+'/#org'}} : {}),
       url: isEn ? `${origin}/en/about/` : `${origin}/about/`,
     },
   ],
@@ -147,7 +148,7 @@ const graph = jsonLd
     <meta property="og:site_name" content={config.name} />
     {publishedTime && <meta property="article:published_time" content={publishedTime} />}
     {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
-    {publishedTime && <meta property="article:author" content={config.author} />}
+    {publishedTime && <meta property="article:author" content={isEn ? config.authorEn || config.author : config.author} />}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -175,7 +176,7 @@ const graph = jsonLd
     <footer class="site">
       <div class:list={['shell', { wide: variant === 'wide' }]}>
         <div class="row">
-          <span>© {new Date().getFullYear()} {config.author} · {config.name}</span>
+          <span>© {new Date().getFullYear()} {isEn ? config.authorEn || config.author : config.organization || config.author} · {config.name}</span>
           {isEn ? (
             <span>
               <a href="/en/rss.xml">RSS</a> ·
@@ -205,5 +206,13 @@ const graph = jsonLd
 </footer>
     <SearchModal lang={lang} />
 
+    {config.analytics && <script is:inline data-path={canonical.pathname}>
+      if (!navigator.webdriver && navigator.sendBeacon) {
+        const p=document.currentScript.dataset.path;
+        let r='';
+        try { const ref=new URL(document.referrer); if(ref.origin!==location.origin) r=ref.origin; } catch {}
+        navigator.sendBeacon('/hit',new Blob([JSON.stringify({p,r,w:innerWidth})],{type:'application/json'}));
+      }
+    </script>}
   </body>
 </html>

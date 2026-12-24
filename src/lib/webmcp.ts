@@ -10,12 +10,18 @@ type Field = [name: string, values?: string[], optional?: boolean];
 export function register(search: (query: string) => Promise<unknown>, closeSearch: () => void) {
   const api = (document as Host).modelContext ?? (navigator as Host).modelContext;
   if (!api?.registerTool || window.top !== window) return;
+  provideTools(search, closeSearch, api, url => location.assign(url));
+}
+
+// Echo captures a destination first so it can resume after a document change.
+export function provideTools(search: (query: string) => Promise<unknown>, closeSearch: () => void,
+    api: Context, navigate: (url: string) => void) {
 
   async function tool(name: string, description: string, run: (value: string) => unknown, field?: Field) {
     const maxLength = name === 'open_article' ? 8192 : 512;
     const [key, choices, optional] = field ?? [''];
     try {
-      await api!.registerTool({
+      await api.registerTool({
         name, description,
         inputSchema: {
           type: 'object', additionalProperties: false,
@@ -63,7 +69,7 @@ export function register(search: (query: string) => Promise<unknown>, closeSearc
       return { error: 'Invalid destination' };
     }
     if (fragment) url.hash = fragment;
-    location.assign(url.href);
+    navigate(url.href);
     return { destination: url.href };
   }
 

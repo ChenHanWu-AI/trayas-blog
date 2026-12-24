@@ -31,3 +31,14 @@ For a fresh Fork, offer `npm run setup` or `node scripts/setup.mjs --en` after n
 示例请求：根据我给的笔记建立双语草稿，沿用标签对照表，检查 SEO、RSS 和 AI 全文导出，未经确认不要发布。
 
 For performance changes, see [capacity measurements](docs/capacity-test.md). Verify both language indexes via unpackRows, compare MCP passages with the raw Markdown, and test same-date navigation. Deploy generated indexes and browser bundles together and restart MCP after a catalog format change.
+
+## Local administration
+
+Read [docs/local-admin.md](docs/local-admin.md) before editing the dashboard. Keep Echo settings administrator-only and the assistant on visitor pages only. Test against disposable data. Do not deploy the development server.
+
+
+## Core workflow / 核心维护
+
+[Shared core, private profiles and release checks / 统一核心、私有内容和版本验收](docs/core-release.md)
+
+Read this before any site migration. Do not change origin or publish from a dirty tree. Keep private data outside Git. Run npm run guard and npm run test:admin after npm run check. Obtain separate approval before publishing or deploying.

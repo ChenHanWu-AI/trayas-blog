@@ -8,3 +8,13 @@ dist/
 *.tgz
 .DS_Store
 __pycache__/
+
+# Local site data
+*.sqlite*
+*.db
+*.safetensors
+*.onnx
+/trayas-private/
+/trayas-runtime/
+/site.json
+/public/BingSiteAuth.xml

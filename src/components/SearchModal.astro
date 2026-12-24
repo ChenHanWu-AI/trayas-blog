@@ -1,10 +1,11 @@
 ﻿---
+import {config} from '../../site.config.mjs';
 interface Props { lang?: 'zh' | 'en' }
 const { lang = 'zh' } = Astro.props;
 const isEn = lang === 'en';
 // 按需加载当前语言的公开内容和预计算 BM25 分数
 ---
-<div class="search-modal" id="search-modal" hidden>
+<div class="search-modal" id="search-modal" data-webmcp={config.webmcp !== false ? "on" : "off"} hidden>
   <div class="search-panel" role="dialog" aria-modal="true" aria-label={isEn ? 'Search' : '搜索'}>
     <input id="search-input" aria-label={isEn ? "Search this site" : "站内搜索"} aria-controls="search-results" type="search" placeholder={isEn ? 'Search articles, concepts…' : '搜索文章、概念…'} autocomplete="off" />
     <div class="summary" id="search-summary" role="status"></div>
@@ -135,12 +136,21 @@ const isEn = lang === 'en';
     }
   });
   modal.addEventListener('click', (e) => { if (e.target === modal) hide(); });
-  if ('modelContext' in document || 'modelContext' in navigator) {
-    import('../lib/webmcp').then(({ register }) => register(async (query) => {
-      show();
-      input.value = query;
-      return await search(query) ?? { error: 'Search superseded' };
-    }, () => { if (!modal.hidden) hide(); })).catch(() => console.warn('WebMCP unavailable'));
+  const runSearch = async (query: string) => {
+    show();
+    input.value = query;
+    return await search(query) ?? { error: 'Search superseded' };
+  };
+  const closeSearch = () => { if (!modal.hidden) hide(); };
+  if (document.getElementById('search-modal')?.dataset.webmcp !== 'off' && ('modelContext' in document || 'modelContext' in navigator)) {
+    import('../lib/webmcp').then(({ register }) => register(runSearch, closeSearch))
+      .catch(() => console.warn('WebMCP unavailable'));
+  }
+  if (import.meta.env.DEV && import.meta.env.PUBLIC_ECHO !== undefined &&
+      location.origin === 'http://127.0.0.1:48773' && window.top === window) {
+    import('../lib/echo/local-comments');
+    if (import.meta.env.PUBLIC_ECHO === '1') import('../lib/echo/client').then(({ mount }) => mount(runSearch, closeSearch))
+      .catch(() => console.warn('Echo local preview unavailable'));
   }
 
   list.addEventListener('click', e => {

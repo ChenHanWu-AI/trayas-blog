@@ -56,7 +56,7 @@ npm ci
 npm run dev
 ~~~
 
-打开终端显示的本地地址，访问 `/en/` 查看英文版。仓库提供示例文章和实站布局，官网文章、统计与私有后台不随仓库分发。
+打开终端显示的本地地址，访问 `/en/` 查看英文版。仓库提供示例文章和实站布局，提供可选的[本机管理后台](docs/local-admin.md)，支持访问统计、爬虫报告、评论审核和 Echo 设置。官网文章、账号和运行数据不分发。
 
 ### 让 AI 在本地启动博客
 
@@ -143,3 +143,8 @@ flowchart TB
 [报告问题](https://github.com/ChenHanWu-AI/trayas-blog/issues/new/choose) · [贡献指南](CONTRIBUTING.md) · [近期计划](CHANGELOG.md) · [MIT 代码许可](LICENSE) · [字体与品牌素材](NOTICE.md)
 
 如果你用它搭了站，欢迎在 Issues 分享你的改造和第一次发文时遇到的问题。
+
+
+## Core workflow / 核心维护
+
+[Shared core, private profiles and release checks / 统一核心、私有内容和版本验收](docs/core-release.md)

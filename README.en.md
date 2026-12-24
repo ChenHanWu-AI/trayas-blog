@@ -56,7 +56,7 @@ npm ci
 npm run dev
 ~~~
 
-Open the local URL printed by Astro and visit `/en/` for English. The starter ships with sample posts and the live site's layouts. Production articles, analytics and private admin services are excluded.
+Open the local URL printed by Astro and visit `/en/` for English. The starter ships with sample posts and the live site's layouts. The optional [local dashboard](docs/local-admin.md) includes traffic and crawler reports, moderation and administrator-only Echo settings. Live articles, credentials and production data are excluded.
 
 ### Preview locally with AI
 
@@ -143,3 +143,8 @@ flowchart TB
 ## Contribute
 
 [Report an issue](https://github.com/ChenHanWu-AI/trayas-blog/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Roadmap](CHANGELOG.md) · [MIT license](LICENSE) · [Asset notices](NOTICE.md)
+
+
+## Core workflow / 核心维护
+
+[Shared core, private profiles and release checks / 统一核心、私有内容和版本验收](docs/core-release.md)

@@ -1,0 +1,102 @@
+"""Use the real local dashboard with an isolated sidecar. No paid requests."""
+import os
+import secrets
+from http.client import HTTPConnection
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+import server
+
+
+def exercise(browser, port, width, scheme, sidecar):
+    auth = {"username": os.getenv("TRAYAS_ADMIN_USER") or "admin","password": os.environ["TRAYAS_ADMIN_PASSWORD"],"origin":server.ORIGIN}
+    context = browser.new_context(http_credentials=auth,viewport={"width": width, "height": 810}, color_scheme=scheme)
+    errors = []
+
+    def bridge(route):
+        # Forward to a disposable instance, never to the user's live settings.
+        request = route.request
+        path = request.url.rsplit("/", 1)[-1]
+        if path not in ("settings", "status"):
+            errors.append("unexpected endpoint")
+            return route.abort()
+        conn = HTTPConnection("127.0.0.1", port, timeout=4)
+        headers = {k: v for k, v in request.headers.items() if k in ("content-type", "origin")}
+        if path=="settings":
+            import base64
+            headers["Authorization"]="Basic "+base64.b64encode((auth["username"]+":"+auth["password"]).encode()).decode()
+        try:
+            conn.request(request.method, "/" + path, request.post_data_buffer, headers=headers)
+            response = conn.getresponse()
+            data = response.read()
+            if sidecar.key and sidecar.key.encode() in data:
+                errors.append("key echoed")
+            route.fulfill(status=response.status, headers=dict(response.getheaders()), body=data)
+        finally:
+            conn.close()
+
+    context.route("http://127.0.0.1:48772/**", bridge)
+    context.route("**/admin/settings",bridge)
+    home = context.new_page()
+    home.goto(server.ORIGIN + "/")
+    home.locator(".echo-toggle").click()
+    assert not home.locator(".echo-settings").count()
+    page=context.new_page()
+    page.goto(server.ORIGIN+"/admin/#echo")
+    assert not page.locator(".echo-toggle").count()
+    page.set_default_timeout(8000)
+    expect(page.locator("#model")).to_have_text("未配置")
+    assert page.url == server.ORIGIN + "/admin/#echo"
+    assert page.locator("#key").get_attribute("type") == "password"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator('[data-pane="overview"]').click()
+    expect(page.locator("#zh")).to_have_text("2")
+    expect(page.locator("#en")).to_have_text("2")
+    expect(page.locator("#catalog .row")).to_have_count(7)
+    page.locator('[data-pane="settings"]').click()
+    expect(page.locator("#pane-settings")).to_be_visible()
+    page.locator('[data-pane="echo"]').click()
+    for _ in range(2):
+        dummy = "sk-" + secrets.token_hex(20)
+        page.locator("#key").fill(dummy)
+        with page.expect_response("**/settings") as saved:
+            page.locator("#save").click()
+        assert saved.value.ok and sidecar.key == dummy
+        expect(page.locator("#model")).to_have_text("已配置")
+        expect(home.locator(".echo-mode")).to_contain_text("DeepSeek")
+        assert dummy not in page.content() and not page.locator("#key").input_value()
+        storage = page.evaluate("JSON.stringify([localStorage,sessionStorage])")
+        assert dummy not in storage and dummy not in home.content()
+    page.locator("#key").fill("invalid")
+    page.locator("#save").click()
+    expect(page.locator("#notice")).to_contain_text("格式有误")
+    assert sidecar.key == dummy
+    page.reload()
+    expect(page.locator("#model")).to_have_text("已配置")
+    assert not page.locator("#key").input_value()
+    page.locator("#clear").click()
+    expect(page.locator("#model")).to_have_text("未配置")
+    expect(home.locator(".echo-mode")).to_contain_text("固定步骤试跑")
+    assert not sidecar.key and not errors
+    context.close()
+    print(width, scheme, "local dashboard, replace, invalid, clear and sync OK")
+
+
+if __name__ == "__main__":
+    with server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler) as sidecar:
+        port = sidecar.server_port
+        server.HOST = f"127.0.0.1:{port}"
+        sidecar.voice = None
+        sidecar.key = ""
+        Thread(target=sidecar.serve_forever, daemon=True).start()
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL") or None)
+                try:
+                    for width, scheme in [(1440, "light"), (390, "dark")]:
+                        exercise(browser, port, width, scheme, sidecar)
+                finally:
+                    browser.close()
+        finally:
+            sidecar.shutdown()

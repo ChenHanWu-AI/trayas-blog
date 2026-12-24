@@ -13,6 +13,9 @@
     "new": "node scripts/new.mjs",
     "check:article": "node scripts/check_article.mjs",
     "test:search": "node --test scripts/test_bm25s.mjs",
+    "guard": "python -B scripts/release_guard.py && python -B scripts/release_guard.py index && python -B scripts/release_guard.py dist",
+    "test:admin": "python -B scripts/echo/test_storage.py && python -B scripts/echo/test_production.py",
+    "build:profile": "python -B scripts/build_profile.py",
     "test:skills": "node scripts/test_skills.mjs"
   },
   "dependencies": {

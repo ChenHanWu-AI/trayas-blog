@@ -52,7 +52,7 @@ const articleLd = {
   citation: entry.data.sources?.map(source => source.url),
   url,
   mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-  author: { '@type': 'Person', '@id': `${SITE}/#person`, name: config.author },
+  author: { '@type': 'Person', '@id': `${SITE}/#person`, name: config.authorEn || config.author },
   publisher: { '@id': `${SITE}/#org` },
   isPartOf: entry.data.solutions.length ? [
     { '@id': `${SITE}/#website` },

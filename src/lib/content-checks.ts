@@ -3,6 +3,7 @@ import { validatePair, validatePost } from './content-rules.mjs';
 import { COLUMN_IDS } from '../data/columns';
 import { solutions } from '../data/solutions';
 import { pairErrors } from './pairs.mjs';
+import { outlines } from './series';
 import { chapters, seriesMeta } from '../data/claude-code-series';
 
 /**
@@ -22,7 +23,7 @@ async function runValidate(): Promise<void> {
   const zh = await getCollection('blog', ({ data }) => !data.draft);
   const en = await getCollection('blogEn', ({ data }) => !data.draft);
   const enById = new Map(en.map((p) => [p.id, p]));
-  const plan = { series: seriesMeta.id, orders: chapters.map(c => c.order),
+  const plan = { outlines, series: seriesMeta.id, orders: chapters.map(c => c.order),
     columns: COLUMN_IDS, solutions: new Set(solutions.map(s => s.id)) };
 
   const errors: string[] = pairErrors(zh, en);
@@ -53,17 +54,18 @@ async function runValidate(): Promise<void> {
 
   // 同一语言下，同一 series + order 只能对应一篇文章（重复会被 Map 静默覆盖）
   for (const [lang, posts] of [['zh', zh], ['en', en]] as const) {
-    const seen = new Map<number, string>();
+    const seen = new Map<string, string>();
     for (const post of posts) {
-      if (post.data.series !== seriesMeta.id) continue;
+      if (!post.data.series) continue;
       if (typeof post.data.order !== 'number') continue;
-      const prev = seen.get(post.data.order);
+      const key = post.data.series + ':' + post.data.order;
+      const prev = seen.get(key);
       if (prev) {
         errors.push(
           `${lang}: order=${post.data.order} 重复，${prev} 与 ${post.id} 会互相覆盖`,
         );
       } else {
-        seen.set(post.data.order, post.id);
+        seen.set(key, post.id);
       }
     }
   }

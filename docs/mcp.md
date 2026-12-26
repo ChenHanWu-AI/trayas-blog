@@ -2,6 +2,8 @@
 
 中英文的 `relatedChapters` 和 `solutions` 必须包含相同的成员，顺序可不同，不能重复。章节编号必须存在于系列大纲中。索引会校验各语言的栏目、方案、文章及阅读页地址，并核对方案的行业、场景与平台。修改站点地址、栏目或系列大纲后，重新构建并重启 MCP。仅修改文章时重新构建即可。
 
+The catalog keeps the original series field for older clients. seriesList contains the localized outlines. list_series returns series with published chapters, paginated within each series. Identify a chapter with both its series ID and order. Article search also indexes the localized series title.
+
 Both translations must list the same distinct chapter and solution IDs, in any order. Chapter numbers must exist in the series outline. The index checks localized column, solution, article and reader URLs, plus industry, scenario and platform parity. Rebuild and restart MCP after changing the site URL, columns or series outline. Content edits only require a rebuild.
 
 [中文](#本地接入) · [English](#local-setup) · [Tools](#tools)
@@ -81,3 +83,7 @@ MCP `search_articles` returns one entry per article with `weak` and up to three 
 更新后重新构建并重启 MCP。MCP 从文章自身的 Markdown 按 `spans` 取回小节。越界、空区间或重叠会使目录加载失败。无 spans 的旧目录仍使用原解析流程。
 
 Rebuild and restart the server when upgrading. Each new article record stores heading paths, anchors and ordered UTF-16 offsets into its own Markdown. The server slices that source once per catalog revision. Legacy records without spans use the Markdown parser. Deploy both languages and the MCP catalog together.
+
+## 动态栏目与本地预览
+
+list_columns 返回栏目编号 no、当地语言简介 description 和公开文章数 count。旧索引可缺编号及简介。修改栏目后请重新构建并重启服务。

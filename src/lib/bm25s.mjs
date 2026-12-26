@@ -23,11 +23,11 @@ export function plainText(markdown) {
 
 export function articleRow(post) {
   const description = [...new Set([post.description, post.summary].filter(Boolean))].join(' ')
-  return { title: post.title, tags: post.tags, description, body: plainText(post.text) }
+  return { title: post.title, ...(post.seriesTitle && {seriesTitle:post.seriesTitle}), tags: post.tags, description, body: plainText(post.text) }
 }
 
 function fields(row) {
-  return [row.title, row.tags.join(' '), row.description || '', row.body || '']
+  return [row.title, [...row.tags, row.seriesTitle].filter(Boolean).join(' '), row.description || '', row.body || '']
 }
 
 // Lucene-style BM25 term contribution (without the constant k1 + 1).

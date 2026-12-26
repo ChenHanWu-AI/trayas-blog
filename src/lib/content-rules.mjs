@@ -13,12 +13,14 @@ function sameSet(a, b) {
 export function validatePost(id, post, plan) {
   check(articleId.test(id) && id.startsWith(post.column + '/') && plan.columns.includes(post.column), id, 'unknown column or invalid ID')
   const { series, order, relatedChapters = [], solutions = [] } = post
+  const plans = plan.outlines ?? { [plan.series]: plan.orders }
+  const orders = plans[series ?? plan.series]
   if (series !== undefined) {
-    check(series === plan.series, id, 'unknown series')
-    check(plan.orders.includes(order), id, 'unknown chapter order ' + order)
+    check(Object.hasOwn(plans, series), id, 'unknown series')
+    check(orders.includes(order), id, 'unknown chapter order ' + order)
   } else check(order === undefined, id, 'order requires series')
   check(Array.isArray(relatedChapters), id, 'expected array for relatedChapters')
-  for (const n of relatedChapters) check(plan.orders.includes(n), id, 'unknown related chapter ' + n)
+  for (const n of relatedChapters) check(orders.includes(n), id, 'unknown related chapter ' + n)
   check(new Set(relatedChapters).size === relatedChapters.length, id, 'duplicate relatedChapters')
   check(Array.isArray(solutions), id, 'expected array for solutions')
   check(new Set(solutions).size === solutions.length, id, 'duplicate solution')
@@ -54,6 +56,9 @@ export function validateCatalog(data, plan) {
   for (const lang of ['zh', 'en']) {
     const site = data[lang]
     const base = plan.origin + (lang === 'zh' ? '/' : '/en/')
+    const entries = site.seriesList ?? [site.series]
+    check(sameSet(entries.map(s => s.id), Object.keys(plan.outlines ?? { [plan.series]: [] })) &&
+      entries.every(s => s.url === base + 'series/' + s.id + '/'), lang, 'invalid series catalog')
     const seriesUrl = base + 'series/' + plan.series + '/'
     check(site.series.id === plan.series && site.series.url === seriesUrl, lang, 'invalid series')
     check(sameSet(plan.columns, site.columns.map(c => c.id)), lang, 'invalid column list')
@@ -66,11 +71,11 @@ export function validateCatalog(data, plan) {
     for (const post of site.articles) {
       validatePost(post.id, metadata(post), rules)
       check(post.lang === lang && post.url === base + post.id + '/', post.id, 'invalid article URL or language')
-      const reader = post.series ? seriesUrl + String(post.order).padStart(2, '0') + '/' : undefined
+      const reader = post.series ? base + 'series/' + post.series + '/' + String(post.order).padStart(2, '0') + '/' : undefined
       check(post.reader === reader, post.id, 'invalid reader URL')
       if (post.series) {
-        check(!seen.has(post.order), post.id, 'duplicate chapter')
-        seen.add(post.order)
+        check(!seen.has(post.series + ':' + post.order), post.id, 'duplicate chapter')
+        seen.add(post.series + ':' + post.order)
       }
     }
     pairs[lang] = { articles, solutions }

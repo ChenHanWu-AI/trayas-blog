@@ -18,7 +18,7 @@
 私有目录结构如下。
 
 - site.json 仅放公开元数据。name、url、author、logo、zh、en 为字符串，可选 authorEn、organization。logo 可为空。comments 开启同源 Artalk，analytics 启用原有 /hit 统计上报，webmcp 控制浏览器工具注册和发现说明。公开导航目录仍供站内功能读取。配置不含任何密码。
-- content/blog 与 content/en/blog 按栏目和 slug 配对。双语同发同撤，按 data/tag-pairs.json 维护标签。系列使用 data/claude-code-series.ts，方案使用 data/solutions 和 data/solution-taxonomy.yaml。修改文章只改这个私有目录，开源版继续保留示例。不要在模拟工作区运行写作命令后把临时副本当作正式稿。
+- content/blog 与 content/en/blog 按栏目和 slug 配对。双语同发同撤，按 data/tag-pairs.json 维护标签。内置系列使用 data/claude-code-series.ts，其他系列用 data/series/<id>.yaml（私有构建不会混入开源示例大纲），方案使用 data/solutions 和 data/solution-taxonomy.yaml。修改文章只改这个私有目录，开源版继续保留示例。不要在模拟工作区运行写作命令后把临时副本当作正式稿。
 - pages 和 pages/en 放 about、privacy、contribute 的 Astro 页面。它们和系列数据属于可执行代码，只接收可信维护者提供的文件。assets 放图片、品牌和字体。verification/BingSiteAuth.xml 只随对应私有站点生成，禁止加入开源仓库。独立站点自行管理域名验证。
 - Echo 仍为本机能力。专用开发站设置 TRAYAS_ECHO=0 可关闭访客助手。语音依赖本机模型，MCP 通过独立进程按需启动。正常静态站不包含本机助手、管理模板、数据库或模型。详细步骤见 [本机管理](local-admin.md)。
 

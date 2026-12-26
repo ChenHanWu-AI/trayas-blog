@@ -90,6 +90,8 @@ Both translations must list the same distinct chapter and solution IDs, in any o
 
 ## Echo 本机预览 / Local preview
 
+本地访客页可用 Echo 临时改写选词、连续追加批注并独立撤销。语音编辑每次用 Echo 或艾可开头，文字可直接输入。面板显示浏览器实际结果，多批操作可撤回本轮。见 [编辑与恢复](echo/patch-lab.md)。Local Echo reads the current view by default. Notes have separate IDs and can be undone independently. Start each voice edit with “Echo”. Public WebMCP still reads the source article.
+
 先读 [本机后台手册](local-admin.md)，在开源版根目录运行 `python -B scripts/echo/preview.py`，为 admin 设置独立密码。打开[本地管理后台](http://127.0.0.1:48773/admin/#echo)填写密钥。[Echo 开发手册](echo/README.md) 说明如何试用真实页面、启用本地语音和可选的 DeepSeek 规划。仅本机预览，正常静态构建不加载助手。Local preview only. No model credentials are required for the preset actions.
 
 ## WebMCP 浏览器工具 / Browser tools
@@ -116,7 +118,30 @@ commentKey: example-01
 relatedChapters: [0]
 ~~~
 
-两版使用同一编号与唯一评论键。生成 /series/claude-code/01/ 和英文对应地址。发布后保持编号稳定。可修改章节标题和分组。更换系列 slug 需要同时更改路由和导航，本版本没有通用多系列管理器。
+两版使用同一编号与唯一评论键。生成 /series/claude-code/01/ 和英文对应地址。发布后保持编号稳定。可修改章节标题和分组。已发布的系列 ID 也属于永久链接，请保留。
+
+## Multi-series
+
+新增系列时新建 `src/data/series/field-notes.yaml`。文件名就是系列 ID。内置 Claude Code 的 15 章继续用原文件，不要重复登记。下例仅演示格式。
+
+Create one YAML file per additional series. Its filename becomes the permanent ID. The built-in Claude Code outline stays in TypeScript.
+
+```yaml
+title: {zh: 工程笔记, en: Field Notes}
+description: {zh: 从实践中学习工程设计, en: Learn engineering through hands-on projects.}
+chapters:
+  - order: 0
+    title: {zh: 导读, en: Introduction}
+  - order: 1
+    title: {zh: 实践, en: Practice}
+```
+
+1. 大纲为公开计划，未发章节只显示计划标题，不要写内部草稿信息。整个系列暂不公开可设顶层 `draft: true`，此时不能发布关联文章。可选 `status: completed` 和双语 `tagline`。分组时用 `modules` 数组，各项含 `id`、双语 `title` 和可选双语 `description`，在章节用 `module` 引用。按模块顺序编号。
+2. 双语文章共用 `series: field-notes`、`order: 0`、`commentKey: field-notes-00`。每个系列独立编号，评论键全站唯一。可同时关联多个解决方案。系列文章的 `relatedChapters` 只引用本系列，独立文章沿用内置系列。已有编号只补一对 Markdown，新增编号先补大纲。
+3. 重启开发预览并重新构建。检查 `/series/`、`/series/field-notes/`、`/series/field-notes/00/` 和英文对应页。阅读器指回原文规范地址。导航桌面最多显示五条快捷入口，手机两条。完整列表通过目录访问。方案按行业排列，最后一篇关联文章撤稿后方案自动隐藏。
+4. 运行 `npm run check`、`python -B scripts/check_readers.py` 及 `npm run check:article -- COLUMN/SLUG visible`。撤稿双语同设草稿后重建，最后一项改为 `withdrawn`。在干净示例仓库运行 `python -B scripts/test_series.py` 验证新增、撤稿和恢复，需 Beautiful Soup 4。该脚本使用临时目录。
+
+Use identical series, order and commentKey values in both translations. Orders are unique within a series. Comment keys are unique across the site. Planned titles are public. Use a top-level draft flag to hide a whole new outline before publishing any posts. Restart the preview and MCP server after editing outlines. Rebuild both languages and check the directory, chapter links and canonical URLs. Run the starter regression above in a clean example checkout.
 
 ## 解决方案
 
@@ -132,3 +157,7 @@ relatedChapters: [0]
 ## Core workflow / 核心维护
 
 [Shared core, private profiles and release checks / 统一核心、私有内容和版本验收](core-release.md)
+
+## 动态栏目与本地预览
+
+在 src/data/columns.ts 增减、改名或排序。中英简介分别填写 desc 和 descEn，保持 id 稳定以保留旧链接。首页、结构化数据与工具目录按配置生成。发布首篇双语文章后重新构建，空栏目自动开放。检查双语首页、webmcp.json 和 mcp-index.json，重启 MCP，刷新已打开的 Echo 页面。

@@ -61,7 +61,7 @@ const exampleTitles = en ? ['Collect campaign data', 'Analyze results', 'Review 
         {sectors.map(([id,t]) => <a data-choice="industry" data-id={id} href={filterUrl('industry',id)} aria-current={project?.industry === id ? 'true' : undefined}>{t[lang]}</a>)}
         {items.length > 0 ? <h2>{en ? 'By use case' : '按场景浏览'}</h2> : <>
           <h2>{en ? 'Explore' : '继续阅读'}</h2>
-          <a href={en ? '/en/series/claude-code/' : '/series/claude-code/'}>{en ? 'Reading Claude Code' : 'Claude Code 源码解读'}</a>
+          <a href={en ? '/en/series/' : '/series/'}>{en ? 'Series' : '系列目录'}</a>
           <a href={en ? '/en/posts/' : '/posts/'}>{en ? 'All articles' : '全部文章'}</a>
         </>}
         {groups.map(([id,t]) => <a data-choice="scenario" data-id={id} href={filterUrl('scenario',id)}>{t[lang]}</a>)}

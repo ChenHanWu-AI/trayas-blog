@@ -1,5 +1,5 @@
 ---
-import { moduleChapters, modules, seriesMeta, seriesStatusLabel, type Lang, type SeriesItem } from '../lib/series';
+import { moduleChapters, getSeries, seriesStatusLabel, type Lang, type SeriesItem } from '../lib/series';
 
 interface Props {
   lang: Lang;
@@ -7,12 +7,14 @@ interface Props {
 }
 
 const { lang, items } = Astro.props;
+const seriesMeta = getSeries(items[0].seriesId);
+const { modules } = seriesMeta;
 const isEn = lang === 'en';
 const statusLabel = seriesStatusLabel[seriesMeta.status][lang];
 
 const copy = isEn
   ? {
-      modules: 'Five Modules',
+      modules: 'Modules · ' + modules.length,
       published: 'Published',
       building: 'Coming soon',
       external: 'Read externally',
@@ -21,7 +23,7 @@ const copy = isEn
       hint: 'Click a module to expand',
     }
   : {
-      modules: '五个模块',
+      modules: '模块 · ' + modules.length,
       published: '已发布',
       building: '建设中',
       external: '站外阅读',
@@ -46,7 +48,7 @@ const first = items.find(item => item.readerHref);
     </a>}
   </div>
 
-  <div class="hero-poster">
+  {seriesMeta.poster && <div class="hero-poster">
     <picture>
       <source
         type="image/webp"
@@ -62,7 +64,7 @@ const first = items.find(item => item.readerHref);
         fetchpriority="high"
       />
     </picture>
-  </div>
+  </div>}
 </section>
 
 <section class="modules">

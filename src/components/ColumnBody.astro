@@ -31,7 +31,7 @@ const tags = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name, n]) =
   </div>
 </section>
 
-<nav class="layer-strip" aria-label="七层导航">
+<nav class="layer-strip" aria-label="栏目导航">
   {[...COLUMNS].reverse().map((c) => {
     const n = allPosts.filter((p) => p.data.column === c.id).length;
     return n === 0

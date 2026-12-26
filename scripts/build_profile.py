@@ -21,11 +21,11 @@ def run(profile, destination):
         shutil.copy2(CORE/file,destination/file)
     for name in ('src','scripts'):
         shutil.copytree(CORE/name,destination/name,ignore=lambda path,files:
-            ['__pycache__','content'] if Path(path)==CORE/'src' else ['__pycache__','solutions'] if Path(path)==CORE/'src/data' else ['__pycache__'])
+            ['__pycache__','content'] if Path(path)==CORE/'src' else ['__pycache__','solutions','series'] if Path(path)==CORE/'src/data' else ['__pycache__'])
     template=(CORE/'site.config.mjs').read_text('utf8')
     (destination/'site.config.mjs').write_text('export const config = '+json.dumps(site,ensure_ascii=False)+';\n'+template[template.index('const origin ='):],encoding='utf8')
     shutil.copytree(CORE/'packages/mcp-server',destination/'packages/mcp-server',ignore=shutil.ignore_patterns('node_modules','.env*','*.log'))
-    for name in ('content','data/solutions'):
+    for name in ('content','data/solutions','data/series'):
         source=profile/name
         if source.exists(): shutil.copytree(source,destination/'src'/name)
         else: (destination/'src'/name).mkdir(parents=True)

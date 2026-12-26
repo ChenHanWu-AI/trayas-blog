@@ -186,6 +186,13 @@ header.site nav.main-nav a[aria-current] { color: var(--accent); text-decoration
   font-size: 14px;
   color: var(--ink);
 }
+.nav-series-menu { width:min(310px, 38vw); z-index:60; }
+.nav-series-menu a { white-space:normal; overflow-wrap:anywhere; justify-content:space-between; border-radius:0; box-shadow:none; }
+.nav-series-menu a:first-child { border-radius:10px 10px 0 0; }
+.nav-series-menu a:last-child { border-radius:0 0 10px 10px; }
+.nav-series-menu a + a { border-top:0; }
+.nav-series-menu .ns-status { flex-shrink:0; }
+.mobile-nav a.quick-link { font-size:.9rem; color:var(--ink-2); padding-left:16px; }
 .nav-series-menu a:hover {
   color: var(--accent);
 }
@@ -225,6 +232,10 @@ header.site nav.main-nav a[aria-current] { color: var(--accent); text-decoration
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+@media (min-width:961px) and (max-width:1150px) {
+  header.site .crumb-inline .cur { max-width:16ch; }
+  header.site nav.main-nav { gap:16px; }
 }
 .crumb-inline a { color: var(--ink-2); }
 .crumb-inline a:hover { color: var(--accent); }

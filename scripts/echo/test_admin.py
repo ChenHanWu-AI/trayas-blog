@@ -36,7 +36,7 @@ def exercise(browser, port, width, scheme, sidecar):
         finally:
             conn.close()
 
-    context.route("http://127.0.0.1:48772/**", bridge)
+    context.route(f"http://127.0.0.1:{server.PORT-1}/**", bridge)
     context.route("**/admin/settings",bridge)
     home = context.new_page()
     home.goto(server.ORIGIN + "/")
@@ -68,6 +68,20 @@ def exercise(browser, port, width, scheme, sidecar):
         assert dummy not in page.content() and not page.locator("#key").input_value()
         storage = page.evaluate("JSON.stringify([localStorage,sessionStorage])")
         assert dummy not in storage and dummy not in home.content()
+    page.locator('#use-hotwords').check()
+    page.locator('#hotwords').fill('Harness，关于页\nHARNESS, 解决方案')
+    page.locator('#save-hotwords').click()
+    expect(page.locator('#hotword-notice')).to_contain_text('已保存')
+    assert sidecar.key==dummy
+    page.reload()
+    expect(page.locator('#hotwords')).to_have_value('Harness,关于页,解决方案')
+    page.locator('#hotwords').fill('   ')
+    page.locator('#save-hotwords').click()
+    expect(page.locator('#hotword-notice')).to_contain_text('请检查')
+    assert sidecar.vocabulary.read()['words']=='Harness,关于页,解决方案'
+    page.locator('#use-hotwords').uncheck()
+    page.locator('#save-hotwords').click()
+    expect(page.locator('#voice-mode')).to_contain_text('SenseVoice')
     page.locator("#key").fill("invalid")
     page.locator("#save").click()
     expect(page.locator("#notice")).to_contain_text("格式有误")
@@ -87,6 +101,10 @@ if __name__ == "__main__":
     with server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler) as sidecar:
         port = sidecar.server_port
         server.HOST = f"127.0.0.1:{port}"
+        import tempfile
+        from pathlib import Path
+        temp=tempfile.TemporaryDirectory()
+        sidecar.vocabulary=server.Vocabulary(True,Path(temp.name)/'test.json')
         sidecar.voice = None
         sidecar.key = ""
         Thread(target=sidecar.serve_forever, daemon=True).start()
@@ -100,3 +118,4 @@ if __name__ == "__main__":
                     browser.close()
         finally:
             sidecar.shutdown()
+            temp.cleanup()

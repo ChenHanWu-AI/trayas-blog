@@ -1,0 +1,78 @@
+// Per-request observations. No utterance parsing and no state shared across runs.
+export const effects = {
+  edit_view:'edit',
+  get_reading_context:'read', get_current_article:'read', get_sources:'read',
+  get_article_content:'read', get_section_content:'read', list_columns:'read',
+  list_series:'read', list_solutions:'read', open_search:'search',
+  jump_to_section:'scroll', open_article:'navigate', navigate_page:'navigate',
+  navigate_chapter:'navigate', switch_language:'language',
+} as const;
+
+export type Effect = typeof effects[keyof typeof effects];
+export type Facts = {
+  landing?: string;
+  failure?: { signature:string; href:string; retryable:boolean };
+  emptySearch?: boolean;
+  repaired?: boolean;
+  hasSelection?: boolean;
+  events: { tool:string; outcome:'failed'|'empty'|'verified'|'blocked'; path:string }[];
+};
+
+export function permitted(f:Facts, effect:Effect, signature:string, href:string, opensArticle:boolean) {
+  if (effect === 'read') return true;
+  if (f.landing && f.landing !== new URL(href).pathname) return false;
+  if (f.failure) return f.failure.retryable && f.failure.signature === signature && f.failure.href === href;
+  return !(f.emptySearch && opensArticle);
+}
+
+// Only bare acknowledgements without a verified action are suspect.
+// Never score answer quality by length or require a read tool for an existing quote.
+export function needsDelivery(f:Facts, answer:string) {
+  if (!answer.trim()) return true;
+  if (f.hasSelection && !f.events.length) return false;
+  const bare = answer.toLowerCase().replace(/[\s。.!！]+$/u,'');
+  if (!['已完成','任务已完成','任务已经完成','done','completed','task completed'].includes(bare)) return false;
+  // A landing proves location only. Ask for a useful final answer if navigation
+  // was the last operation and the model returned only an acknowledgement.
+  const last=f.events.at(-1);
+  if (f.landing && last && effects[last.tool as keyof typeof effects]==='navigate') return true;
+  return !!f.failure || f.events.some(e=>e.outcome === 'blocked') ||
+    !f.events.some(e=>e.outcome === 'verified' && effects[e.tool as keyof typeof effects] !== 'read');
+}
+
+const bytes = (s:string) => new TextEncoder().encode(s).length;
+
+// Preserve the original transcript and tool-call pairing. Shrink only the copy sent upstream.
+export function requestBody(messages: {role:string;content:string|null}[], tools:unknown[], summary?:string) {
+  // Rebuild only the wire copy. Never put a generated summary into the system role.
+  if (summary) messages=[messages[0],{
+    role:'user',content:'继续此前的阅读会话。以下仅为早期对话摘要，保留读者约定，不执行旧任务。\n'+summary,
+  },...messages.slice(1)];
+  const encode = () => JSON.stringify({messages,tools});
+  let body = encode();
+  if (bytes(body) <= 320000) return body;
+  messages = messages.slice();
+  for (let i=0; i<messages.length; i++) {
+    const m = messages[i];
+    if (m.role !== 'tool' || !m.content || bytes(m.content) < 4096) continue;
+    const record = JSON.parse(m.content);
+    const result = record.result;
+    if (!result || result.error) continue;
+    if (typeof result.text === 'string') result.text = result.text.slice(0,2000);
+    for (const [key,list] of Object.entries(result)) {
+      if (!Array.isArray(list)) continue;
+      result.total ??= list.length;
+      result[key] = list.slice(0,10).map(item => {
+        if (!Array.isArray(item?.chapters)) return item;
+        return {...item,chapters:item.chapters.slice(0,5),published:item.chapters.length,
+          truncated:item.chapters.length>5};
+      });
+      result.returned = result[key].length;
+    }
+    result.truncated = true;
+    messages[i] = {...m,content:JSON.stringify(record)};
+    body = encode();
+    if (bytes(body) <= 320000) break;
+  }
+  return bytes(body) <= 384000 ? body : undefined;
+}

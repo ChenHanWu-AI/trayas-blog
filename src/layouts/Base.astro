@@ -50,14 +50,14 @@ const layer = COLUMNS.find(c => ogImage.pathname === `/og/${c.id}.jpg`);
 const imageAlt = layer ? `${config.name} · ${isEn ? layer.en : layer.name}`
   : ogImage.pathname.endsWith('/claude-code-series.jpg')
     ? (isEn ? config.name + " · Reading Claude Code" : config.name + " · Claude Code 源码解读")
-    : (isEn ? config.name + " · Seven layers of AI" : config.name + " · AI 七层框架");
+    : (isEn ? config.name + " · AI topics" : config.name + " · AI 栏目");
 const origin = site.origin;
 
 
 const layerTerms = COLUMNS.map((c) => ({
   '@type': 'DefinedTerm',
   name: isEn ? `L${c.no} ${c.en}` : `${c.no} ${c.name}`,
-  ...(isEn ? {} : { description: c.desc }),
+  description: isEn ? c.descEn : c.desc,
   url: isEn ? `${origin}/en/${c.id}/` : `${origin}/${c.id}/`,
   inDefinedTermSet: { '@id': `${origin}/#layers` },
 }));
@@ -81,10 +81,8 @@ const baseGraph: Record<string, unknown> = {
     {
       '@type': 'DefinedTermSet',
       '@id': `${origin}/#layers`,
-      name: isEn ? config.name + " layer framework" : config.name + " 七层框架",
-      description: isEn
-        ? 'Content is organized into seven layers: 01 Foundations, 02 Compute, 03 Models, 04 Harness, 05 Engineering, 06 Delivery, 07 Observations.'
-        : '本站内容按七个层级组织：01 基础、02 算力、03 模型、04 Harness、05 工程、06 落地、07 观察。',
+      name: isEn ? config.name + " layer framework" : config.name + " 栏目",
+      description: layerTerms.map(term => term.name).join(isEn ? ', ' : '、'),
       hasDefinedTerm: layerTerms,
       publisher: { '@id': `${origin}/#org` },
     },
@@ -117,6 +115,7 @@ const graph = jsonLd
 <!doctype html>
 <html lang={isEn ? "en" : "zh-CN"}>
   <head>
+    {import.meta.env.DEV && <meta name="echo-columns" content={COLUMNS.flatMap(c => [c.name,c.en]).join(',')} />}
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
@@ -181,7 +180,7 @@ const graph = jsonLd
             <span>
               <a href="/en/rss.xml">RSS</a> ·
               <a href="/en/solutions/">Solutions</a> ·
-              <a href="/en/series/claude-code/">Series</a> ·
+              <a href="/en/series/">Series</a> ·
               <a href="/en/posts/">Articles</a> ·
               <a href="/en/tags/">Tags</a> ·
               <a href="/en/contribute/">Contribute</a> ·
@@ -193,7 +192,7 @@ const graph = jsonLd
             <span>
               <a href="/rss.xml">RSS</a> ·
               <a href="/solutions/">解决方案</a> ·
-              <a href="/series/claude-code/">系列</a> ·
+              <a href="/series/">系列</a> ·
               <a href="/posts/">全部文章</a> ·
               <a href="/tags/">标签</a> ·
               <a href="/contribute/">投稿</a> ·

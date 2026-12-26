@@ -21,7 +21,7 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
 ---
 <Base
   title={`${colName}${pageTitle} · ${config.name}`}
-  description={`${colName} — notes on ${colName.toLowerCase()} for people building AI agents.${pageTitle}`}
+  description={`${colName} — ${col.descEn}.${pageTitle}`}
   variant="wide"
   lang="en"
   noindex={posts.length === 0}

@@ -75,8 +75,8 @@ async function inspectBuild(id, mode, posts) {
       assert.equal(found, visible, url + ': unexpected visibility in ' + key)
     }
     const { data, body } = posts[i]
-    if (data.series === plan.series && Number.isInteger(data.order)) {
-      const reader = '/' + prefix + 'series/' + plan.series + '/' + String(data.order).padStart(2, '0') + '/'
+    if (data.series && Number.isInteger(data.order)) {
+      const reader = '/' + prefix + 'series/' + data.series + '/' + String(data.order).padStart(2, '0') + '/'
       const file = 'dist' + reader + 'index.html'
       assert.equal(existsSync(file), visible, reader + ': unexpected reader visibility')
       if (visible) assert.equal(pageMetadata(read(file)).canonical, url, reader)

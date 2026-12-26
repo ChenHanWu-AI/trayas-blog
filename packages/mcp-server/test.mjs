@@ -41,6 +41,7 @@ test('Streamable HTTP serves the real build and restricts access', async t => {
     const post = catalog[lang].articles[0]
     const result = await query(client, 'list_columns', {lang})
     assert.equal(result.total, catalog[lang].columns.length)
+    assert.ok(result.items.length && result.items.every(c => c.no && c.description && Number.isInteger(c.count)))
     if (post) {
       const base = new URL('../../dist/' + (lang === 'en' ? 'en/' : ''), import.meta.url)
       const read = async name => JSON.parse(await readFile(new URL(name + '.json', base), 'utf8'))
@@ -87,7 +88,7 @@ test('stdio exercises every tool, paging, invalid input and live withdrawals', a
   mkdirSync(dir, { recursive: true })
   mkdirSync(join(tmp, 'dist'))
   mkdirSync(join(tmp, 'src/lib'), { recursive: true })
-  for (const file of ['chunks.mjs','sections.mjs','bm25s.mjs','article-id.mjs','content-rules.mjs','site-plan.mjs']) {
+  for (const file of ['chunks.mjs','sections.mjs','bm25s.mjs','article-id.mjs','content-rules.mjs','series-defs.mjs','site-plan.mjs']) {
     copyFileSync(join(root, '../../src/lib', file), join(tmp, 'src/lib', file))
   }
   mkdirSync(join(tmp,'src/data'))

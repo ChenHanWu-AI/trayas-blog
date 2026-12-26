@@ -94,7 +94,7 @@ export function provideTools(search: (query: string) => Promise<unknown>, closeS
   void tool('navigate_page', 'Open home, posts, solutions (解决方案), series, tags, about, contribute, privacy, or a local URL returned by a directory tool.', async page => {
     const data = await directoryFor(lang);
     if (pages.includes(page)) return openPath(data.pages[page]);
-    const items = [...data.columns, ...data.series, ...data.solutions];
+    const items = [...data.columns.filter(c => c.count > 0), ...data.series, ...data.solutions];
     const chapters = data.series.flatMap(item => item.chapters);
     const allowed = [...items.map(item => item.url), ...chapters.flatMap(c => [c.url, c.reader])];
     return openPath(allowed.find(path => path === page));

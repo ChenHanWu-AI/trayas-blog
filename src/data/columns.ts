@@ -3,6 +3,7 @@ import { config } from '../../site.config.mjs';
 export const COLUMNS = [
   {
     id: 'observations',
+    descEn: 'Industry, product reviews, notes',
     no: '07',
     name: '观察',
     en: 'Observations',
@@ -14,6 +15,7 @@ export const COLUMNS = [
   },
   {
     id: 'delivery',
+    descEn: 'Scenarios, delivery methods, FDE role, ROI',
     no: '06',
     name: '落地',
     en: 'Delivery',
@@ -25,6 +27,7 @@ export const COLUMNS = [
   },
   {
     id: 'engineering',
+    descEn: 'Evals, observability, cost, deployment',
     no: '05',
     name: '工程',
     en: 'Engineering',
@@ -36,6 +39,7 @@ export const COLUMNS = [
   },
   {
     id: 'harness',
+    descEn: 'Loops, tools, permissions, context, memory, multi-agent',
     no: '04',
     name: 'Harness',
     en: 'Harness',
@@ -47,6 +51,7 @@ export const COLUMNS = [
   },
   {
     id: 'models',
+    descEn: 'Architecture, training, capability, evaluation',
     no: '03',
     name: '模型',
     en: 'Models',
@@ -58,6 +63,7 @@ export const COLUMNS = [
   },
   {
     id: 'compute',
+    descEn: 'Chips, HBM, interconnect, clusters, cost',
     no: '02',
     name: '算力',
     en: 'Compute',
@@ -69,6 +75,7 @@ export const COLUMNS = [
   },
   {
     id: 'foundations',
+    descEn: 'Math intuition, ML basics, deep learning, languages',
     no: '01',
     name: '基础',
     en: 'Foundations',
@@ -82,3 +89,7 @@ export const COLUMNS = [
 
 export const COLUMN_IDS = COLUMNS.map((c) => c.id) as readonly string[];
 export const layerNamesEn = Object.fromEntries(COLUMNS.map(c => [c.id, c.en]));
+
+export function columnInfo(c: typeof COLUMNS[number], lang: 'zh'|'en') {
+  return { no: c.no, description: lang === 'en' ? c.descEn : c.desc };
+}

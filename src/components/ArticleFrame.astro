@@ -1,5 +1,5 @@
 ---
-import { modules, moduleChapters, type Lang, type SeriesItem } from '../lib/series';
+import { getSeries, moduleChapters, type Lang, type SeriesItem } from '../lib/series';
 import '../styles/reader.css';
 
 interface Props {
@@ -14,14 +14,15 @@ interface Props {
 }
 const { lang, reader, toc, order, items, articleHref, backHref, backLabel } = Astro.props;
 const en = lang === 'en';
-const series = en ? '/en/series/claude-code/' : '/series/claude-code/';
+const { modules, id } = getSeries(items[0]?.seriesId);
+const series = (en ? '/en' : '') + '/series/' + id + '/';
 const outline = en ? 'Chapters' : '系列大纲';
 const contents = en ? 'On this page' : '本章目录';
 const done = items.filter(item => item.status === 'published').length;
 const intro = items.find(item => item.order === 0);
 const groups = modules.map(group => ({
   ...group, chapters: moduleChapters(items, group.id).filter(item => item.order !== 0),
-}));
+})).filter(group => group.chapters.length);
 ---
 <div class={reader ? 'reader' : 'article-layout'}>
   {reader && (

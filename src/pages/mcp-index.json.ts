@@ -1,10 +1,10 @@
 import { searchRows } from '../lib/search-data'
 import { getCollection } from 'astro:content'
 import { config } from '../../site.config.mjs'
-import { COLUMNS, COLUMN_IDS } from '../data/columns'
+import { COLUMNS, COLUMN_IDS, columnInfo } from '../data/columns'
 import { validateCatalog } from '../lib/content-rules.mjs'
 import { chapters, SERIES_ID, seriesMeta } from '../data/claude-code-series'
-import { readerUrl, type Lang } from '../lib/series'
+import { definitions, outlines, readerUrl, type Lang } from '../lib/series'
 import { projects } from '../lib/solutions'
 
 async function catalog(lang: Lang) {
@@ -22,14 +22,15 @@ async function catalog(lang: Lang) {
       summary: data.tldr || data.description || '', description: data.description || '', tags: data.tags,
       date: data.date, updated: data.updated, text: body ?? '',
       series: data.series, order: data.order, related: data.relatedChapters ?? [],
-      reader: data.series && data.order != null ? config.url + readerUrl(lang, data.order) : undefined,
+      reader: data.series && data.order != null ? config.url + readerUrl(lang, data.order, data.series) : undefined,
       sources: (data.sources ?? []).map(({title, url}) => ({title, url})),
       solutions: data.solutions,
       }
     })
   return {
     articles,
-    columns: COLUMNS.map(c => ({ id: c.id, name: lang === 'zh' ? c.name : c.en, url: base + c.id + '/' })),
+    columns: COLUMNS.map(c => ({ id: c.id, ...columnInfo(c, lang), name: lang === 'zh' ? c.name : c.en, url: base + c.id + '/' })),
+    seriesList: definitions.map(s => ({ id: s.id, title: s.title[lang], url: base + 'series/' + s.id + '/' })),
     series: { id: seriesMeta.id, title: seriesMeta.title[lang], url: base + 'series/' + seriesMeta.id + '/' },
     solutions: (await projects(lang)).filter(s => !s.demo).map(s => ({
       id: s.id, title: s.title[lang], summary: s.summary[lang], url: config.url + s.href,
@@ -41,7 +42,7 @@ async function catalog(lang: Lang) {
 export async function GET() {
   const data = { version: 1, zh: await catalog('zh'), en: await catalog('en') }
   validateCatalog(data, {
-    origin: config.url, series: SERIES_ID, orders: chapters.map(c => c.order), columns: COLUMN_IDS,
+    origin: config.url, outlines, series: SERIES_ID, orders: chapters.map(c => c.order), columns: COLUMN_IDS,
   })
   return Response.json(data)
 }

@@ -2,6 +2,7 @@ import { splitSections } from './sections.mjs';
 import { saveChunks } from './chunks.mjs';
 import { getCollection, render } from 'astro:content';
 import { COLUMNS } from '../content.config';
+import { getSeries } from './series';
 import { solutionSearch } from './solutions';
 import { articleRow, serialize } from './bm25s.mjs';
 
@@ -23,7 +24,7 @@ async function buildRows(lang: Language) {
       const col = COLUMNS.find(c => c.id === data.column);
       return {
         chunks: splitSections(body ?? "", headings),
-        ...articleRow({ title: data.title, tags: data.tags, summary: data.tldr, description: data.description, text: body ?? '' }),
+        ...articleRow({ seriesTitle: data.series ? getSeries(data.series).title[lang] : undefined, title: data.title, tags: data.tags, summary: data.tldr, description: data.description, text: body ?? '' }),
         url: (en ? '/en/' : '/') + id + '/',
         commentKey: data.commentKey ?? '/' + id + '/',
         column: en ? col?.en ?? '' : col?.no + ' ' + col?.name,

@@ -20,8 +20,9 @@ const article = z.strictObject({
   draft: z.literal(false).optional(),
 })
 const site = z.strictObject({
-  columns: z.array(z.strictObject({ id: slug, name: label, url })),
+  columns: z.array(z.strictObject({ id: slug, name: label, url, no: label.optional(), description: label.optional() })),
   series: z.strictObject(named),
+  seriesList: z.array(z.strictObject(named)).optional(),
   solutions: z.array(z.strictObject({
     ...named, summary: label, industry: slug, scenario: slug, platforms: z.array(slug),
   })),

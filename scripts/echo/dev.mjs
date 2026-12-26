@@ -1,4 +1,4 @@
-import { dashboard as localAdmin } from './dashboard.mjs';
+import { dashboard as localAdmin, port } from './dashboard.mjs';
 import { config } from '../../site.config.mjs';
 import { dev } from 'astro';
 import { randomBytes } from 'node:crypto';
@@ -12,7 +12,7 @@ const dashboard = {
     vite.middlewares.use((req, res, next) => {
       const path = req.url?.split('?')[0];
       if (path !== '/admin' && path !== '/admin/' && path !== '/stats/') return next();
-      if (req.headers.host !== '127.0.0.1:48773' || req.method !== 'GET') {
+      if (req.headers.host !== '127.0.0.1:'+port || req.method !== 'GET') {
         res.writeHead(403).end();
         return;
       }
@@ -28,7 +28,7 @@ const dashboard = {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Content-Security-Policy',
         "default-src 'none'; script-src 'nonce-" + nonce + "'; style-src 'unsafe-inline'; " +
-        "connect-src 'self' http://127.0.0.1:48772; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
+        "connect-src 'self' http://127.0.0.1:" + (port-1) + "; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
       res.end(html.replace('<script>', '<script nonce="' + nonce + '">'));
     });
   }
@@ -36,16 +36,16 @@ const dashboard = {
 
 process.env.PUBLIC_ECHO = process.env.TRAYAS_ECHO === '0' ? '0' : '1';
 const server = await dev({
-  server: { host: '127.0.0.1', port: 48773 },
+  server: { host: '127.0.0.1', port },
   devToolbar: { enabled: false },
-  vite: { plugins: [dashboard], server: {
+  vite: { optimizeDeps: { entries: ['src/**/*.{astro,ts}'] }, plugins: [dashboard], server: {
     ...(config.comments && /^[1-9][0-9]{0,4}$/.test(process.env.TRAYAS_ARTALK_PORT || '') ? {
       proxy:{'/artalk': {target:'http://127.0.0.1:'+process.env.TRAYAS_ARTALK_PORT,
         configure(proxy){proxy.on('proxyReq', req=>req.removeHeader('authorization'));}}}
     } : {}),
-    watch: { ignored: ['**/.astro/cap*/**'] } } }
+    watch: { ignored: ['**/.astro/**'] } } }
 });
-if (server.address.port !== 48773) {
+if (server.address.port !== port) {
   await server.stop();
-  throw Error('Echo requires 127.0.0.1:48773');
+  throw Error('Echo requires 127.0.0.1:'+port);
 }

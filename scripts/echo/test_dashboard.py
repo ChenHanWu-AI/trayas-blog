@@ -17,6 +17,8 @@ def test(browser, password):
     assert anon.request.get(origin+'/admin/stats').status == 401
     assert anon.request.post('http://127.0.0.1:48772/settings',headers={'Origin':origin},
                              data={'action':'clear'}).status==403
+    assert anon.request.post('http://127.0.0.1:48772/settings',headers={'Origin':origin},
+                             data={'action':'getHotwords'}).status==403
     reader = anon.new_page()
     reader.goto(origin+'/harness/agent-runtime/')
     reader.locator('.comments textarea').fill('双语测试 <b>plain</b>')
@@ -71,6 +73,13 @@ def test(browser, password):
     p.locator('#key').fill('sk-'+secrets.token_hex(20))
     p.locator('#save').click()
     expect(p.locator('#model')).to_have_text('已配置')
+    expect(p.locator('#use-hotwords')).to_be_disabled()
+    p.locator('#hotwords').fill('关于页，Claude Code')
+    p.locator('#save-hotwords').click()
+    expect(p.locator('#hotword-notice')).to_contain_text('已保存')
+    p.reload()
+    expect(p.locator('#hotwords')).to_have_value('关于页,Claude Code')
+    expect(p.locator('#model')).to_have_text('已配置')
     p.locator('#clear').click()
     expect(p.locator('#model')).to_have_text('未配置')
     print('PASS login, stats, report, mobile, moderation, bilingual, Echo proxy',flush=True)
@@ -118,7 +127,7 @@ if __name__=='__main__':
                 env['TRAYAS_ADMIN_PASSWORD']=password
                 test(browser,password)
                 browser.close()
-            for script in ('test_admin.py','test_browser.py'):
+            for script in ('test_voice.py','test_admin.py','test_browser.py'):
                 subprocess.run([sys.executable,'-X','utf8','-B','scripts/echo/'+script],env=env,check=True)
         finally:
             for proc in processes:

@@ -4,6 +4,12 @@
 
 Use a trusted single-user computer only. Run `python -B scripts/echo/preview.py` and immediately visit the local dashboard above. The first local visitor can set the admin password for this process. Use a separate password and never expose either port. Stop the launcher with Ctrl+C. Dashboard credentials and the model key expire on exit. Static builds contain neither the dashboard nor its API.
 
+## Echo 语音热词
+
+在本机后台「Echo 设置」的模型配置下方，可启用热词、修改词表、关闭热词。使用逗号或换行分隔，单词最多 64 个字符，输入总长 240 个字符。保存后下一段音频生效，不需要重填 DeepSeek 密钥。启用时使用本机 Fun-ASR Nano，关闭时回到 SenseVoice。未安装 Nano 时仅可编辑备用词表。不要把私密信息放进热词。词表会影响转写，转写结果可能随问题发送给配置的模型。
+
+管理员通过既有的设置接口读取和保存词表，前台不提供编辑入口。热词和开关以明文保存在 TRAYAS_DATA_DIR 下的 echo-hotwords.json，默认位于用户目录的 .trayas-blog 下。不会写入模型密钥。不需要热词时取消勾选并保存。清空内容并关闭即可同时清除保存的词表。仅用于本机预览，和独立的 ASR 对比页分开管理。
+
 ## 启动与配置
 
 - 仅信任单人本机环境。首次设置由第一个本机访问者完成。共享电脑请预先通过进程环境提供 TRAYAS_ADMIN_PASSWORD，禁用首次设置。不要在仓库、前端环境变量、命令历史或文档中填写密码。关闭所有浏览器窗口可清除浏览器缓存的 HTTP 登录状态。

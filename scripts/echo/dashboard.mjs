@@ -3,7 +3,9 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 
-const origin = 'http://127.0.0.1:48773';
+export const port = Number(process.env.PUBLIC_ECHO_PORT ?? 48773);
+if (!Number.isInteger(port) || port < 1025 || port > 65535) throw Error('Invalid Echo port');
+const origin = 'http://127.0.0.1:' + port;
 const worker = fileURLToPath(new URL('./dashboard.py',import.meta.url));
 let password = process.env.TRAYAS_ADMIN_PASSWORD;
 const username = process.env.TRAYAS_ADMIN_USER || 'admin';
@@ -54,7 +56,7 @@ export function dashboard(req,res,next){
   const path=req.url.split('?')[0];
   const admin=path==='/admin'||path.startsWith('/admin/')||path==='/stats/';
   const comments=path==='/local-comments';
-  if(req.headers.host!=='127.0.0.1:48773') return res.writeHead(403).end();
+  if(req.headers.host!=='127.0.0.1:'+port) return res.writeHead(403).end();
   if(!admin && !comments){
     if(!config.analytics && req.method==='GET' && !path.startsWith('/artalk/') && /^\/(?:[\w%-]+\/)*$/.test(path) && process.env.TRAYAS_STATS!=='0') track(req,res,path);
     return next();
@@ -101,12 +103,13 @@ async function handle(req,res,op){
 }
 
 async function update(req,res){
+  req.setEncoding('utf8');
   let body='';
   for await (const part of req){
     body+=part;
     if(body.length>1024) throw Error();
   }
-  const r=await fetch('http://127.0.0.1:48772/settings',{method:'POST',redirect:'error',
+  const r=await fetch('http://127.0.0.1:'+(port-1)+'/settings',{method:'POST',redirect:'error',
     headers:{Origin:origin,Authorization:process.env.TRAYAS_BRIDGE ? 'Bearer '+process.env.TRAYAS_BRIDGE : req.headers.authorization,'Content-Type':'application/json'},
     body,signal:AbortSignal.timeout(4000)});
   const output=await r.text();

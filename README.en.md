@@ -105,6 +105,7 @@ Edit `my-first-post.md` in the [Chinese](src/content/blog/harness/) and [English
 
 - **SEO** · Reader pages point to the original post as canonical. The build generates language alternates, JSON-LD and social previews. Inspect the [sitemap](https://www.trayas.cn/sitemap-index.xml) and [RSS feed](https://www.trayas.cn/en/rss.xml).
 - **GEO** · [llms.txt](https://www.trayas.cn/en/llms.txt) lists posts and summaries. [llms-full.txt](https://www.trayas.cn/en/llms-full.txt) exports published text and sources. Neither guarantees rankings or citations.
+- **Multiple series** · [Add a bilingual outline](docs/guide.md#multi-series). Each series has its own chapter numbers. Publishing updates the menus, reader, search and agent tools.
 - **Solutions** · [Group existing posts by industry, use case and platform](src/data/solutions/README.md). A post can belong to both a series and a solution.
 
 [Author guide](docs/guide.md) · [Site settings](site.config.mjs) · [Deployment](docs/deploy.md)

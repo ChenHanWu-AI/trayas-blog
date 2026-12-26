@@ -25,6 +25,7 @@
 #echo-local header strong {font-size:18px}
 #echo-local header small {font-size:10px; color:var(--accent); letter-spacing:.08em}
 #echo-local header button {margin-left:auto; padding:1px 9px; font-size:20px; background:none; border:0}
+#echo-local #echo-listen {font-size:12px;color:var(--accent);margin:4px 0}
 #echo-local .echo-mode {font-size:12px; color:var(--ink-3); margin:4px 0 2px}
 #echo-local .echo-demos {flex-wrap:wrap; font-size:13px}
 #echo-local .echo-quote {
@@ -33,3 +34,52 @@
 }
 #echo-local output:not(:empty) { display:block; white-space:pre-wrap; overflow-wrap:anywhere; margin:12px 0 }
 #echo-local input { min-width:0; flex:1 }
+
+/* Local preview only. The recovery controls must stay readable after theme edits. */
+#echo-local {
+  --ink:#162c29; --ink-2:#364f4b; --ink-3:#506965; --bg:#fff;
+  --line:#cfdedb; --accent:#096354; --soft:#f0f6f5;
+  text-align:left; letter-spacing:normal; text-decoration:none;
+}
+#echo-local .echo-restore { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; font-size:13px }
+#echo-local .echo-receipt:not(:empty) {display:block; overflow-wrap:anywhere; color:var(--ink-2); margin-top:6px}
+#echo-local .echo-restore[hidden] { display:none }
+#echo-local .echo-restore button { padding:5px 11px; border-radius:16px }
+[data-echo-original] { display:none !important }
+[data-echo-patch]:not([data-echo-inline]) {
+  border-inline-start:2px solid var(--accent);
+  padding-inline-start:1em; margin:1em 0; overflow-wrap:anywhere;
+  max-width:100%; overflow-x:auto; white-space:pre-wrap;
+}
+[data-echo-patch]:not([data-echo-inline])::before {
+  content:"Echo · 临时版本"; display:block; font:600 11px/1.8 system-ui; opacity:.8;
+}
+:lang(en)[data-echo-patch]:not([data-echo-inline])::before { content:"Echo · Temporary" }
+[data-echo-patch] rt { font-size:.65em }
+[data-echo-patch] mark { color:#252615; background:#fff1a7 }
+
+/* Preserve the article track if its preceding navigation is collapsed. */
+body[style*="--echo-font"] article.post, main[style*="--echo-font"] article.post {
+  font-size:var(--echo-font);
+}
+@media screen and (min-width: 961px) {
+  .article-layout[style*="--echo-width"] {
+    grid-template-columns:auto minmax(0,var(--echo-width)); max-width:100%;
+  }
+  .reader[style*="--echo-width"] {
+    grid-template-columns:auto minmax(0,var(--echo-width)) auto;
+  }
+  .reader:has(> .reader-chapters[data-echo-collapsed]) {
+    grid-template-columns:0 minmax(0,var(--echo-width,720px)) auto;
+  }
+  .reader:has(> .reader-sections[data-echo-collapsed]) {
+    grid-template-columns:auto minmax(0,var(--echo-width,720px)) 0;
+  }
+}
+@media screen and (max-width: 640px) {
+  main :is(.layer-index, section, .page-body)[style*="grid-template-columns"] { grid-template-columns:1fr !important }
+}
+.article-layout:has(> .toc[data-echo-collapsed]) {
+  grid-template-columns:minmax(0,var(--echo-width,720px)); justify-content:center;
+}
+[data-echo-patch] svg { display:block; width:100%; max-height:48vh; overflow:hidden }

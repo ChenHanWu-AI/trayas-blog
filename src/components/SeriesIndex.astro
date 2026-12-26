@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import { seriesCatalog, type Lang } from '../lib/series';
+import { config } from '../../site.config.mjs';
+const { lang } = Astro.props as {lang: Lang};
+const en = lang === 'en';
+const title = en ? 'Series' : '系列目录';
+const description = en ? 'Browse guides by topic, check chapter progress and start reading.' : '按主题浏览系列文章，查看章节大纲、发布进度，从第一章开始阅读。';
+const list = await seriesCatalog(lang);
+const jsonLd = {
+  '@type': 'CollectionPage', name: title, description, url: config.url + Astro.url.pathname,
+  mainEntity: { '@type':'ItemList', itemListElement: list.map((s,i) => ({
+    '@type':'ListItem', position:i+1, name:s.title, url:config.url + s.href
+  })) }
+};
+---
+<Base {lang} title={title + ' · ' + config.name} {description} {jsonLd} altHref={en ? '/series/' : '/en/series/'}>
+  <div class="series-index">
+    <h1>{title}</h1>
+    {list.map(s => <section>
+      <h2><a href={s.href}>{s.title} →</a></h2>
+      <p>{s.description}</p>
+      <div><progress value={s.published.length} max={s.total} aria-label={s.title}></progress>
+        {s.published.length}/{s.total} {en ? 'published' : '已发布'}
+        {s.published.length > 0 && <a href={s.published[0].readerHref}>{en ? 'Start reading' : '开始阅读'} →</a>}
+      </div>
+    </section>)}
+  </div>
+</Base>
+<style>
+  .series-index {max-width:760px;margin:4rem auto;padding:0 20px}
+  section {border-top:1px solid var(--line);padding:1.6rem 0}
+  h1 {margin-bottom:2rem}
+  h2 {font-size:1.3rem}
+  p {color:var(--ink-2);margin:.7rem 0 1rem;line-height:1.75}
+  section div {display:flex;align-items:center;gap:12px;font-size:.9rem;flex-wrap:wrap}
+  progress {width:100px;accent-color:var(--accent)}
+  section div a {margin-left:auto;color:var(--accent)}
+</style>

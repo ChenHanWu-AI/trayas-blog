@@ -2,7 +2,7 @@ import { COLUMNS } from './data/columns';
 export { COLUMNS, COLUMN_IDS, layerNamesEn } from './data/columns';
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
-import { SERIES_ID } from './data/claude-code-series';
+
 
 const blogSchema = z.object({
     title: z.string().trim().min(1),
@@ -18,7 +18,7 @@ const blogSchema = z.object({
     updated: z.coerce.date().optional(),
     column: z.enum(COLUMNS.map(c => c.id) as [string, ...string[]]),
     topic: z.string().optional(),
-    series: z.enum([SERIES_ID]).optional(),
+    series: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
     commentKey: z.string().trim().min(1).optional(),
     order: z.number().optional(),
     tags: z.array(z.string()).default([]),

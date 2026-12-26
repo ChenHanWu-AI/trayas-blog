@@ -8,8 +8,8 @@ import { navigation } from '../../lib/navigation';
 import { getEntry, render, type CollectionEntry } from 'astro:content';
 import ArticleFrame from '../../components/ArticleFrame.astro';
 import { COLUMNS } from '../../content.config';
-import { getSeriesItems, readerUrl, referenceAnchor, alternateSections } from '../../lib/series';
-import { SERIES_ID } from '../../data/claude-code-series';
+import { getSeries, getSeriesItems, readerUrl, referenceAnchor, alternateSections } from '../../lib/series';
+
 
 interface Props { entry: CollectionEntry<'blog'>; reader?: boolean }
 const { entry, reader = false } = Astro.props;
@@ -27,18 +27,25 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
 const related = relatedPosts(entry);
 
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
-const referenceId = entry.data.series === SERIES_ID ? referenceAnchor(headings) : undefined;
+const referenceId = !!entry.data.series ? referenceAnchor(headings) : undefined;
 const alternateIds = await alternateSections('zh', entry.id, toc, Boolean(referenceId && entry.data.sources?.length));
 if (referenceId && entry.data.sources?.length) toc.push({ depth: 2, slug: referenceId, text: '参考资料' });
 
 // 系列文章：额外渲染系列导航（非系列文章完全不受影响）
-const isSeries = entry.data.series === SERIES_ID;
-const seriesItems = isSeries ? await getSeriesItems('zh') : [];
+const isSeries = !!entry.data.series;
+const seriesItems = isSeries || entry.data.relatedChapters?.length ? await getSeriesItems('zh', entry.data.series) : [];
+const seriesTitle = isSeries ? getSeries(entry.data.series).title.zh : undefined;
+const seriesHref = '/series/' + entry.data.series + '/';
+const reading = {
+  title: entry.data.title, column: col?.name, summary: (entry.data.tldr || entry.data.description || '').slice(0,320),
+  series: seriesTitle, seriesId: entry.data.series, chapter: entry.data.order,
+  solutions: entry.data.solutions, articleId: entry.id,
+};
 const topic = undefined as string | undefined;
 
 const crumb = reader ? [
   { label: '首页', href: '/' },
-  { label: 'Claude Code 源码解读', href: '/series/claude-code/' },
+  { label: seriesTitle, href: seriesHref },
   { label: String(order).padStart(2, '0') },
 ] : [
   { label: '首页', href: '/' },
@@ -109,7 +116,7 @@ const breadcrumbLd = {
   ogType="article"
   altHref={altHref}
   canonicalPath={reader ? `/${entry.id}/` : undefined}
-  languageSwitch={reader ? readerUrl('en', order) : altHref}
+  languageSwitch={reader ? readerUrl('en', order, entry.data.series) : altHref}
   variant="wide"
   breadcrumb={crumb}
   jsonLd={[articleLd, breadcrumbLd]}
@@ -118,8 +125,8 @@ const breadcrumbLd = {
 >
   <ArticleFrame lang="zh" {reader} {toc} {order} items={seriesItems} articleHref={`/${entry.id}/`}
     backHref={`/${entry.data.column}/`} backLabel={`${col?.no} ${col?.name}`}>
-    <article class="post" data-alt-sections={JSON.stringify(alternateIds)}>
-      {reader && <div class="reader-kicker">Claude Code 源码解读 <span>/</span> {String(order).padStart(2, '0')}</div>}
+    <article class="post" data-reading={JSON.stringify(reading)} data-echo-tags={import.meta.env.DEV ? entry.data.tags.join(",") : undefined} data-alt-sections={JSON.stringify(alternateIds)}>
+      {reader && <div class="reader-kicker">{seriesTitle} <span>/</span> {String(order).padStart(2, '0')}</div>}
       <h1>{entry.data.title}</h1>
       {entry.data.description && <p class="post-sub">{entry.data.description}</p>}
       <p class="post-meta mono">
@@ -134,7 +141,7 @@ const breadcrumbLd = {
 
       {isSeries && !reader && (
         <p class="series-badge">
-          <a href="/series/claude-code/">Claude Code 源码解读</a>
+          <a href={seriesHref}>{seriesTitle}</a>
           <span class="sep">·</span>
           <span>
             {typeof entry.data.order === 'number'
@@ -143,7 +150,7 @@ const breadcrumbLd = {
                 : `第 ${entry.data.order} 章`
               : '系列'}
           </span>
-          <a class="reader-open" href={readerUrl('zh', order)}>进入系列阅读 →</a>
+          <a class="reader-open" href={readerUrl('zh', order, entry.data.series)}>进入系列阅读 →</a>
         </p>
       )}
 

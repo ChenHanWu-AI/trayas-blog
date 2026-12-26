@@ -1,16 +1,40 @@
-import { agent, lang, post, selectedText, tr } from './g2';
-import { gate, listen } from './voice';
+import { agent, lang, post, sameAnchor, selectedQuote, type Quote, tr } from './g2';
+import { addressed, gate, listen } from './voice';
 import './local.css';
+import {pageMemory} from './context';
+
+// Presentation only. Never derive edit permissions or tool calls from assistant prose.
+function claimsEdit(answer:string) {
+  const text=answer.trim().replace(/^Echo[，,：:\s]+/iu,'');
+  if (/^(?:我)?已(?:经)?(?:为你|帮你)?(?:撤销|恢复|还原|去掉|(?:把|将).{1,160}(?:改成|改为|调到|设为|换成|加粗)|加粗|修改|调整|改成|换成)/u.test(text)) return true;
+  return /^(?:(?:我)?已(?:经)?(?:为你|帮你)?(?:把|将)?[^。！？\n]{0,32}(?:字号|字体|颜色|文字|背景|段落|正文|页面|样式|行高)[^。！？\n]{0,12}(?:改|调|设|换|放大|缩小|加粗|替换)|I(?: have|'ve)? (?:changed|set|updated|adjusted) (?:your |the )?(?:font|background|paragraph|text|page style)\b)/iu.test(text);
+}
 
 export async function mount(search: (query:string) => Promise<unknown>, close: () => void) {
-  const echo = agent(search,close);
+  let leaving = false, resumeMic = false, allowResume = !document.hidden;
+  const actions = document.createElement('div');
+  actions.className='echo-restore';
+  actions.hidden=true;
+  const echo = agent(search,close,() => {
+    leaving = true;
+    return !document.hidden && (!!audio || resumeMic);
+  }, listening => { resumeMic = listening && allowResume && !document.hidden; }, count => {
+    actions.hidden = count===0;
+    turnButton.hidden=!echo.multiBatch();
+  },()=>readingQuote,()=>lastQuote, (state,receipt) => {
+    const prev = editState.dataset.state;
+    setEditState(state==='rejected' && (prev==='applied' || prev==='restored') ? 'partial' : state);
+    if (receipt) facts.textContent=[facts.textContent,receipt].filter(Boolean).join(' · ');
+    if (state==='restored') facts.textContent='';
+  });
   const root = document.createElement('aside');
   root.id = 'echo-local';
   root.setAttribute('aria-label','Trayas Echo');
   root.innerHTML = `
     <section hidden>
-      <header><strong>Echo</strong><small>G2 · LOCAL</small><button type="button" aria-label="${tr('关闭','Close')}">×</button></header>
+      <header><strong>Echo</strong><small>LOCAL</small><button type="button" aria-label="${tr('关闭','Close')}">×</button></header>
       <div class="echo-mode"></div>
+      <div id="echo-listen" role="status"></div>
       <div class="echo-quote" hidden></div>
       <output aria-live="polite"></output>
       <form hidden>
@@ -31,13 +55,64 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
   const label = toggle.querySelector('span')!;
   const panel = root.querySelector('section')!;
   const output = root.querySelector('output')!;
+  const facts=document.createElement('small');
+  facts.className='echo-receipt';
+  facts.setAttribute('role','status');
+  output.after(facts,actions);
+  const turnButton=document.createElement('button');
+  for (const all of [false,'turn',true] as const) {
+    const button=all==='turn'?turnButton:document.createElement('button');
+    button.type='button';
+    button.textContent=all==='turn' ? tr('撤回本轮','Undo turn') : all ? tr('恢复本页','Restore page') : tr('撤销一步','Undo');
+    button.onclick=()=>{
+      task?.abort();
+      queue.length=0;
+      echo.restore(all);
+      facts.textContent='';
+      setEditState('restored');
+      memory.changeFocus();
+      last=0;
+      task=undefined;
+      capture();
+      show(button.textContent!);
+      indicate();
+    };
+    actions.append(button);
+  }
+  const micInfo = root.querySelector<HTMLElement>('#echo-listen')!;
+  let readingQuote: Quote | undefined;
+  let lastQuote: Quote | undefined;
+  const queue:{text:string;selection:string;quote?:Quote;time:number;canEdit:boolean}[] = [];
+  let micState = '';
+  function indicate(msg = micState) {
+    micState = msg;
+    micInfo.textContent = audio && task
+      ? tr('执行中 · 仍在听','Working · listening') + (queue.length ? tr(' · 排队 ',' · queued ')+queue.length : '')
+      : msg + (audio && status.model ? tr(' · 改页面请先说 Echo',' · Say Echo before each edit') : '');
+  }
   const info = root.querySelector('.echo-mode')!;
+  const editState = document.createElement('span');
+  editState.className='echo-edit-state';
+  const editLabels = {
+    ready:tr('可临时编辑','Local edits available'),
+    unused:tr('本句已授权，未调用编辑','Editing enabled · no edit called'),
+    ordinary:tr('本句未识别到 Echo，未授权编辑','No Echo prefix detected · editing off'),
+    resumed:tr('跨页后编辑授权已结束','Page changed · editing off'),
+    applied:tr('已临时编辑','Local edit applied'),
+    restored:tr('已撤销','Edit undone'),
+    partial:tr('仅部分生效','Partially applied'),
+    rejected:tr('编辑未应用','Edit not applied')
+  };
+  function setEditState(state:keyof typeof editLabels) {
+    editState.dataset.state=state;
+    editState.textContent=' · '+editLabels[state];
+  }
   const quote = root.querySelector<HTMLElement>('.echo-quote')!;
   const form = root.querySelector('form')!;
   const input = form.querySelector('input')!;
   const demos = root.querySelector<HTMLElement>('.echo-demos')!;
   const show = (text:string) => { output.textContent = text; };
-  const history: {text:string;answer:string}[] = [];
+  const memory=pageMemory();
   let last = 0, selected = '', selectedAt = 0, prior = '';
   let audio: AbortController | undefined;
   let task: AbortController | undefined;
@@ -45,11 +120,16 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
   const refreshStatus = () => post('status','',AbortSignal.timeout(4000)).then(x => {
     status = x;
     form.hidden = !x.model;
+    micInfo.title = tr('正在听时，以“Echo，”开头可直接向模型提问','While listening, start with “Echo,” to address the model directly');
     demos.hidden = !!x.model;
     info.textContent = [
-      x.voice ? 'SenseVoice · R4' : tr('文字模式','Text only'),
+      x.voice ? tr('本地语音 · R4','Local voice · R4') : tr('文字模式','Text only'),
       x.model ? 'DeepSeek' : tr('无云端 · 固定步骤试跑','Offline · preset actions')
     ].join('  /  ');
+    if (x.model) {
+      setEditState('ready');
+      info.append(editState);
+    }
   }).catch(() => { info.textContent = tr('本地服务未连接 · 固定步骤试跑','Local service offline · preset actions'); });
   let ready = refreshStatus();
   if ('BroadcastChannel' in window) {
@@ -63,9 +143,14 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
     };
   }
   function capture() {
-    const text = selectedText();
-    if (text && text !== selected) { history.length = 0; last = 0; }
-    if (text !== selected) {
+    const previous = readingQuote;
+    const next = selectedQuote();
+    readingQuote = previous && next && previous.text===next.text && previous.paragraph===next.paragraph &&
+      previous.section===next.section && sameAnchor(previous,next) ? previous : next;
+    const text = readingQuote?.text ?? '';
+    if (previous !== readingQuote) {
+      if (text) { lastQuote=readingQuote; memory.changeFocus(); last = 0; }
+
       selected = text; selectedAt = Date.now();
       quote.hidden = !text;
       quote.textContent = text;
@@ -73,12 +158,12 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
   }
   document.addEventListener('selectionchange', () => {
     const sel = window.getSelection();
-    if (!root.contains(document.activeElement) ||
+    if (!form.contains(document.activeElement) ||
         (sel && !sel.isCollapsed && !root.contains(sel.anchorNode))) capture();
   });
   toggle.addEventListener('pointerdown', () => { if (panel.hidden) capture(); });
   function context() {
-    return gate(selected,(Date.now()-selectedAt)/1000,Date.now()-last < 60000 ? prior : '');
+    return gate(selected,(Date.now()-selectedAt)/1000,Date.now()-last < 60000 ? prior : '',readingQuote);
   }
   function open() {
     panel.hidden = false;
@@ -87,49 +172,100 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
   function stopMic() {
     audio?.abort();
     audio = undefined;
+    queue.length = 0;
+    resumeMic = false;
+    indicate('');
     label.textContent = 'Echo';
     toggle.classList.remove('listening');
   }
   function stop() {
     stopMic();
-    history.length = 0;
+    if (leaving) echo.cancelPending();
+    leaving = false;
+    memory.clear();
     last = 0;
     task?.abort();
     task = undefined;
     toggle.setAttribute('aria-expanded','false');
     panel.hidden = true;
+    facts.textContent='';
     show('');
     input.value = '';
   }
-  async function run(question: string, selection: string, demo = '', resume = false) {
+  async function run(question: string, selection: string, demo = '', resume = false, snapshot?:Quote,source:'typed'|'addressed'|'ordinary'='ordinary') {
     if (task) return;
     const ctrl = task = new AbortController();
+    indicate();
     const expiry = setTimeout(() => ctrl.abort(),45000);
-    if (Date.now()-last > 1800000) history.length = 0;
+    const micSignal=source==='addressed' ? audio?.signal : undefined;
+    const canEdit=source==='typed' || !!micSignal;
+    const signal=micSignal ? AbortSignal.any([ctrl.signal,micSignal]) : ctrl.signal;
     open();
+    setEditState('ready');
+    facts.textContent='';
     show(tr('处理中…','Working…'));
     try {
       const result = resume ? await echo.resume(ctrl.signal)
-        : await echo.start(question,selection,history.slice(-3),ctrl.signal,demo);
-      if (!result || ctrl.signal.aborted) return;
+        : await echo.start(question,selection,memory,signal,canEdit,demo,snapshot,source==='ordinary');
+      if (!result || signal.aborted) return;
+      if (editState.dataset.state==='ready') {
+        setEditState(resume ? 'resumed' : canEdit ? 'unused' : 'ordinary');
+        if (result.answer && claimsEdit(result.answer)) {
+          show(canEdit ? tr('本轮没有执行页面编辑，页面样式和正文未由 Echo 修改。','Echo made no changes to the text or styles this turn.')
+            : tr('未编辑。请以 Echo 开头重说，或输入文字。','No edit made. Start with Echo or type the change.'));
+          return;
+        }
+      }
+      if (editState.dataset.state==='partial') {
+        show(tr('后续修改失败，已执行的操作仍然生效。','A later edit failed. Earlier actions still stand.'));
+        return;
+      }
       show(result.answer || tr('已忽略','Ignored'));
-      if (result.answer && !demo && !resume) {
-        history.push({text:question,answer:result.answer.slice(0,500)});
-        if (history.length > 3) history.shift();
+      if ('continuePath' in result && typeof result.continuePath==='string') {
+        const link=document.createElement('a');
+        link.href=result.continuePath;
+        link.textContent=tr('打开 ','Open ')+result.continuePath;
+        output.append(document.createElement('br'),link);
+      }
+      if (result.answer && !demo && (!selection || snapshot === readingQuote ||
+          (!readingQuote && snapshot===lastQuote && editState.dataset.state==='applied'))) {
+        const state=editState.dataset.state;
+        if (state==='restored') memory.changeFocus();
+        if (state!=='rejected') memory.remember(result.question,result.answer,
+          state==='applied'||state==='restored' ? state : undefined);
         prior = !document.getElementById('search-modal')?.hidden ? 'search' : 'chat';
         last = Date.now();
       }
     } catch (e) {
-      if (task === ctrl) show(ctrl.signal.aborted ? tr('操作已超时','Timed out') : String(e));
+      if (task === ctrl) {
+        leaving = false;
+        echo.cancelPending();
+      }
+      if (task===ctrl && editState.dataset.state==='applied') {
+        setEditState('partial');
+        show(tr('页面修改已生效，后续响应中断。可在下方撤销。','Edits applied. Response interrupted. Use Undo below.'));
+      } else if (task === ctrl) show(micSignal?.aborted ? tr('收音中断，已停止。','Listening interrupted. Stopped.') :
+        ctrl.signal.aborted ? tr('操作已超时','Timed out') : String(e));
     } finally {
       clearTimeout(expiry);
-      if (task === ctrl) task = undefined;
+      if (task === ctrl) {
+        task = undefined;
+        indicate();
+        if (!leaving && audio && !document.hidden) {
+          const next = queue.shift();
+          if (next && Date.now()-next.time <= 30000) void run(next.text,next.selection,'',false,next.quote,next.canEdit?'addressed':'ordinary');
+          else if (next) {
+            queue.length = 0;
+            show(tr('等待过久，请重说。','Queue expired. Please repeat.'));
+          }
+        }
+      }
     }
   }
   form.onsubmit = event => {
     event.preventDefault();
     const q = input.value.trim();
-    if (q && !task) { input.value = ''; void run(q,selected); }
+    if (q && !task) { input.value = ''; void run(q,selected,'',false,readingQuote,'typed'); }
   };
   demos.querySelectorAll('button').forEach(b => b.onclick = () => {
     stopMic();
@@ -138,27 +274,70 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
   root.querySelector('header button')!.addEventListener('click',stop);
   root.addEventListener('keydown',e => { if (e.key === 'Escape') {stop();toggle.focus();} });
   toggle.title = tr('打开 Echo 并开启本地收音','Open Echo and enable the local microphone');
-  toggle.onclick = async () => {
-    if (audio || task) {stop(); return;}
-    if (!panel.hidden && !status.voice) {stop(); return;}
-    open();
-    await ready;
-    if (panel.hidden || !status.voice || audio) return;
+  async function startMic(auto = false) {
+    if (!allowResume || panel.hidden || document.hidden || !status.voice || audio || leaving) return;
     const ctrl = audio = new AbortController();
     label.textContent = tr('停止','Stop');
     toggle.classList.add('listening');
+    indicate(tr('正在连接麦克风…','Connecting microphone…'));
+    const interrupted = () => {
+      if (audio !== ctrl) return;
+      stopMic();
+      indicate(tr('收音中断，点 Echo 继续','Tap Echo to resume listening'));
+    };
     try {
-      await listen(ctrl.signal,context,async (text,selection,p,threshold) => {
-        if (task) return;
-        const pass = p >= threshold;
-        if (pass && status.model) await run(text,selection);
-        else show(text + '\nR4 ' + (p*100).toFixed(1) + '% / ' + tr('阈值 ','threshold ') + Math.round(threshold*100) + '% · ' +
-          (pass ? tr('放行，未连接模型','Accepted, model offline') : tr('忽略','Ignored')));
-      },show);
-    } catch {
-      if (audio === ctrl) {stopMic();show(tr('收音不可用，请检查麦克风权限。','Check microphone permission.'));}
-    }
+      if (auto) {
+        const permission = await navigator.permissions.query({name:'microphone' as PermissionName});
+        if (audio !== ctrl) return;
+        if (permission.state !== 'granted') return interrupted();
+      }
+      await listen(ctrl.signal,context,async (text,selection,p,threshold,snapshot) => {
+        if (audio !== ctrl || leaving || document.hidden) return;
+        if (/^(?:请)?(?:停止监听|关闭麦克风|停止收音|stop listening)[。.!！]?$/i.test(text.trim())) {
+          stop();
+          return;
+        }
+        if (p >= threshold && status.model) {
+          const canEdit=addressed(text);
+          if (!task) void run(text,selection,'',false,snapshot,canEdit?'addressed':'ordinary');
+          else if (queue.length < 2) queue.push({text,selection,quote:snapshot,time:Date.now(),canEdit});
+          else show(tr('队列已满，请稍后重说。','Queue full. Please repeat later.'));
+        } else if (!task) show(text + '\nR4 ' + (p*100).toFixed(1) + '% / ' + tr('阈值 ','threshold ') + Math.round(threshold*100) + '% · ' +
+          (p >= threshold ? tr('放行，未连接模型','Accepted, model offline') : tr('忽略','Ignored')));
+      },msg => { if (audio === ctrl) indicate(msg); },interrupted);
+    } catch { interrupted(); }
+  }
+  toggle.onclick = async () => {
+    if (audio || task || (!panel.hidden && !status.voice)) {stop(); return;}
+    allowResume = true;
+    open();
+    await ready;
+    await startMic();
   };
-  window.addEventListener('pagehide',stop);
-  if (echo.pending()) await run('','','',true);
+  document.addEventListener('visibilitychange',() => {
+    if (document.hidden) allowResume = false;
+    if (document.hidden && (audio || resumeMic)) {
+      stopMic();
+      indicate(tr('已暂停，点 Echo 继续','Paused · tap Echo to resume'));
+    }
+  });
+  window.addEventListener('pagehide',() => {
+    if (!leaving) stop();
+    else {
+      stopMic();
+      task?.abort();
+      panel.hidden = true;
+      toggle.setAttribute('aria-expanded','false');
+    }
+  });
+  window.addEventListener('pageshow',e => { if (e.persisted) stop(); });
+  if (echo.pending()) {
+    await run('','','',true);
+    await ready;
+    if (resumeMic && !leaving && !panel.hidden && !document.hidden) {
+      resumeMic = false;
+      if (status.model && status.voice) await startMic(true);
+      else indicate(tr('语音服务未就绪，点 Echo 重试','Voice unavailable · tap Echo to retry'));
+    }
+  }
 }

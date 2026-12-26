@@ -147,7 +147,7 @@ const isEn = lang === 'en';
       .catch(() => console.warn('WebMCP unavailable'));
   }
   if (import.meta.env.DEV && import.meta.env.PUBLIC_ECHO !== undefined &&
-      location.origin === 'http://127.0.0.1:48773' && window.top === window) {
+      location.origin === 'http://127.0.0.1:' + (import.meta.env.PUBLIC_ECHO_PORT ?? '48773') && window.top === window) {
     import('../lib/echo/local-comments');
     if (import.meta.env.PUBLIC_ECHO === '1') import('../lib/echo/client').then(({ mount }) => mount(runSearch, closeSearch))
       .catch(() => console.warn('Echo local preview unavailable'));

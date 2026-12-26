@@ -2,6 +2,36 @@
 
 分支 feature/trayas-echo，从 508ad7a 起步。默认开发与静态构建不加载 Echo。下列本地预览接入真实的双语页面和工具，原有 WebMCP 对外接口保持不变。本文旧探针记录只用来追溯早期设计。
 
+## 页面编辑
+
+本机 S2–S4 维护分支为 `feature/reading-catalog`。见 [页面观察、独立批注与浏览器回执](patch-lab.md#s2-当前呈现和原文)。Echo 优先读取当前呈现，公开 WebMCP 仍读原文。先在本机试用，真实模型与离线模拟分开记录。下文旧分支、端口和实验仅用于历史追溯。
+
+[单入口、可逆页面编辑与回归](patch-lab.md)。本机预览里，每句语音编辑都先说“Echo”或“艾可”。比如“Echo，把这两个词换成中文”，接着说“Echo，再加粗”。询问含义、搜索、导航和切换语言可直接说，普通语音仍经过 R4。文字编辑无需前缀，撤销和恢复按钮可离线使用。
+
+## Windows 本地语音启动
+
+在仓库根目录运行 `./scripts/echo/start-local.ps1`。默认网页 http://127.0.0.1:49583/ ，后台 /admin/#echo，语音端口 49582。可用 -Port、-Python、-Asr、-R4 覆盖路径和端口。启动前关闭同端口旧实例。使用同级 echo-training-r1/venv 的 Python 运行 R4 权重，已验证 torch 2.6.0+cu118 和 transformers 4.49.0。系统 Python 若报 c10_cuda.dll 加载失败，请先核对解释器。密钥只在后台填写，服务重启后需要重新配置。
+
+## 本机语音热词
+
+与管理员模型设置共用鉴权，见[本地后台说明](../local-admin.md)。从仓库根目录运行：
+
+    python -B scripts/echo/preview.py --asr ASR_DIRECTORY --r4 R4_DIRECTORY
+
+ASR_DIRECTORY 根目录放 SenseVoice 的 model.int8.onnx、tokens.txt 和 lib。若还包含 sherpa-onnx-funasr-nano-int8-* 子目录及三个 INT8 模型 encoder_adaptor、llm、embedding 和分词器目录（含 vocab.json 与 merges.txt），启动时也会加载 Nano。已用 sherpa-onnx 2.0.4 验证。新配置在有 Nano 时默认启用基础词并合并动态热词，支持每次识别通过 stream.set_option 单独设置。只启用一条解码路径，之后仍走 R4。两套模型驻留内存，首次加载较慢。
+
+测试用 python -B scripts/echo/test_dashboard.py 验证后台。可选本地音频测试 test_hotwords_audio.py 需要本地同级 Echo-ASR、echo-training-r4 和现有测试音频，不会调用云端。模型与音频不入库。测试预览副本使用其他端口时以实际地址为准，正式开发启动器仍使用 48772/48773。
+
+## G4 · 本地候选版本
+
+[改进、逐题实验与限制](G4.md)。新增工具时同步核对工具说明、运行状态分类及中英文测试。诊断回放保留已知误停，不能用来估计真实模型准确率。
+
+## G3 · 阅读上下文
+
+构建时从公开文章生成标题、栏目、系列、章节号、方案 ID、文章 ID 与摘要（最多 320 字符）。运行时单独读取视口小节和页面滚动百分比。滚动位置仅供参考。选区在正文边界内时附带最多 800 字符选文、起始段落片段（最多 500 字符）和所属小节。正文之外的选区不发送。在本页按容量保留对话，换选区移除旧回答，保留过往问题供辨认明确偏好。需要更多资料时沿用现有目录和正文工具。
+
+Echo remains opt-in for local previews. A model request can send this reading context to the configured provider. Page titles, visible headings and selected passages have separate fields. Browser tests use simulated responses and verify the request payload, not answer quality.
+
 ## G2 · 开源版本机联调
 
 仓库根目录运行 `node scripts/echo/dev.mjs`，访问 [本地首页](http://127.0.0.1:48773/) 或 [示例文章](http://127.0.0.1:48773/harness/agent-runtime/)。固定使用 127.0.0.1，不能改成 localhost。单独运行前端即可用左下角 Echo 的两个预设试跑。它们真实执行搜索、打开文章、进入标签目录和切换语言，不调用模型。需要 Node 22 和已安装的项目依赖。示例站生产地址仍为 example.com。
@@ -30,13 +60,13 @@ python scripts/echo/server.py --ask-key
 
 第二条默认只在已有 DEEPSEEK_API_KEY 时启用云端。也可加 `--ask-key` 临时输入。服务端使用标准库发起模型请求。语音另需 numpy、torch、transformers、sherpa-onnx，ASR 目录含 model.int8.onnx 和 tokens.txt，R4 目录含本地分词器和二分类 safetensors 权重。没有自动下载。不要把模型、开发服务、录音或实验日志放入 public。
 
-启用语音后点 Echo 开始收音，停顿约一秒提交，再点停止。仅在用户主动开启时申请权限，离开页面停止录音。无云端时显示转写、分数、阈值和判定，操作按钮另行执行固定演示。有云端时通过 R4 的语音和手动提交的文字会发送给 DeepSeek，可能产生费用。音频仅发到本地，文字、公开正文选区、可见片段、最近对话和工具返回可能发给云端。不要输入私密信息。切页后需重新开启麦克风，未实现 TTS、长对话压缩或后台常驻监听。
+启用语音后点 Echo 开始收音，停顿约一秒提交，再点停止。仅在主动点击时申请麦克风权限。同页执行时继续转写，最多排队两条指令，等待超过 30 秒需要重说。说“停止监听”、点击停止或关闭面板都可以结束。无云端时显示转写、分数、阈值和判定，操作按钮另行执行固定演示。有云端时通过 R4 的语音和手动提交的文字会发送给 DeepSeek，可能产生费用。音频仅发到本地，文字、公开正文选区、可见片段、最近对话和工具返回可能发给云端。不要输入私密信息。Echo 发起站内跳转时释放旧音轨，沿用 20 秒内有效且经落点校验的任务，在前台、已有授权且服务就绪时自动续听。页面切换期间不能录音，未执行的排队指令不会跨页带入。手动刷新、普通导航、切到后台或更换配置会停止收音。浏览器阻止恢复时请点 Echo 继续。可在本地预览开启时运行 python -B scripts/echo/test_voice.py，使用模拟音频帧和模型回复验证连续监听。
 
 ### 数据流与验收
 
 1. SearchModal 在本机专用开发模式加载 src/lib/echo/client.ts。普通浏览器和 WebMCP 使用 webmcp.ts 的同一组工具、目录白名单和搜索结果。无须启用浏览器实验开关。首页 7 个，普通文章 13 个，系列页中的章节 14 个。
-2. voice.ts 按说话开始时的页面、近期交互与选区时间选择阈值。框选仅取正文标记之间至多 800 字符。最近三轮对话仅存在本页内存，关闭面板清空。手动文字不经过 R4。
-3. g2.ts 最多四次决策，最后一次不提供工具。每轮只接受一项操作，切语言核对 expectedPage。前置不明的处理依靠提示和已有状态检查，仍可能发生部分执行。禁止将合成实验的 276/280 当作此版本准确率。
+2. voice.ts 按说话开始时的页面、近期交互与选区时间选择阈值。框选仅取正文标记之间至多 800 字符。已完成的问答存在本页内存，关闭面板清空。接近容量上限时可额外请求一次无工具摘要，见 [压缩与回归](patch-lab.md#s5-上下文)。手动文字不经过 R4。
+3. g2.ts 按工具调用继续，正常文本结束本轮，用户可补答。整项任务含跨页共用 45 秒，重复无进展时停止重试。每轮只接受一项操作，切语言核对 expectedPage。前置不明的处理依靠提示和已有状态检查，仍可能发生部分执行。禁止将合成实验的 276/280 当作此版本准确率。
 4. 跨页前用当前标签页 sessionStorage 保存本次请求和预期地址，下一页读一次并移除。仅允许 20 秒内、地址和语言一致的正常导航续跑，刷新、后退或地址不匹配就停止。片段定位还需当前小节与目标标题位置一致。若导航中断，残留记录下次加载时失效检查，关闭标签页可清理。
 5. 先停止预览，再运行下列检查。前两项覆盖本地存储和隔离环境下的后台与真实网页操作，不需密钥、不访问云端。其他项针对正常构建。发布另行审批，开发服务不具备公网访问控制与费用治理。
 
@@ -126,3 +156,9 @@ Chrome 虚拟麦克风 → getUserMedia → Web Audio 16 kHz 单声道 → 临�
 ## Core workflow / 核心维护
 
 [Shared core, private profiles and release checks / 统一核心、私有内容和版本验收](../core-release.md)
+
+## 动态栏目与本地预览
+
+Echo 每次新请求带当前语言栏目目录。系列和方案仍按需读取。开发预览语音请求用 X-Echo-Hints 附带公开标题、小节、系列、标签及栏目名，不含选区正文。启用 Nano 热词后优先使用后台保存的词，逐条补充并去重，总计最多 240 字符。自动词仅本次识别使用，不写入后台。关闭后沿用 SenseVoice。
+
+在开源版根目录沿用原 preview.py 启动方式。可选设置 PowerShell 环境变量 $env:PUBLIC_ECHO_PORT="49283"，网页用该端口，语音用前一个端口，默认 48773 和 48772。请用空闲端口对，重启后刷新页面。不要从旧副本启动。回归检查用 python scripts/echo/test_dynamic.py、test_browser.py 与 test_voice.py，后两项对接同端口的本地 dev.mjs，使用模拟模型。

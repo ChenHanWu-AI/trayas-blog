@@ -1,17 +1,20 @@
 """Optional Echo sidecar for one local development origin. No files are served."""
 import argparse
+from hotwords import Vocabulary, nano_paths, merge_hints
 import getpass
 import http.client
 import json
 import os
+PORT = int(os.getenv("PUBLIC_ECHO_PORT", "48773"))
+if not 1025 <= PORT <= 65535: raise ValueError("Invalid Echo port")
 import re
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-HOST = "127.0.0.1:48772"
-ORIGIN = "http://127.0.0.1:48773"
+HOST = "127.0.0.1:" + str(PORT-1)
+ORIGIN = "http://127.0.0.1:" + str(PORT)
 SCENES = {
     "idle": "目录｜未选｜空闲｜无", "read": "文章｜未选｜空闲｜无",
     "sel": "文章｜已选｜空闲｜无", "both": "文章｜已选｜近期｜解读",
@@ -21,7 +24,7 @@ SCENES = {
 }
 
 
-def load_voice(asr, r4):
+def load_voice(asr, r4, vocabulary):
     sys.path.insert(0, str(asr / "lib"))
     import numpy as np
     import sherpa_onnx
@@ -31,21 +34,31 @@ def load_voice(asr, r4):
     recognizer = sherpa_onnx.OfflineRecognizer.from_sense_voice(
         model=str(asr / "model.int8.onnx"), tokens=str(asr / "tokens.txt"),
         language="auto", use_itn=True, num_threads=3)
+    nano = None
+    paths = nano_paths(asr)
+    if paths and hasattr(sherpa_onnx.OfflineRecognizer, 'from_funasr_nano'):
+        nano = sherpa_onnx.OfflineRecognizer.from_funasr_nano(
+            **paths, num_threads=3, max_new_tokens=180)
+    vocabulary.available = nano is not None
     torch.set_num_threads(4)
     tokenizer = AutoTokenizer.from_pretrained(r4, local_files_only=True)
     model = AutoModelForSequenceClassification.from_pretrained(
         r4, local_files_only=True, use_safetensors=True).eval()
     lock = threading.Lock()
 
-    def voice(data, scene):
+    def voice(data, scene, hints=''):
         a = np.frombuffer(data, dtype="<f4")
         if (not np.isfinite(a).all() or np.max(abs(a)) > 1.1 or
                 np.mean(a * a) < 0.000002):
             return {"filtered": True}
         with lock, torch.inference_mode():
-            stream = recognizer.create_stream()
+            settings = vocabulary.read()
+            decoder = nano if settings['enabled'] else recognizer
+            stream = decoder.create_stream()
+            if settings['enabled']:
+                stream.set_option('hotwords', merge_hints(settings['words'], hints))
             stream.accept_waveform(16000, a)
-            recognizer.decode_stream(stream)
+            decoder.decode_stream(stream)
             text = stream.result.text.strip()
             if (not re.search(r"\w", text) or len(text) > 500 or
                     re.fullmatch(r"[\W_]*the[\W_]*", text, re.I)):
@@ -60,8 +73,10 @@ def load_voice(asr, r4):
 
 def decide(key, data):
     body = json.loads(data)
+    # A single bounded editing tool call may include markup for a full paragraph.
+    can_edit = any(t.get("function", {}).get("name") == "edit_view" for t in body.get("tools", []))
     request = dict(model="deepseek-flash", temperature=0, thinking={"type": "disabled"},
-                   max_tokens=240, messages=body["messages"])
+                   max_tokens=1024 if can_edit else 240, messages=body["messages"])
     if body.get("tools"):
         request["tools"] = body["tools"]
     conn = http.client.HTTPSConnection("api.deepseek.com", timeout=30)
@@ -92,7 +107,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Access-Control-Allow-Origin", ORIGIN)
         self.send_header("Access-Control-Allow-Methods", "POST")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Echo-Scene")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Echo-Scene, X-Echo-Hints")
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -123,6 +138,18 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
         except ValueError:
             return self.send_error(400)
+        if isinstance(data, dict) and data.get('action') in ('getHotwords','saveHotwords'):
+            vocab = self.server.vocabulary
+            if data == {'action':'getHotwords'}:
+                return self.respond(vocab.read())
+            if data.get('action') != 'saveHotwords' or set(data) != {'action','enabled','words'}:
+                return self.respond({'error':'invalid'})
+            try:
+                return self.respond(vocab.save(data['enabled'], data['words']))
+            except ValueError:
+                return self.respond({'error':'invalid'})
+            except OSError:
+                return self.respond({'error':'storage'})
         if data == {"action": "clear"}:
             self.server.key = ""
         elif (isinstance(data, dict) and set(data) == {"action", "key"} and data["action"] == "set"
@@ -150,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
                 scene = self.headers.get("X-Echo-Scene")
                 if not self.server.voice or scene not in SCENES or not 0 < n <= 1400000 or n % 4:
                     return self.send_error(400)
-                return self.respond(self.server.voice(self.rfile.read(n), scene))
+                return self.respond(self.server.voice(self.rfile.read(n), scene, self.headers.get('X-Echo-Hints')))
             if not self.server.key or not 0 < n <= 384000 or self.headers.get_content_type() != "application/json":
                 return self.send_error(400)
             self.respond(decide(self.server.key, self.rfile.read(n)))
@@ -168,9 +195,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if bool(args.asr) != bool(args.r4):
         parser.error("Provide both --asr and --r4 for voice input")
-    with ThreadingHTTPServer(("127.0.0.1", 48772), Handler) as server:
+    with ThreadingHTTPServer(("127.0.0.1", PORT-1), Handler) as server:
         server.key = (getpass.getpass("DeepSeek API key: ") if args.ask_key
                       else os.getenv("DEEPSEEK_API_KEY", "")).strip()
-        server.voice = load_voice(args.asr, args.r4) if args.r4 else None
+        server.vocabulary = Vocabulary(bool(nano_paths(args.asr)))
+        server.voice = load_voice(args.asr, args.r4, server.vocabulary) if args.r4 else None
         print("Echo local ready. Voice:", bool(server.voice), "DeepSeek:", bool(server.key), flush=True)
         server.serve_forever()

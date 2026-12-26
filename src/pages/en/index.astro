@@ -11,16 +11,6 @@ const featured = enPosts[0];
 const listPosts = enPosts.slice(0, 6);
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
-const layerDescEn: Record<string, string> = {
-  foundations: 'Math intuition, ML basics, deep learning, languages',
-  compute: 'Chips, HBM, interconnect, clusters, cost',
-  models: 'Architecture, training, capability, evaluation',
-  harness: 'Loops, tools, permissions, context, memory, multi-agent',
-  engineering: 'Evals, observability, cost, deployment',
-  delivery: 'Scenarios, delivery methods, FDE role, ROI',
-  observations: 'Industry, product reviews, notes',
-};
-
 const countEn = (id: string) => enPosts.filter((p) => p.data.column === id).length;
 ---
 <Base
@@ -60,7 +50,7 @@ const countEn = (id: string) => enPosts.filter((p) => p.data.column === id).leng
             <span class="no">L{c.no}</span>
             <span style="flex:1;min-width:0;">
               <b class="t">{layerNamesEn[c.id]} <em>Soon</em></b>
-              <span class="d">{layerDescEn[c.id]}</span>
+              <span class="d">{c.descEn}</span>
             </span>
           </span>
         ) : (

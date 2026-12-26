@@ -35,7 +35,7 @@ const pos = published.findIndex((i) => i.order === currentOrder);
 const prev = pos > 0 ? published[pos - 1] : null;
 const next = pos >= 0 && pos < published.length - 1 ? published[pos + 1] : null;
 
-const seriesHref = isEn ? '/en/series/claude-code/' : '/series/claude-code/';
+const seriesHref = (isEn ? '/en' : '') + '/series/' + items[0].seriesId + '/';
 ---
 
 <section class="series-nav" aria-label={copy.series}>

@@ -1,48 +1,62 @@
 ---
 import { config } from '../../../site.config.mjs';
 import Base from '../../layouts/Base.astro';
-import { getCollection } from 'astro:content';
+import ClaudeCodeSeries from '../../components/ClaudeCodeSeries.astro';
+import { getSeriesItems, definitions } from '../../lib/series';
+import { validateContent } from '../../lib/content-checks';
 
-export async function getStaticPaths() {
-  const SERIES_SLUG: Record<string, string> = {};
-  const slugOf = (n: string) =>
-    SERIES_SLUG[n] ?? n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') ?? 'series';
-
-  const posts = await getCollection('blog', ({ data }) => !data.draft);
-  const names = [...new Set(posts.map((p) => p.data.series).filter(Boolean))] as string[];
-  return names.map((name) => ({ params: { series: slugOf(name) }, props: { name } }));
+export function getStaticPaths() {
+  return definitions.map(seriesMeta => ({ params: { series: seriesMeta.id }, props: { seriesMeta } }));
 }
+await validateContent();
+const { seriesMeta } = Astro.props;
+const image = seriesMeta.poster ? '/og/claude-code-series.jpg' : '/og/home.jpg';
 
-const { name } = Astro.props;
-const posts = (await getCollection('blog', ({ data }) => data.series === name && !data.draft)).sort(
-  (a, b) => (a.data.order ?? 999) - (b.data.order ?? 999)
-);
-const fmt = (d: Date) => d.toISOString().slice(0, 10);
+const items = await getSeriesItems('zh', seriesMeta.id);
+const published = items.filter((i) => i.status === 'published');
+
+const jsonLd = {
+  '@type': 'CollectionPage',
+  name: seriesMeta.title.zh,
+  description: `${seriesMeta.lead.zh} 共 ${items.length} 章。`,
+  url: config.url + '/series/' + seriesMeta.id + '/',
+  inLanguage: 'zh-CN',
+  image: {
+    '@type': 'ImageObject',
+    url: config.url + image,
+    width: 1200,
+    height: 630,
+  },
+  ...(published.length > 0
+    ? {
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListOrder: 'https://schema.org/ItemListOrderAscending',
+          numberOfItems: published.length,
+          itemListElement: published.map((item, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: item.displayTitle,
+            url: `${config.url}${item.href}`,
+          })),
+        },
+      }
+    : {}),
+};
 ---
-<Base
-  title={`${name}｜系列 · ${config.name}`}
-  description={`${name} 系列，共 ${posts.length} 篇，按阅读顺序排列。${config.name} 的 AI 工程笔记。`}
-  variant="wide"
-  breadcrumb={[{ label: '首页', href: '/' }, { label: '系列' }, { label: name }]}
->
-  <section class="page-head">
-    <h1>{name}</h1>
-    <p class="tagline">共 {posts.length} 篇 · 按顺序排列</p>
-  </section>
 
-  <div class="page-body">
-    <ul class="posts">
-      {posts.map((p, i) => (
-        <li>
-          <a href={`/${p.id}/`}>
-            <span class="date">{fmt(p.data.date)}</span>
-            <span class="body">
-              <h3>{i + 1}. {p.data.title}</h3>
-              {p.data.description && <p>{p.data.description}</p>}
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  </div>
+<Base
+  title={`${seriesMeta.title.zh}｜系列 · ${config.name}`}
+  description={`${seriesMeta.tagline.zh}。共 ${items.length} 章，按顺序排列。`}
+  variant="wide"
+  image={image}
+  jsonLd={jsonLd}
+  altHref={'/en/series/' + seriesMeta.id + '/'}
+  breadcrumb={[
+    { label: '首页', href: '/' },
+    { label: '系列', href: '/series/' },
+    { label: seriesMeta.title.zh },
+  ]}
+>
+  <ClaudeCodeSeries lang="zh" items={items} />
 </Base>

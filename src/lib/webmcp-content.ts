@@ -1,5 +1,5 @@
 // Bound the range to rendered Markdown, excluding comments and surrounding widgets.
-export function bodyText(article: HTMLElement, id?: string) {
+export function bodyText(article: HTMLElement, id?: string, current=false) {
   const start = article.querySelector('template[data-body-start]');
   const end = article.querySelector('template[data-body-end]');
   if (!start || !end) return { error: 'Article unavailable' };
@@ -17,7 +17,9 @@ export function bodyText(article: HTMLElement, id?: string) {
     if (next) range.setEndBefore(next);
   }
   const copy = range.cloneContents();
-  copy.querySelectorAll('script,style,template,button,figcaption,[hidden],iframe').forEach(el => el.remove());
+  const excluded=current?'[data-echo-original]':'[data-echo-patch]';
+  copy.querySelectorAll('script,style,template,button,figcaption,[hidden],iframe,'+excluded).forEach(el => el.remove());
+  if (current) copy.querySelectorAll('div[data-echo-patch]').forEach(el=>el.after('\n'));
   copy.querySelectorAll('p,li,pre,h1,h2,h3,h4,h5,h6,tr,br').forEach(el => el.after('\n'));
   copy.querySelectorAll('td,th').forEach(el => el.after('\t'));
   return { text: copy.textContent?.trim() ?? '' };
@@ -26,9 +28,9 @@ export function bodyText(article: HTMLElement, id?: string) {
 type Item = { id: string; title: string; url: string };
 type Directory = {
   pages: Record<string, string>;
-  columns: Item[];
+  columns: (Item & { no:string; description:string; count:number })[];
   solutions: Item[];
-  series: (Item & { chapters: { url: string; reader?: string }[] })[];
+  series: (Item & { total:number; chapters: { order:number; title:string; url: string; reader?: string }[] })[];
   articles: string[];
 };
 

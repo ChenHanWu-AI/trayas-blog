@@ -7,6 +7,15 @@ import {
   type SeriesChapter,
 } from '../data/claude-code-series';
 
+import { seriesDefinitions, chapterOrders } from './series-defs.mjs';
+export const definitions = seriesDefinitions({ ...seriesMeta, chapters, modules });
+export const outlines = chapterOrders(definitions);
+export function getSeries(id: string = seriesMeta.id) {
+  const item = definitions.find(s => s.id === id);
+  if (!item) throw new Error('Unknown series ' + id);
+  return item;
+}
+
 // Pair translated anchors only when both outlines have the same H2/H3 structure.
 export async function alternateSections(lang: 'zh' | 'en', id: string, toc: { depth: number }[], references: boolean) {
   const target = lang === 'zh' ? await getEntry('blogEn', id) : await getEntry('blog', id);
@@ -23,6 +32,7 @@ export type Lang = 'zh' | 'en';
 
 export type SeriesItem = SeriesChapter & {
   /** 当前语言下的标题：有文章用文章标题，否则用骨架占位 */
+  seriesId: string;
   displayTitle: string;
   href?: string;
   readerHref?: string;
@@ -33,8 +43,8 @@ function collectionOf(lang: Lang) {
   return lang === 'en' ? ('blogEn' as const) : ('blog' as const);
 }
 
-export function readerUrl(lang: Lang, order: number) {
-  return `${lang === 'en' ? '/en' : ''}/series/${seriesMeta.id}/${String(order).padStart(2, '0')}/`;
+export function readerUrl(lang: Lang, order: number, id: string = seriesMeta.id) {
+  return `${lang === 'en' ? '/en' : ''}/series/${id}/${String(order).padStart(2, '0')}/`;
 }
 
 export function referenceAnchor(headings: { slug: string }[]) {
@@ -46,9 +56,9 @@ export function referenceAnchor(headings: { slug: string }[]) {
 
 export async function readerPaths(lang: Lang) {
   const posts = await getCollection(collectionOf(lang), ({ data }) =>
-    !data.draft && data.series === seriesMeta.id && typeof data.order === 'number');
+    !data.draft && !!data.series && typeof data.order === 'number');
   return posts.map(entry => ({
-    params: { chapter: String(entry.data.order).padStart(2, '0') },
+    params: { series: entry.data.series, chapter: String(entry.data.order).padStart(2, '0') },
     props: { entry, reader: true },
   }));
 }
@@ -57,42 +67,64 @@ export async function readerPaths(lang: Lang) {
  * 按语言合并「骨架」与「真实文章」。
  * 匹配键是 series + order —— 发布文章只需要写 frontmatter，无需回骨架登记。
  */
-export async function getSeriesItems(lang: Lang): Promise<SeriesItem[]> {
+export async function getSeriesItems(lang: Lang, id: string = seriesMeta.id): Promise<SeriesItem[]> {
+  return (await seriesCatalog(lang)).find(s => s.id === id)?.items ?? [];
+}
+
+const cache = new Map<Lang, ReturnType<typeof buildCatalog>>();
+export function seriesCatalog(lang: Lang) {
+  if (import.meta.env.DEV) return buildCatalog(lang);
+  if (!cache.has(lang)) cache.set(lang, buildCatalog(lang));
+  return cache.get(lang)!;
+}
+
+async function buildCatalog(lang: Lang) {
   const posts = await getCollection(
     collectionOf(lang),
-    ({ data }) => !data.draft && data.series === seriesMeta.id,
+    ({ data }) => !data.draft && !!data.series,
   );
+  return definitions.map(def => {
+    const items = seriesItems(lang, def.id, def.chapters, posts.filter(p => p.data.series === def.id));
+    return { id: def.id, title: def.title[lang], description: def.lead[lang],
+      href: (lang === 'en' ? '/en' : '') + '/series/' + def.id + '/',
+      items, published: items.filter(c => c.status === 'published'), total: items.length };
+  });
+}
+
+function seriesItems(lang: Lang, id: string, outline: SeriesChapter[],
+  posts: {id:string; data:{order?:number; title:string}}[]): SeriesItem[] {
   const byOrder = new Map(
     posts
       .filter((p) => typeof p.data.order === 'number')
       .map((p) => [p.data.order as number, p]),
   );
 
-  return chapters
+  return outline
     .slice()
     .sort((a, b) => a.order - b.order)
     .map((chapter) => {
       const post = byOrder.get(chapter.order);
+      const seriesId = id;
       if (post) {
         return {
-          ...chapter,
+          ...chapter, seriesId,
           displayTitle: post.data.title,
           href: lang === 'en' ? `/en/${post.id}/` : `/${post.id}/`,
-          readerHref: readerUrl(lang, chapter.order),
+          readerHref: readerUrl(lang, chapter.order, id),
           status: 'published' as const,
         };
       }
       const external = chapter.external?.[lang];
       if (external) {
         return {
-          ...chapter,
+          ...chapter, seriesId,
           displayTitle: chapter.title[lang],
           href: external,
           status: 'external' as const,
         };
       }
       return {
-        ...chapter,
+        ...chapter, seriesId,
         displayTitle: chapter.title[lang],
         status: 'building' as const,
       };
@@ -107,16 +139,9 @@ export function moduleChapters(items: SeriesItem[], moduleId: string): SeriesIte
 export { modules, seriesMeta, seriesStatusLabel };
 
 export async function seriesListing(lang: Lang, origin: string): Promise<string[]> {
-  const items = await getSeriesItems(lang);
-  const published = items.filter(item => item.status === 'published' && item.href);
   const en = lang === 'en';
-  const url = origin + (en ? '/en' : '') + '/series/claude-code/';
-  const progress = `${published.length}/${items.length}`;
-  return [
-    en ? '## Featured series' : '## 核心技术系列',
-    '',
-    `- [${seriesMeta.title[lang]}](${url}) — ${en ? progress + ' published' : '已发布 ' + progress + ' 章'}`,
-    ...published.map(item => `  - [${item.displayTitle}](${origin}${item.href})`),
-    '',
-  ];
+  return [en ? '## Series' : '## 系列', '', ...(await seriesCatalog(lang)).flatMap(s => [
+    '- [' + s.title + '](' + origin + s.href + ') — ' + s.published.length + '/' + s.total + (en ? ' published' : ' 章已发布'),
+    ...s.published.map(item => '  - [' + item.displayTitle + '](' + origin + item.href + ')'), '',
+  ])];
 }

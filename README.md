@@ -103,6 +103,7 @@ npm run new -- harness my-first-post
 
 - **SEO** · 文章和阅读器共用规范地址。构建生成双语互链、JSON-LD 和分享卡片。查看[站点地图](https://www.trayas.cn/sitemap-index.xml)与 [RSS](https://www.trayas.cn/rss.xml)。
 - **GEO** · [llms.txt](https://www.trayas.cn/llms.txt) 提供目录和摘要，[llms-full.txt](https://www.trayas.cn/llms-full.txt) 提供公开全文与来源。导出文件不保证搜索排名或 AI 引用。
+- **多系列阅读** · [添加双语大纲](docs/guide.md#multi-series)，让每个系列独立编号。发布后目录、阅读器、站内搜索和 AI 工具同步更新。
 - **解决方案** · [按行业、场景与平台组织文章](src/data/solutions/README.md)，同一篇文章可以同时属于系列和解决方案。
 
 [使用手册](docs/guide.md) · [站点配置](site.config.mjs) · [部署指南](docs/deploy.md)

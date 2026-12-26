@@ -63,7 +63,11 @@ def check(browser, origin, width, prefix, other):
     tools(GLOBAL)
     assert call("list_solutions") == {"total": 0, "items": []}
     cols = call("list_columns")
-    assert cols["total"] == 7 and all(c["url"] == prefix + c["id"] + "/" for c in cols["items"])
+    for col in cols["items"]:
+        assert col["no"] and col["description"] and col["count"] >= 0
+        if not col["count"]:
+            assert "error" in call("navigate_page", page=col["url"])
+    assert cols["total"] == len(cols["items"]) == page.locator(".layer-index > *").count() and all(c["url"] == prefix + c["id"] + "/" for c in cols["items"])
     series = call("list_series")
     assert series["items"][0]["chapters"][0]["url"] == prefix + "harness/agent-runtime/"
     reader_path = series["items"][0]["chapters"][0]["reader"]

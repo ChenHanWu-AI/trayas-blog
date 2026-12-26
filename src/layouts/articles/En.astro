@@ -7,8 +7,8 @@ import SolutionLinks from '../../components/SolutionLinks.astro';
 import ArticleFrame from '../../components/ArticleFrame.astro';
 import { getEntry, render, type CollectionEntry } from 'astro:content';
 import { COLUMNS } from '../../content.config';
-import { getSeriesItems, readerUrl, referenceAnchor, alternateSections } from '../../lib/series';
-import { SERIES_ID } from '../../data/claude-code-series';
+import { getSeries, getSeriesItems, readerUrl, referenceAnchor, alternateSections } from '../../lib/series';
+
 
 interface Props { entry: CollectionEntry<'blogEn'>; reader?: boolean }
 const { entry, reader = false } = Astro.props;
@@ -26,12 +26,19 @@ try {
 }
 
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
-const referenceId = entry.data.series === SERIES_ID ? referenceAnchor(headings) : undefined;
+const referenceId = !!entry.data.series ? referenceAnchor(headings) : undefined;
 const alternateIds = await alternateSections('en', entry.id, toc, Boolean(referenceId && entry.data.sources?.length));
 if (referenceId && entry.data.sources?.length) toc.push({ depth: 2, slug: referenceId, text: 'References' });
 
-const isSeries = entry.data.series === SERIES_ID;
-const seriesItems = isSeries ? await getSeriesItems('en') : [];
+const isSeries = !!entry.data.series;
+const seriesItems = isSeries || entry.data.relatedChapters?.length ? await getSeriesItems('en', entry.data.series) : [];
+const seriesTitle = isSeries ? getSeries(entry.data.series).title.en : undefined;
+const seriesHref = '/en/series/' + entry.data.series + '/';
+const reading = {
+  title: entry.data.title, column: col?.en, summary: (entry.data.tldr || entry.data.description || '').slice(0,320),
+  series: seriesTitle, seriesId: entry.data.series, chapter: entry.data.order,
+  solutions: entry.data.solutions, articleId: entry.id,
+};
 const SITE = config.url;
 const url = `${SITE}/en/${entry.id}/`;
 const iso = entry.data.date.toISOString();
@@ -71,8 +78,8 @@ const breadcrumbLd = {
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/en/` },
     { '@type': 'ListItem', position: 2,
-      name: reader ? 'Reading Claude Code' : col ? `L${col.no} ${colName}` : colName,
-      item: reader ? `${SITE}/en/series/claude-code/` : `${SITE}/en/${col?.id}/` },
+      name: reader ? seriesTitle : col ? `L${col.no} ${colName}` : colName,
+      item: reader ? `${SITE}${seriesHref}` : `${SITE}/en/${col?.id}/` },
     { '@type': 'ListItem', position: 3, name: entry.data.title, item: url },
   ],
 };
@@ -84,18 +91,18 @@ const breadcrumbLd = {
   lang="en"
   altHref={altHref}
   canonicalPath={reader ? `/en/${entry.id}/` : undefined}
-  languageSwitch={reader ? readerUrl('zh', order) : altHref}
+  languageSwitch={reader ? readerUrl('zh', order, entry.data.series) : altHref}
   ogType="article"
   image={`/og/${entry.data.column}.jpg`}
   publishedTime={iso}
   modifiedTime={modifiedIso}
-  breadcrumb={reader ? [{ label: 'Home', href: '/en/' }, {label: 'Reading Claude Code', href:'/en/series/claude-code/'}, {label: String(order).padStart(2,'0')}] : [{ label: 'Home', href: '/en/' }, { label: col ? `L${col.no} ${colName}` : colName }, { label: entry.data.title }]}
+  breadcrumb={reader ? [{ label: 'Home', href: '/en/' }, {label: seriesTitle, href:seriesHref}, {label: String(order).padStart(2,'0')}] : [{ label: 'Home', href: '/en/' }, { label: col ? `L${col.no} ${colName}` : colName }, { label: entry.data.title }]}
   jsonLd={[articleLd, breadcrumbLd]}
 >
   <ArticleFrame lang="en" {reader} {toc} {order} items={seriesItems} articleHref={`/en/${entry.id}/`}
     backHref={`/en/${entry.data.column}/`} backLabel={`L${col?.no} ${colName}`}>
-    <article class="post" data-alt-sections={JSON.stringify(alternateIds)}>
-      {reader && <div class="reader-kicker">Reading Claude Code <span>/</span> {String(order).padStart(2, '0')}</div>}
+    <article class="post" data-reading={JSON.stringify(reading)} data-echo-tags={import.meta.env.DEV ? entry.data.tags.join(",") : undefined} data-alt-sections={JSON.stringify(alternateIds)}>
+      {reader && <div class="reader-kicker">{seriesTitle} <span>/</span> {String(order).padStart(2, '0')}</div>}
       <h1>{entry.data.title}</h1>
       {entry.data.description && <p class="post-sub">{entry.data.description}</p>}
       <p class="post-meta mono">
@@ -105,10 +112,10 @@ const breadcrumbLd = {
 
       {isSeries && !reader && (
         <p class="series-badge">
-          <a href="/en/series/claude-code/">Reading Claude Code</a>
+          <a href={seriesHref}>{seriesTitle}</a>
           <span class="sep">·</span>
           <span>{entry.data.order === 0 ? 'Introduction' : `Chapter ${entry.data.order}`}</span>
-          <a class="reader-open" href={readerUrl('en', order)}>Read in series →</a>
+          <a class="reader-open" href={readerUrl('en', order, entry.data.series)}>Read in series →</a>
         </p>
       )}
 

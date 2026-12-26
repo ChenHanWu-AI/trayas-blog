@@ -25,7 +25,7 @@ For a fresh Fork, offer `npm run setup` or `node scripts/setup.mjs --en` after n
 1. Check available columns with `node scripts/new.mjs --help` and tags with `npm run tags`. Preview paths with `node scripts/new.mjs harness slug --dry-run`. For a new post, run npm run new -- harness slug. Keep the Chinese and English paths paired. Verify the date and author. Do not overwrite existing files.
 2. Preserve the supplied facts. Translate naturally. Suggest an independent summary in each language. Map tags through src/data/tag-pairs.json. Never invent sources.
 3. Keep draft true until approved. Published posts are exported in full to RSS and llms-full.txt. Do not commit confidential drafts to public repositories.
-4. For chapters, match series, order and commentKey in both versions. Never change an existing public slug or chapter number casually.
+4. Read docs/guide.md#multi-series for additional outlines. Run python -B scripts/test_series.py in the starter after catalog changes. For chapters, match series, order and commentKey in both versions. Never change an existing public slug or chapter number casually.
 5. Run npm run check. Inspect the generated homepage, search, canonical, hreflang and both feeds. State which tests actually ran. Deployment is a separate action.
 
 示例请求：根据我给的笔记建立双语草稿，沿用标签对照表，检查 SEO、RSS 和 AI 全文导出，未经确认不要发布。
@@ -42,3 +42,18 @@ Read [docs/local-admin.md](docs/local-admin.md) before editing the dashboard. Ke
 [Shared core, private profiles and release checks / 统一核心、私有内容和版本验收](docs/core-release.md)
 
 Read this before any site migration. Do not change origin or publish from a dirty tree. Keep private data outside Git. Run npm run guard and npm run test:admin after npm run check. Obtain separate approval before publishing or deploying.
+
+## 动态栏目与本地预览
+
+栏目统一在 src/data/columns.ts 维护，保持 id 稳定，填写 no、name、en、desc、descEn 及原有字段。不要在页面、提示词或测试另列固定栏目。修改后运行 npm run check 及双语 WebMCP 和 MCP 测试。
+
+## Echo 本机编辑
+
+S2–S5 的语义与回归见 docs/echo/patch-lab.md。当前呈现与作者原文分开读取。追加批注必须保留已修改文字及其他批注，独立撤销不可拆开同批目标。测试包含视口变化、断网恢复、跨轮次回滚和窄屏实际列数。公共 WebMCP 不接受 Echo 私有参数。
+S4.5 保留用户选区边界。S5 使用 src/lib/echo/context.ts 管理历史，摘要不携带权限。改压缩时运行 test_run_facts.mjs 与中英文 test_patch_lab.py，分别记录普通路径和强制压缩路径。
+
+每句语音编辑需以 Echo 或艾可开头，文字提交保留直接编辑。工具清单和执行层必须同时校验。排队、取消和跨文档导航不可转移授权。具体边界与模拟回归见 `docs/echo/patch-lab.md`。
+
+正文框选以浏览器提供的精确范围为准。定位和重绘规则见 `docs/echo/patch-lab.md`。维护 `src/lib/echo/ranges.ts` 时，回归同词多次出现、跨行内节点、延迟转写、主动换选、临时版本追问与恢复。范围失效不能退回到整段修改。
+
+修改前读 docs/echo/patch-lab.md。edit_view 只在本机 Echo 的私有工具列表注册，公开 WebMCP 仍为 14 项。使用页面真实目标和范围校验，保留原文读取、整批回滚和断网可用的恢复控件。使用模拟响应跑三组浏览器测试，真模型测试须按用户授权限制次数。

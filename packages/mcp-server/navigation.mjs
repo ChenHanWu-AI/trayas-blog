@@ -9,9 +9,11 @@ export function navigation(server) {
     })), args))
 
   register(server, 'list_series', 'List series with a page of published chapters in reading order.',
-    pagination, ({ series, articles }, args) => {
-      const chapters = articles.filter(a => a.series === series.id).sort((a,b) => a.order - b.order)
-      return { series: chapters.length ? [{ ...series, chapters: page(chapters.map(summary), args) }] : [] }
+    pagination, ({ series, seriesList, articles }, args) => {
+      return { series: (seriesList ?? [series]).flatMap(entry => {
+      const chapters = articles.filter(a => a.series === entry.id).sort((a,b) => a.order - b.order)
+      return chapters.length ? [{ ...entry, chapters: page(chapters.map(summary), args) }] : []
+      }) }
     })
 
   register(server, 'get_chapter', 'Read a published chapter by series ID and integer order, starting at 0.',

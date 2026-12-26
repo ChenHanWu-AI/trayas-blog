@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "setup": "node scripts/setup.mjs",
+    "typecheck": "astro sync && tsc --noEmit",
     "check": "node scripts/test_new.mjs && node scripts/test_setup.mjs && node scripts/test_pairs.mjs && node scripts/test_feed.mjs && astro build && node scripts/check_sitemap.mjs && node scripts/check.mjs && node --test scripts/test_bm25s.mjs",
     "tags": "node scripts/tags.mjs",
     "new": "node scripts/new.mjs",
@@ -23,10 +24,15 @@
     "@astrojs/sitemap": "^3.2.1",
     "astro": "^5.1.0",
     "js-yaml": "4.3.3",
+    "mdast-util-to-string": "4.0.0",
     "parse5": "8.1.1",
-    "unified": "11.0.5",
-    "remark-parse": "11.0.0",
     "remark-gfm": "4.0.1",
-    "mdast-util-to-string": "4.0.0"
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.3.11",
+    "@types/js-yaml": "4.0.9",
+    "typescript": "5.9.3"
   }
 }

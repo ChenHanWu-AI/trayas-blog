@@ -85,7 +85,11 @@ scenario: inspection
                 row = next(a for a in rows if a['url'] == base+'harness/other/')
                 assert row['seriesTitle'] == series['field-notes']['title']
                 reader = base+'series/field-notes/00/'
-                assert series['field-notes']['chapters'][0]['reader'] == reader
+                chapter = series['field-notes']['chapters'][0]
+                assert chapter['reader'] == reader
+                # An article title must replace the planned outline label in its own language.
+                assert chapter['title'] == row['title'] == doc(reader).select_one('article.post h1').get_text(strip=True)
+                assert chapter['title'] != ('起点' if lang == 'zh' else 'Start')
                 info = json.loads(doc(reader).select_one('article.post')['data-reading'])
                 assert info['seriesId'] == 'field-notes' and info['chapter'] == 0
                 assert info['solutions'] == ['field-project']

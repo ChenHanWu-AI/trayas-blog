@@ -20,6 +20,7 @@ const properties = {
   ...Object.fromEntries(Object.entries(choices).map(([k,values])=>[k,{type:'string',enum:values}]))
 };
 const tags = 'b strong i em small mark u s sub sup ruby rt rp br code pre p ul ol li blockquote table thead tbody tr td th';
+const allowedTags = new Set(tags.split(' '));
 export const editSchema = {
   type:'object', additionalProperties:false, required:['revision'],
   properties:{
@@ -116,7 +117,7 @@ function render(text:string) {
       checkValue(stack.length>1 && parent.localName===name,'Unbalanced markup');
       stack.pop();
     } else {
-      checkValue(parent.namespaceURI==='http://www.w3.org/1999/xhtml' && tags.split(' ').includes(name),'Unsupported markup');
+      checkValue(parent.namespaceURI==='http://www.w3.org/1999/xhtml' && allowedTags.has(name),'Unsupported markup');
       const child=document.createElement(name);
       parent.append(child);
       if (name!=='br') stack.push(child);
@@ -222,8 +223,10 @@ function applyStyle(node:HTMLElement, style:Record<string,any>, id:string, undo:
 
 // Correction is scoped to one value on the same target. Text comparisons grant no HTML privileges.
 const plain = (s:string) => s.replace(/<[^<>]*>/g,'').trim();
-const simpleMarkup = (s:string) => (s.match(/<[^<>]*>/g) || []).every(tag=>
-  tags.split(' ').includes(tag.replace(/^<\/?|>$/g,'')));
+function simpleMarkup(text: string) {
+  const markup = text.match(/<[^<>]*>/g);
+  return markup === null || markup.every(tag => allowedTags.has(tag.replace(/^<\/?|>$/g, '')));
+}
 export type Correction = {revision:number; target:string} & (
   {field:'style'; property:string; exactNumber?:number} | {field:'replace'|'after'}
 );
@@ -341,7 +344,7 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
     const visible=displayed.textContent||'', text=p.textContent||'';
     const owner=notes.get(p);
     // Read the actual text runs. An outer span may be overridden by an inner edit.
-    const styles=[];
+    const styles: Array<ReturnType<typeof appearance> & {start: number; text: string}> = [];
     const walker=document.createTreeWalker(displayed,NodeFilter.SHOW_TEXT);
     let offset=0;
     for (let t=walker.nextNode();t && styles.length<8;t=walker.nextNode()) {
@@ -425,7 +428,7 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
         font:s.fontSize,lineHeight:s.lineHeight,hidden:!node.offsetWidth,
         grid:node.matches('section,.layer-index,.page-body')||undefined}];
     }));
-    const blocks=[];
+    const blocks: Array<ReturnType<typeof describe>> = [];
     selected=hasSelection ? 'unsupported' : '';
     const entries=blocksInBody();
     for (const p of entries) {
@@ -506,7 +509,13 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
       const used=new Set<string>();
       const width=document.documentElement.scrollWidth;
       const previous=lastTarget, previousRange=recent;
-      const outcomes=[];
+      const outcomes: Array<{
+        id: string;
+        operation: 'append' | 'replace' | 'style';
+        actual: Record<string, string | number>;
+        visible: boolean;
+        status: 'adapted' | 'applied';
+      }> = [];
       const affected:string[]=[];
       const anchorsBefore=new Map([...targets].map(([key,t])=>{
         if (t.block) rebind(t);

@@ -78,6 +78,13 @@ export function chunkHits(index, query, accept = () => true) {
 
 // Reciprocal rank fusion, one vote per article per list.
 export function searchBoth(index, query, accept = () => true) {
+  /**
+   * @type {Map<number, {
+   *   id: number, score: number, fusion: number, weak: boolean,
+   *   chunk?: import('./sections.mjs').Passage, fragment?: string,
+   *   sections: {anchor: string, path: string, weak: boolean}[]
+   * }>}
+   */
   const byId = new Map()
   passages(index,query,accept).forEach(({id,score,weak},i) =>
     byId.set(id,{id,score,weak:!!weak,sections:[],fusion:1/(61+i)}))

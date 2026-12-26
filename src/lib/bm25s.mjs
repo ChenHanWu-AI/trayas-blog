@@ -21,6 +21,7 @@ export function plainText(markdown) {
     .replace(/\s+/g, ' ').trim()
 }
 
+/** @param {{title: string, tags: string[], text: string, seriesTitle?: string, summary?: string, description?: string}} post */
 export function articleRow(post) {
   const description = [...new Set([post.description, post.summary].filter(Boolean))].join(' ')
   return { title: post.title, ...(post.seriesTitle && {seriesTitle:post.seriesTitle}), tags: post.tags, description, body: plainText(post.text) }

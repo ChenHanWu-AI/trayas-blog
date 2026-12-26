@@ -1,8 +1,26 @@
-"""Single-entry Echo edit regression. Mock only /status and /turn, no cloud or credentials."""
+"""Single-entry Echo edit regression with local fixtures for model and comments."""
 import json
 import os
 from playwright.sync_api import expect, sync_playwright
 from test_browser import action, BASE, API
+
+
+def check_text_corrections(page):
+    """Exercise the actual retry guard, independently of model phrasing."""
+    results = page.evaluate("""async () => {
+      const {withinCorrection} = await import('/src/lib/echo/editor.ts')
+      const scope = {revision: 2, target: 'b1', field: 'after'}
+      const edit = after => ({revision: 2, changes: [{target: 'b1', after}]})
+      const original = edit('<strong>Note')
+      return Object.fromEntries([
+        'Note', '<em>Note</em>', '<em class="x">Note</em>', '<other>Note</other>',
+        'Different', ''
+      ].map(text => [text, withinCorrection(scope, original, edit(text))]))
+    }""")
+    assert results == {
+        'Note': True, '<em>Note</em>': True, '<em class="x">Note</em>': False,
+        '<other>Note</other>': False, 'Different': False, '': False,
+    }, results
 
 
 def check(browser, width, prefix):
@@ -26,12 +44,22 @@ def check(browser, width, prefix):
         r.fulfill(json=replies.pop(0), headers=headers)
 
     page.route(API+'/**', route)
+    # The admin suite can leave approved comments. Wait for a known comment
+    # before taking whole-article snapshots, including the non-editable area.
+    def comments(route):
+        assert route.request.post_data_json['action'] == 'list'
+        route.fulfill(json={'items': [{'nick': 'Reader', 'created_at': '2026-01-01',
+                                       'content': 'Read-only fixture', 'pinned': False}]})
+
+    page.route(BASE+'/local-comments', comments)
     panel = page.locator('#echo-local')
     output = panel.locator('output')
     undo = panel.locator('.echo-restore button')
     note = page.locator('[data-echo-patch]')
     def visit(path):
         page.goto(BASE+prefix+path)
+        if page.locator('article.post').count():
+            expect(page.locator('article.post .comments p')).to_have_text('Read-only fixture')
         panel.locator('.echo-toggle').click()
         expect(panel.locator('input')).to_be_visible()
         assert page.locator('#echo-patch').count()==0
@@ -62,6 +90,7 @@ def check(browser, width, prefix):
             assert '未应用' in output.inner_text() or 'not applied' in output.inner_text()
 
     visit('/')
+    check_text_corrections(page)
     color = page.evaluate('getComputedStyle(document.body).backgroundColor')
     state = panel.locator('.echo-edit-state')
     expect(state).to_have_attribute('data-state','ready')

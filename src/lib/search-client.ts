@@ -22,7 +22,7 @@ export async function loadSearch(en: boolean) {
   return (query: string) => [
     ...searchBoth(posts, query).map(({ id, chunk, fragment, fusion, weak, sections }) => {
       const row = posts.rows[id] as Item;
-      const it = fragment ? { ...row, url: row.url + fragment, section: chunk.path, body: plainText(chunk.text) } : row;
+      const it = fragment && chunk ? { ...row, url: row.url + fragment, section: chunk.path, body: plainText(chunk.text) } : row;
       const links = sections.map(({anchor,path,weak}) => ({
         title: path, url: row.url + '#' + encodeURIComponent(anchor), weak
       }));

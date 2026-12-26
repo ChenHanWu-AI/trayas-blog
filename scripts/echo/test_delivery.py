@@ -207,6 +207,6 @@ def exercise(browser):
 
 if __name__ == '__main__':
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL","chrome"))
+        browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL") or None)
         exercise(browser)
         browser.close()

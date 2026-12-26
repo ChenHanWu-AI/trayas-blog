@@ -128,7 +128,8 @@ if __name__=='__main__':
                 env['TRAYAS_ADMIN_PASSWORD']=password
                 test(browser,password)
                 browser.close()
-            for script in ('test_voice.py','test_admin.py','test_browser.py'):
+            for script in ('test_voice.py', 'test_admin.py', 'test_browser.py',
+                           'test_delivery.py', 'test_patch_lab.py'):
                 subprocess.run([sys.executable,'-X','utf8','-B','scripts/echo/'+script],env=env,check=True)
         finally:
             for proc in processes:

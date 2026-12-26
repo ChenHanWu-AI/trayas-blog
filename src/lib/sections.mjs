@@ -3,9 +3,12 @@ import markdown from 'remark-parse'
 import gfm from 'remark-gfm'
 import { toString } from 'mdast-util-to-string'
 const parser = unified().use(markdown).use(gfm)
+/** @typedef {{ start: number, end: number, anchor: string, path: string, text: string }} Passage */
 // Keep fenced code, GFM tables, lists and other top-level nodes intact.
 export function splitSections(text, headings, size = 1600) {
-  const chunks = [], path = []
+  /** @type {Passage[]} */
+  const chunks = []
+  const path = []
   const tree = parser.parse(text)
   const slugs = new Map()
   let ordinal = 0

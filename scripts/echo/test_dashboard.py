@@ -8,16 +8,17 @@ import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
-origin = 'http://127.0.0.1:48773'
+preview_port = int(os.getenv('PUBLIC_ECHO_PORT', '48773'))
+origin = f'http://127.0.0.1:{preview_port}'
 
 
 def test(browser, password):
     anon = browser.new_context()
     assert anon.request.get(origin+'/admin/').status == 401
     assert anon.request.get(origin+'/admin/stats').status == 401
-    assert anon.request.post('http://127.0.0.1:48772/settings',headers={'Origin':origin},
+    assert anon.request.post(f'http://127.0.0.1:{preview_port-1}/settings',headers={'Origin':origin},
                              data={'action':'clear'}).status==403
-    assert anon.request.post('http://127.0.0.1:48772/settings',headers={'Origin':origin},
+    assert anon.request.post(f'http://127.0.0.1:{preview_port-1}/settings',headers={'Origin':origin},
                              data={'action':'getHotwords'}).status==403
     reader = anon.new_page()
     reader.goto(origin+'/harness/agent-runtime/')
@@ -87,7 +88,7 @@ def test(browser, password):
 
 if __name__=='__main__':
     import socket
-    for port in (48772,48773):
+    for port in (preview_port-1,preview_port):
         with socket.socket() as check:
             check.bind(('127.0.0.1', port))
     with tempfile.TemporaryDirectory() as tmp:

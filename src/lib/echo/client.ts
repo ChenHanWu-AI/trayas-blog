@@ -196,7 +196,10 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
     if (task) return;
     const ctrl = task = new AbortController();
     indicate();
-    const expiry = setTimeout(() => ctrl.abort(),45000);
+    const trace={id:crypto.randomUUID(),stage:'prepare'};
+    const started=performance.now();
+    let outcome='completed';
+    const expiry = setTimeout(() => ctrl.abort(new DOMException('Deadline','TimeoutError')),45000);
     const micSignal=source==='addressed' ? audio?.signal : undefined;
     const canEdit=source==='typed' || !!micSignal;
     const signal=micSignal ? AbortSignal.any([ctrl.signal,micSignal]) : ctrl.signal;
@@ -205,9 +208,12 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
     facts.textContent='';
     show(tr('处理中…','Working…'));
     try {
-      const result = resume ? await echo.resume(ctrl.signal)
-        : await echo.start(question,selection,memory,signal,canEdit,demo,snapshot,source==='ordinary');
-      if (!result || signal.aborted) return;
+      const result = resume ? await echo.resume(ctrl.signal,trace)
+        : await echo.start(question,selection,memory,signal,canEdit,demo,snapshot,source==='ordinary',trace);
+      if (!result || signal.aborted) {
+        outcome=signal.aborted?'stopped':'handoff';
+        return;
+      }
       if (editState.dataset.state==='ready') {
         setEditState(resume ? 'resumed' : canEdit ? 'unused' : 'ordinary');
         if (result.answer && claimsEdit(result.answer)) {
@@ -237,6 +243,8 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
         last = Date.now();
       }
     } catch (e) {
+      outcome=signal.aborted || (e instanceof DOMException && e.name==='TimeoutError')
+        ? (task===ctrl && !micSignal?.aborted?'deadline':'stopped') : 'failed';
       if (task === ctrl) {
         leaving = false;
         echo.cancelPending();
@@ -248,6 +256,7 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
         ctrl.signal.aborted ? tr('操作已超时','Timed out') : String(e));
     } finally {
       clearTimeout(expiry);
+      console.debug('Echo',trace.id,trace.stage,outcome,Math.round(performance.now()-started));
       if (task === ctrl) {
         task = undefined;
         indicate();

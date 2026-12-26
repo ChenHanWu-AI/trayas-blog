@@ -31,7 +31,8 @@ const help: Record<string,string> = {
 type Tool = {name: string; description: string; inputSchema: any; execute: (args: any) => Promise<any>};
 type Call = {id: string; type: 'function'; function: {name: string; arguments: string}};
 type Turn = {role: string; content: string | null; tool_calls?: Call[]; tool_call_id?: string};
-type Run = {deadline:number; allowIgnore:boolean; facts:Facts; messages: Turn[]; seen: string[]; step: number; demo: string; question: string; summary?:string; priorRequest?:string};
+type Trace = {id:string; stage:string};
+type Run = {trace:Trace; deadline:number; allowIgnore:boolean; facts:Facts; messages: Turn[]; seen: string[]; step: number; demo: string; question: string; summary?:string; priorRequest?:string};
 type Pending = {run: Run; call: Call; href: string; language: string; expires: number; listening?: boolean};
 
 export async function post(path: string, body: string | ArrayBuffer, signal: AbortSignal, scene?: string) {
@@ -250,6 +251,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
     const outcome = result.blocked ? 'blocked' : result.error ? 'failed'
       : result.total === 0 ? 'empty' : 'verified';
     run.facts.events.push({tool:name, outcome, path:page.path});
+    console.debug('Echo',run.trace.id+'/'+run.step,'verify',outcome);
     if (!result.error && effect !== 'read') {
       delete run.facts.failure;
       if (effect === 'navigate' || effect === 'language') {
@@ -260,6 +262,19 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
     }
     const content = JSON.stringify({result,current:page,view:canEdit && ['edit','navigate','scroll','language'].includes(effect) ? snapshot() : undefined});
     run.messages.push({role:'tool',tool_call_id:call.id,content});
+  }
+
+  async function request(trace:Trace, step:number|'compact', body:string, signal:AbortSignal) {
+    const id=trace.id+'/'+step;
+    trace.stage='model';
+    const start=performance.now();
+    try {
+      const result=await post('turn',JSON.stringify({...JSON.parse(body),trace:id}),signal);
+      trace.stage='decision';
+      return result;
+    } finally {
+      console.debug('Echo',id,'model',signal.aborted?'aborted':trace.stage==='model'?'failed':'received',Math.round(performance.now()-start));
+    }
   }
 
   // A local argument cannot be carried into a new document by the serialized transcript.
@@ -280,7 +295,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       const before = location.href;
       const body = requestBody(messages,last ? [] : correction || recheckingAccess ? available.filter(t=>t.function.name==='edit_view') : available,run.summary);
       if (!body) throw Error(tr('资料过多，请缩小范围。','Too much context. Narrow the request.'));
-      const reply = run.demo ? demoStep(run) : await post('turn',body,signal);
+      const reply = run.demo ? demoStep(run) : await request(run.trace,run.step+1,body,signal);
       signal.throwIfAborted();
       run.step++;
       if (!reply.tool_calls?.length) {
@@ -366,7 +381,11 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       }
       signal.throwIfAborted();
       if (recheckingAccess) run.facts.repaired=true;
+      run.trace.stage='tool';
+      const started=performance.now();
       const result = await tool.execute(args);
+      console.debug('Echo',run.trace.id+'/'+run.step,name,result.error?'rejected':'returned',Math.round(performance.now()-started));
+      run.trace.stage='verify';
       signal.throwIfAborted();
       if (effect === 'edit' && result.error) {
         if (!correction && result.correction) {
@@ -448,7 +467,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
 
   return {
     restore:view.restore, multiBatch:view.multiBatch,
-    async start(question: string, selection: string, memory: PageMemory, signal: AbortSignal, canEdit:boolean, demo = '', quote?: Quote, ordinaryVoice=false) {
+    async start(question: string, selection: string, memory: PageMemory, signal: AbortSignal, canEdit:boolean, demo:string, quote:Quote|undefined, ordinaryVoice:boolean, trace:Trace) {
       const deadline=Date.now()+45000;
       origin=quote;
       hadSelection=!!selection;
@@ -475,18 +494,18 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       let page=await observePage();
       const context=demo ? {history:[],summary:undefined,historyTruncated:false} : await memory.prepare(
         {prompt,page,question,tools:canEdit?tools:tools.filter(t=>t.function.name!=='edit_view')},
-        (body,abort)=>post('turn',body,AbortSignal.any([abort,AbortSignal.timeout(10000)])),signal);
+        (body,abort)=>request(trace,'compact',body,AbortSignal.any([abort,AbortSignal.timeout(10000)])),signal);
       signal.throwIfAborted();
       if (context.summary || context.historyTruncated) page=await observePage();
       const {summary,...recent}=context;
       // Keep page data and conversation history separate from the live user turn.
       const observation={...page,...recent};
-      return loop({deadline,allowIgnore:ordinaryVoice,facts:{events:[],hasSelection:!!selection},question,demo,summary,seen:[],step:0,messages:[
+      return loop({trace,deadline,allowIgnore:ordinaryVoice,facts:{events:[],hasSelection:!!selection},question,demo,summary,seen:[],step:0,messages:[
         {role:'system',content:prompt},{role:'user',content:JSON.stringify(observation)},
         {role:'user',content:JSON.stringify({text:question})}
       ]},signal,canEdit);
     },
-    async resume(signal: AbortSignal) {
+    async resume(signal: AbortSignal,trace:Trace) {
       sessionStorage.removeItem('trayas.echo.pending.v1');
       const raw = sessionStorage.getItem(pendingKey);
       sessionStorage.removeItem(pendingKey);
@@ -496,6 +515,9 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       if (!Array.isArray(pending.run?.facts?.events) || navigation?.type !== 'navigate' || !Number.isFinite(pending.expires) || pending.expires < Date.now() || pending.href !== location.href ||
           pending.language !== lang || !document.querySelector('main'))
         throw Error(tr('页面已变化，后续操作已停止。','Page changed. Remaining actions stopped.'));
+      if (/^[a-f0-9-]{36}$/.test(pending.run.trace?.id)) trace.id=pending.run.trace.id;
+      trace.stage='landing';
+      pending.run.trace=trace;
       const remaining=pending.run.deadline-Date.now();
       if (!Number.isFinite(remaining) || remaining<=0) throw Error(tr('操作已超时','Timed out'));
       signal=AbortSignal.any([signal,AbortSignal.timeout(Math.min(45000,remaining))]);

@@ -10,6 +10,7 @@ if not 1025 <= PORT <= 65535: raise ValueError("Invalid Echo port")
 import re
 import sys
 import threading
+from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -79,20 +80,53 @@ def decide(key, data):
                    max_tokens=1024 if can_edit else 240, messages=body["messages"])
     if body.get("tools"):
         request["tools"] = body["tools"]
+    payload = json.dumps(request).encode()
+    trace = body.get("trace")
+    stats = {"trace": trace if isinstance(trace, str) and re.fullmatch(
+        r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/(?:compact|[0-9]{1,6})", trace) else None,
+        "bytes": len(payload)}
+    started = mark = monotonic()
+    phase = "connect"
+
+    def advance(next_phase):
+        nonlocal mark, phase
+        now = monotonic()
+        stats[phase + "Ms"] = round((now - mark) * 1000)
+        mark, phase = now, next_phase
+
     conn = http.client.HTTPSConnection("api.deepseek.com", timeout=30)
     try:
-        conn.request("POST", "/chat/completions", json.dumps(request).encode(),
+        conn.connect()
+        advance("send")
+        conn.request("POST", "/chat/completions", payload,
                      {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+        advance("headers")
         response = conn.getresponse()
+        stats["status"] = response.status
         if response.status != 200:
             return {"error": "DeepSeek HTTP " + str(response.status)}
-        choice = json.loads(response.read())["choices"][0]
+        advance("read")
+        raw = response.read()
+        advance("decode")
+        choice = json.loads(raw)["choices"][0]
         if choice["finish_reason"] == "length":
+            phase = "truncated"
             return {"error": "Response truncated"}
         message = choice["message"]
-        return {"content": message.get("content"), "tool_calls": message.get("tool_calls", [])}
+        result = {"content": message.get("content"), "tool_calls": message.get("tool_calls", [])}
+        advance("complete")
+        return result
+    except Exception as exc:
+        stats["exception"] = type(exc).__name__
+        return {"error": "Local Echo request failed"}
     finally:
         conn.close()
+        stats.update(stage=phase, totalMs=round((monotonic()-started)*1000))
+        # Never include message text, headers, exception details or model arguments.
+        try:
+            print(json.dumps(stats), file=sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass  # A closed diagnostic stream must not change the model result.
 
 
 class Handler(BaseHTTPRequestHandler):

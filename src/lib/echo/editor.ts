@@ -626,7 +626,6 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
       return {changeId,applied:affected,outcomes,revision,undoDepth:history.length};
     } catch (e) {
       undo.reverse().forEach(fn=>fn());
-      if (args?.changes && args.revision===revision) failedAt=revision;
       const error=e instanceof Error ? e.message : 'Invalid edit';
       if (e instanceof InvalidValue && args.changes.length===1) {
         const node=targets.get(args.changes[0].target)!.node;
@@ -637,7 +636,7 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
   }
   window.addEventListener('pagehide',()=>restore(true));
   return {get revision(){return revision;},snapshot,edit,restore,inspect,begin:()=>{turn++;},
-    interrupted(before:number) {
+    markUncommitted(before:number) {
       if (history.length && revision===before) failedAt=revision;
     },
     multiBatch:()=>history.length>1 && history.at(-1)!.turn===history.at(-2)!.turn};

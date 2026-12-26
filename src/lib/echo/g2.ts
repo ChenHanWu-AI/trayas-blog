@@ -262,7 +262,6 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       delete run.facts.failure;
       if (effect === 'navigate' || effect === 'language') {
         run.facts.landing = page.path;
-        delete run.facts.emptySearch;
         if (result.path===page.path && result.lang===lang)
           confirm(run.trace,tr('已到达 ','Reached ')+page.path);
       } else if (effect==='search') {
@@ -295,6 +294,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
     const pages = (await catalog()).pages;
     const available=canEdit ? tools : tools.filter(t=>t.function.name!=='edit_view');
     let recheckingAccess=false;
+    let readError:string|undefined;
     let correction: {scope:Correction; previous:unknown; href:string; reason:string} | undefined;
     const rejected = (reason:string) => {
       run.trace.stage='verify';
@@ -314,7 +314,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       const reply = run.demo ? demoStep(run) : await request(run.trace,run.step+1,body,signal).catch(error=>{
         // No edit receipt in this interrupted turn. An older valid ID cannot stand in for it.
         if (canEdit && (!signal.aborted || signal.reason?.name==='TimeoutError'))
-          view.interrupted(revisionBefore);
+          view.markUncommitted(revisionBefore);
         throw error;
       });
       signal.throwIfAborted();
@@ -323,8 +323,11 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
         if (correction) return rejected(correction.reason);
         const answer = reply.content?.trim() ?? '';
         // A pending action failure or an empty verdict cannot override a browser observation.
-        if (run.facts.failure)
-          return {question:run.question,answer:tr('操作未通过验证，后续步骤未确认。','Action unverified. Remaining steps unconfirmed.')+(run.facts.failure.reason ? ' '+run.facts.failure.reason : '')};
+        if (run.facts.failure || readError) {
+          run.trace.unverified=true;
+          const reason=run.facts.failure?.reason ?? readError;
+          return {question:run.question,answer:tr('操作未通过验证，后续步骤未确认。','Action unverified. Remaining steps unconfirmed.')+(reason ? ' '+reason : '')};
+        }
         if (answer==='IGNORE' && run.trace.confirmed)
           return {question:run.question,answer:run.trace.confirmed};
         if (answer==='IGNORE' && !run.allowIgnore)
@@ -413,7 +416,10 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       console.debug('Echo',run.trace.id+'/'+run.step,name,result.error?'rejected':'returned',Math.round(performance.now()-started));
       run.trace.stage='verify';
       signal.throwIfAborted();
+      // A read failure affects delivery, not permission to try a different source.
+      readError=effect==='read' ? result.error : undefined;
       if (effect === 'edit' && result.error) {
+        if (args.changes) view.markUncommitted(revisionBefore);
         if (!correction && result.correction) {
           correction={scope:result.correction,previous:args,href:before,reason:result.error};
           await observe(run,call,{...result,hint:'本批已回滚。可按 correction 仅修正一次同一目标同一字段的格式，保留文字、明确数值和原意。不可换属性、改效果或放宽权限，不能满足则停止。'},canEdit);
@@ -555,6 +561,8 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       origin=undefined;
       focused=undefined;
       hadSelection=false;
+      // Only a new document supplies an independent set of article candidates.
+      delete pending.run.facts.emptySearch;
       await observe(pending.run,pending.call,{path:location.pathname,lang});
       pending.run.messages[0]={role:'system',content:system+'\n已进入新文档。只继续阅读或导航。priorRequest 只供理解指代，禁止补做旧任务。仅当 text 是对 priorRequest 的补答时，继续该请求中尚未完成的步骤。取消或改口以 text 为准。若还要修改，请提示在当前页以 Echo 开头重说或输入文字。'};
       pending.run.messages[1].content=JSON.stringify({priorRequest:pending.run.priorRequest,selection:'',history:[],

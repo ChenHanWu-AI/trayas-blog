@@ -181,6 +181,13 @@ def exercise(browser, width):
     expect(output).to_contain_text("已停止后续操作")
     assert page.url.startswith(BASE+POST) and len(requests)==3
     assert json.loads(requests[-1]['messages'][-1]['content'])['result'].get('error') is None
+    for noop in (action("switch_language",language="zh",expectedPage="/"),action("navigate_page",page="home")):
+        visit("/")
+        ask("在本页搜索后保持当前页面，再打开搜索结果",action("open_search",query="zxqwv9834621"),
+            noop,action("open_article",url=POST))
+        expect(output).to_contain_text("已停止后续操作")
+        assert page.url==BASE+"/" and len(requests)==3
+        assert json.loads(requests[-1]['messages'][-1]['content'])['result']['path']=='/'
     visit(POST)
     ask("没有搜索结果就从文章目录打开算力文章", action("open_search",query="zxqwv9834621"),
         action("navigate_page",page="posts"),action("open_article",url="/compute/latency/"),

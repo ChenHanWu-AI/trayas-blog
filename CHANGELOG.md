@@ -1,6 +1,35 @@
-# Releases / 版本记录
+# Trayas Blog · Releases
 
-## Unreleased / 待发布
+## v2.0.0 — Echo
+
+**A bilingual static blog with an optional reading agent.** Select a passage, ask a follow-up, make a temporary edit and undo it. The static site still runs without a model or database.
+
+- **阅读** · 文章与章节共用 Markdown，栏目、系列和解决方案从内容生成。Echo 可读取已发布章节数与双语路径。
+- **交互** · 文字和可选本地语音共用工具循环。临时修改、撤销与执行回执在浏览器内工作。
+- **后台** · 本地统计、爬虫报告、评论管理和 Echo 配置。开源版入口为 `/admin/`，静态构建不包含后台。
+- **检索** · 浏览器、MCP 和 WebMCP 使用共享双语检索数据。目录状态、搜索和阅读器分别验收。
+
+[Architecture](docs/architecture.md) · [150 scenarios and five comparisons](docs/benchmarks/README.md) · [Local admin](docs/local-admin.md)
+
+### Upgrade from v1 / 升级
+
+1. Back up posts, assets and configuration. Merge in a test branch. Keep your domain and author settings in [site.config.mjs](site.config.mjs).
+2. 核对双语标签、系列编号和文章关联。新检出执行 `npm ci`、`npm run check`、`npm run guard`。使用 MCP 时还需执行 `npm --prefix packages/mcp-server ci` 并重启服务。
+3. Publish only `dist/` at the domain root. Echo is opt-in. Initialize the local dashboard immediately on a trusted machine. Do not expose preview ports.
+4. 保留上一版静态产物，出现问题时重新发布该产物。测试旧代码请使用独立目录，避免覆盖新稿。
+
+### Engineering milestones
+
+| Stage | Shipped work | Evidence |
+|---|---|---|
+| Speech & routing | Browser probes, local recognition, deduplication | [Routing](docs/echo/routing/README.md) |
+| G2–G4 | Navigation, page facts, tool feedback | [Experiments](docs/echo/G4.md) |
+| S0–S5 | Scope, selection, edits, undo, context | [Patch lab](docs/echo/patch-lab.md) |
+| Reliability | Transport diagnostics, confirmed effects, revision IDs, output budgets and bounded correction | [Browser tests](scripts/echo/test_delivery.py) |
+| Catalog | Published counts, language pairs and retrieval | [Matched results](docs/benchmarks/pairs.csv) |
+
+### Earlier changes since v1.0.0 / 1.x 增量记录
+
 
 - 复用构建期栏目导航与知识块，固定同日文章顺序，压缩重复正文。MCP uses precomputed passage offsets. Rebuild and restart MCP after upgrading. [Capacity measurements](docs/capacity-test.md).
 

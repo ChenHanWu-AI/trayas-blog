@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.14.0'
+          node-version: '22.24.0'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -31,5 +31,9 @@ jobs:
       - run: npm run test:skills
       - run: npm --prefix packages/mcp-server test
       - run: python scripts/test_search.py
+      - run: python docs/benchmarks/check.py
+      - run: node --experimental-strip-types --test scripts/echo/test_run_facts.mjs
       - run: python scripts/test_webmcp.py
+        env:
+          BROWSER_CHANNEL: chrome
       - run: python -B scripts/echo/test_dashboard.py

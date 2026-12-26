@@ -46,4 +46,3 @@ if __name__ == '__main__':
             passed = row['p'] >= 0.5
             pred = classify(session, row['text'], row.get('context')) if passed else 'O'
             print(json.dumps(dict(id=row['id'], passed=passed, pred=pred)), file=out, flush=True)
-

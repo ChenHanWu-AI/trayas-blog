@@ -2,6 +2,8 @@
 
 [问题与预期](plan.csv) · [320 次运行](runs.csv) · [分类成绩](summary.csv) · [配对](pairs.csv) · [改善与回退](changes.csv)
 
+![Task outcomes](results.svg)
+
 **139/150** first attempts · **27/30** held out · **1.52 s** median scenario duration.
 
 本地开发快照 New 使用更新前已启动的 Python 服务。此成绩描述当时的实验条件。2.0 发布包已更换后台路径，尚未在重启后的后端上复跑云端全套。

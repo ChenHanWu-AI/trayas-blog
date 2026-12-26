@@ -11,7 +11,7 @@ export const effects = {
 export type Effect = typeof effects[keyof typeof effects];
 export type Facts = {
   landing?: string;
-  failure?: { signature:string; href:string; retryable:boolean };
+  failure?: { signature:string; href:string; retryable:boolean; reason?:string };
   emptySearch?: boolean;
   repaired?: boolean;
   hasSelection?: boolean;
@@ -41,6 +41,13 @@ export function needsDelivery(f:Facts, answer:string) {
 }
 
 const bytes = (s:string) => new TextEncoder().encode(s).length;
+const maxRequestBytes=384000;
+
+// Keep optional diagnostics from displacing any user or tool content.
+export function withTrace(body:string, id:string) {
+  const traced=JSON.stringify({...JSON.parse(body),trace:id});
+  return bytes(traced)<=maxRequestBytes ? traced : body;
+}
 
 // Preserve the original transcript and tool-call pairing. Shrink only the copy sent upstream.
 export function requestBody(messages: {role:string;content:string|null}[], tools:unknown[], summary?:string) {
@@ -74,5 +81,5 @@ export function requestBody(messages: {role:string;content:string|null}[], tools
     body = encode();
     if (bytes(body) <= 320000) break;
   }
-  return bytes(body) <= 384000 ? body : undefined;
+  return bytes(body) <= maxRequestBytes ? body : undefined;
 }

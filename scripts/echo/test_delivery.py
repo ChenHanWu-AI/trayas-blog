@@ -34,8 +34,8 @@ def exercise(browser):
 
     page.route(API+'/**',route)
 
-    def visit():
-        assert page.goto(BASE+POST).ok
+    def visit(path=POST):
+        assert page.goto(BASE+path).ok
         expect(panel.locator('.echo-mode')).not_to_be_empty()
         toggle.click()
 
@@ -101,6 +101,27 @@ def exercise(browser):
     print('PASS initial failure, disconnect after edit, trace pairing and deliberate stop')
     visit()
     done = {'content':'ok'}
+    receipts = panel.locator('.echo-receipt')
+    ask(dark,dict(content='IGNORE'))
+    expect(output).to_contain_text('已调整')
+    expect(receipts).to_contain_text('背景色')
+    visit()
+    page.route("**/search-index.json", lambda r:r.fulfill(status=503))
+    for prefix in ([],[dark]):
+        visit()
+        ask(*prefix, action('open_search',query='Harness'), dict(content='所有步骤成功。'))
+        expect(output).to_contain_text('未通过验证')
+        assert logs[-1].split()[-2]=='failed',logs[-2:]
+        if prefix:
+            expect(receipts).to_contain_text('背景色')
+            expect(state).to_have_attribute('data-state','applied')
+        if page.locator('#search-modal').is_visible():
+            page.locator('#search-input').press('Escape')
+        ask(done)
+        assert '所有步骤成功' not in json.dumps(requests[0],ensure_ascii=False)
+    page.unroute("**/search-index.json")
+    print('PASS confirmed action survives IGNORE, failed action overrides model claims and stays out of memory')
+    visit()
     def change(rev,size):
         return action('edit_view',revision=rev,changes=[dict(target='article',style=dict(fontSize=size))])
     ask(change(0,19),done)
@@ -108,7 +129,6 @@ def exercise(browser):
     ask(change(1,23),done)
     current=json.loads(requests[-1]['messages'][-1]['content'])['result']['changeId']
     assert older!=current
-    ask('disconnect')  # no third change was committed
     html=page.locator('article.post').evaluate('el=>el.outerHTML')
     for extra in ({}, {'changeId':current+1}, {'changeId':older}):
         ask(action('edit_view',revision=2,undo='last',**extra))
@@ -120,10 +140,23 @@ def exercise(browser):
     ask(action('edit_view',revision=3,undo='last',changeId=current))
     expect(state).to_have_attribute('data-state','rejected')
     expect(page.locator('article.post')).to_have_css('font-size','19px')
-    print('PASS change identity, unknown change, stale same-target undo and replay')
+    ask('disconnect')  # The next edit never reached the browser.
+    ask(action('edit_view',revision=3,undo='last',changeId=older))
+    expect(state).to_have_attribute('data-state','rejected')
+    expect(page.locator('article.post')).to_have_css('font-size','19px')
+    assert json.loads(requests[0]['messages'][1]['content'])['view']['failedEdit']
+    panel.locator('.echo-restore button').first.click()
+    expect(state).to_have_attribute('data-state','restored')
+    expect(page.locator('article.post')).not_to_have_css('font-size','19px')
+    # A disconnected final reply must not block undo of a confirmed edit.
+    ask(change(4,20),'disconnect')
+    ask(action('edit_view',revision=5,undo='last',changeId=5),done)
+    expect(state).to_have_attribute('data-state','restored')
+    print('PASS change identity, missing turn with real previous ID, manual recovery and replay')
     visit()
     ask(change(0,500))
     expect(output).to_contain_text('13 to 32')
+    assert 'verify failed' in logs[-1],logs[-2:]
     assert len(requests)==1
     ask(change(0,'21px'),change(0,24))
     expect(state).to_have_attribute('data-state','rejected')
@@ -139,6 +172,21 @@ def exercise(browser):
     ask(action('edit_view',revision=1,changes=[dict(target='article',style=dict(fontWeight='bold'))]),
         action('edit_view',revision=1,changes=[dict(target='article',style=dict(fontWeight='700'))]),done)
     expect(page.locator('article.post')).to_have_css('font-weight','700')
+    for path,target,key,invalid,raw,wrong,correct in [
+            ('/','columns','gridColumns',8,'3',1,3),
+            (POST,'article','fontWeight',900,700,'400','700')]:
+        visit(path)
+        def style(v):
+            return action('edit_view',revision=0,changes=[dict(target=target,style={key:v})])
+        ask(style(invalid))
+        expect(state).to_have_attribute('data-state','rejected')
+        ask(style(raw),style(wrong))
+        expect(state).to_have_attribute('data-state','rejected')
+        ask(style(raw),style(correct),done)
+        expect(state).to_have_attribute('data-state','applied')
+        last_tool=next(m for m in reversed(requests[-1]['messages']) if m['role']=='tool')
+        result=json.loads(last_tool['content'])['result']
+        assert str(result['outcomes'][0]['actual'][key])==str(correct)
     print('PASS no property substitution, retargeting or numeric drift on repair')
     page.close()
 

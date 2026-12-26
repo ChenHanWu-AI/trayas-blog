@@ -105,7 +105,8 @@ def exercise(browser, width):
     assert page.url == BASE + POST
     assert not json.loads(requests[0]["messages"][1]["content"])["selection"]
     ask("打开不存在的页", action("navigate_page", page="/missing/"), {"content": "unavailable"})
-    expect(output).to_have_text("unavailable")
+    expect(output).to_contain_text("未通过验证")
+    expect(output).to_contain_text("Unknown public destination")
     assert "error" in json.loads(requests[-1]["messages"][-1]["content"])["result"]
     assert page.url == BASE + POST
     ask("读目录", *[action("get_current_article") for _ in range(3)], {"content": "bounded"})
@@ -173,6 +174,20 @@ def exercise(browser, width):
         action("open_article", url="/compute/latency/"))
     expect(output).to_contain_text("已停止后续操作")
     assert page.url == BASE + POST and len(requests) == 2
+    visit(POST)
+    ask("搜索后定位再开首篇", action("open_search",query="zxqwv9834621"),
+        action("jump_to_section",id=page.locator("article h2").first.get_attribute("id")),
+        action("open_article",url="/compute/latency/"))
+    expect(output).to_contain_text("已停止后续操作")
+    assert page.url.startswith(BASE+POST) and len(requests)==3
+    assert json.loads(requests[-1]['messages'][-1]['content'])['result'].get('error') is None
+    visit(POST)
+    ask("没有搜索结果就从文章目录打开算力文章", action("open_search",query="zxqwv9834621"),
+        action("navigate_page",page="posts"),action("open_article",url="/compute/latency/"),
+        {"content":"catalog OK"})
+    expect(output).to_have_text("catalog OK")
+    assert page.url==BASE+"/compute/latency/"
+    expect(page.locator('.echo-receipt')).to_contain_text('/compute/latency/')
     visit(POST)
     page.route("**/search-index.json", lambda r:r.fulfill(status=503),times=1)
     ask("搜索失败也要回首页",action("open_search",query="Harness"),action("navigate_page",page="home"))

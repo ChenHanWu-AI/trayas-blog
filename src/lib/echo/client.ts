@@ -21,11 +21,12 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
   }, listening => { resumeMic = listening && allowResume && !document.hidden; }, count => {
     actions.hidden = count===0;
     turnButton.hidden=!echo.multiBatch();
-  },()=>readingQuote,()=>lastQuote, (state,receipt) => {
+  },()=>readingQuote,()=>lastQuote, state => {
     const prev = editState.dataset.state;
     setEditState(state==='rejected' && (prev==='applied' || prev==='restored') ? 'partial' : state);
-    if (receipt) facts.textContent=[facts.textContent,receipt].filter(Boolean).join(' · ');
     if (state==='restored') facts.textContent='';
+  }, receipt => {
+    facts.textContent=[facts.textContent,receipt].filter(Boolean).join(' · ');
   });
   const root = document.createElement('aside');
   root.id = 'echo-local';
@@ -214,6 +215,7 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
         outcome=signal.aborted?'stopped':'handoff';
         return;
       }
+      if (trace.unverified) outcome='failed';
       if (editState.dataset.state==='ready') {
         setEditState(resume ? 'resumed' : canEdit ? 'unused' : 'ordinary');
         if (result.answer && claimsEdit(result.answer)) {
@@ -237,7 +239,7 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
           (!readingQuote && snapshot===lastQuote && editState.dataset.state==='applied'))) {
         const state=editState.dataset.state;
         if (state==='restored') memory.changeFocus();
-        if (state!=='rejected') memory.remember(result.question,result.answer,
+        if (!trace.unverified && state!=='rejected') memory.remember(result.question,result.answer,
           state==='applied'||state==='restored' ? state : undefined);
         prior = !document.getElementById('search-modal')?.hidden ? 'search' : 'chat';
         last = Date.now();

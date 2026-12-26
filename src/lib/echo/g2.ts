@@ -2,7 +2,7 @@ import { createView, editSchema, withinCorrection, type Correction } from './edi
 import { captureRange, type Anchor } from './ranges';
 import { provideTools } from '../webmcp';
 import { bodyText, directoryFor } from '../webmcp-content';
-import { effects, type Facts, needsDelivery, permitted, requestBody } from './run-facts';
+import { effects, type Facts, needsDelivery, permitted, requestBody, withTrace } from './run-facts';
 import type { PageMemory } from './context';
 import { headingId, readingSection } from '../reading-position';
 
@@ -31,7 +31,7 @@ const help: Record<string,string> = {
 type Tool = {name: string; description: string; inputSchema: any; execute: (args: any) => Promise<any>};
 type Call = {id: string; type: 'function'; function: {name: string; arguments: string}};
 type Turn = {role: string; content: string | null; tool_calls?: Call[]; tool_call_id?: string};
-type Trace = {id:string; stage:string; confirmed?:string};
+type Trace = {id:string; stage:string; confirmed?:string; unverified?:boolean};
 export const newTrace = ():Trace => ({id:crypto.randomUUID(),stage:'prepare'});
 type Run = {trace:Trace; deadline:number; allowIgnore:boolean; facts:Facts; messages: Turn[]; seen: string[]; step: number; demo: string; question: string; summary?:string; priorRequest?:string};
 type Pending = {run: Run; call: Call; href: string; language: string; expires: number; listening?: boolean};
@@ -161,7 +161,11 @@ function demoStep(run: Run) {
 export function agent(search: (query: string) => Promise<unknown>, close: () => void,
   onLeaving: () => boolean, onLanding: (listening:boolean) => void, onHistory:(count:number)=>void,
   currentSelection:()=>Quote|undefined, lastSelection:()=>Quote|undefined,
-  onEdit:(state:'rejected'|'restored'|'applied',receipt?:string)=>void) {
+  onEdit:(state:'rejected'|'restored'|'applied')=>void, onReceipt:(text:string)=>void=()=>{}) {
+  function confirm(trace:Trace, receipt:string) {
+    trace.confirmed=receipt;
+    onReceipt(receipt);
+  }
   const view = createView(article,onHistory);
   let origin: Quote|undefined;
   let focused: Anchor|undefined;
@@ -253,19 +257,20 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       : result.total === 0 ? 'empty' : 'verified';
     run.facts.events.push({tool:name, outcome, path:page.path});
     console.debug('Echo',run.trace.id+'/'+run.step,'verify',outcome);
+    if (effect !== 'read') run.trace.unverified=!!result.error;
     if (!result.error && effect !== 'read') {
       delete run.facts.failure;
       if (effect === 'navigate' || effect === 'language') {
         run.facts.landing = page.path;
-        if (result.path===page.path && result.lang===lang)
-          run.trace.confirmed=tr('已到达 ','Reached ')+page.path;
-      } else if (effect==='search') {
-        run.trace.confirmed=tr('已搜索，结果数 ','Search results ')+result.total;
-      } else if (effect==='scroll' && page.sectionTitle) {
-        run.trace.confirmed=tr('已定位到 ','Reached section ')+page.sectionTitle;
         delete run.facts.emptySearch;
+        if (result.path===page.path && result.lang===lang)
+          confirm(run.trace,tr('已到达 ','Reached ')+page.path);
+      } else if (effect==='search') {
+        run.facts.emptySearch = result.total === 0;
+        confirm(run.trace,tr('已搜索，结果数 ','Search results ')+result.total);
+      } else if (effect==='scroll' && page.sectionTitle) {
+        confirm(run.trace,tr('已定位到 ','Reached section ')+page.sectionTitle);
       }
-      if (effect === 'search') run.facts.emptySearch = result.total === 0;
     }
     const content = JSON.stringify({result,current:page,view:canEdit && ['edit','navigate','scroll','language'].includes(effect) ? snapshot() : undefined});
     run.messages.push({role:'tool',tool_call_id:call.id,content});
@@ -276,7 +281,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
     trace.stage='model';
     const start=performance.now();
     try {
-      const result=await post('turn',JSON.stringify({...JSON.parse(body),trace:id}),signal);
+      const result=await post('turn',withTrace(body,id),signal);
       trace.stage='decision';
       return result;
     } finally {
@@ -286,11 +291,15 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
 
   // A local argument cannot be carried into a new document by the serialized transcript.
   async function loop(run: Run, signal: AbortSignal, canEdit=false) {
+    const revisionBefore=view.revision;
     const pages = (await catalog()).pages;
     const available=canEdit ? tools : tools.filter(t=>t.function.name!=='edit_view');
     let recheckingAccess=false;
     let correction: {scope:Correction; previous:unknown; href:string; reason:string} | undefined;
     const rejected = (reason:string) => {
+      run.trace.stage='verify';
+      run.trace.unverified=true;
+      console.debug('Echo',run.trace.id+'/'+run.step,'verify','failed');
       onEdit('rejected');
       return {question:run.question,answer:tr('本次修改未应用。','Edit not applied. ')+reason};
     };
@@ -302,12 +311,22 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       const before = location.href;
       const body = requestBody(messages,last ? [] : correction || recheckingAccess ? available.filter(t=>t.function.name==='edit_view') : available,run.summary);
       if (!body) throw Error(tr('资料过多，请缩小范围。','Too much context. Narrow the request.'));
-      const reply = run.demo ? demoStep(run) : await request(run.trace,run.step+1,body,signal);
+      const reply = run.demo ? demoStep(run) : await request(run.trace,run.step+1,body,signal).catch(error=>{
+        // No edit receipt in this interrupted turn. An older valid ID cannot stand in for it.
+        if (canEdit && (!signal.aborted || signal.reason?.name==='TimeoutError'))
+          view.interrupted(revisionBefore);
+        throw error;
+      });
       signal.throwIfAborted();
       run.step++;
       if (!reply.tool_calls?.length) {
         if (correction) return rejected(correction.reason);
         const answer = reply.content?.trim() ?? '';
+        // A pending action failure or an empty verdict cannot override a browser observation.
+        if (run.facts.failure)
+          return {question:run.question,answer:tr('操作未通过验证，后续步骤未确认。','Action unverified. Remaining steps unconfirmed.')+(run.facts.failure.reason ? ' '+run.facts.failure.reason : '')};
+        if (answer==='IGNORE' && run.trace.confirmed)
+          return {question:run.question,answer:run.trace.confirmed};
         if (answer==='IGNORE' && !run.allowIgnore)
           return {question:run.question,answer:tr('没有执行操作，请说明目标。','No action taken. Please clarify the target.')};
         // Re-evaluate a contradictory wake-word request only after successful reads.
@@ -410,8 +429,8 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
           const label=o.operation==='append'?tr('已追加批注','Note added'):o.operation==='replace'?tr('已替换文字','Text replaced'):tr('已调整','Styled');
           return (o.status==='adapted'?tr('已适配屏幕','Adapted to screen'):label)+(fields?' · '+fields:'');
         }).join(' / ');
-        run.trace.confirmed=result.restored ? tr('已执行撤销','Edit undone') : receipt;
-        onEdit(result.restored ? 'restored' : 'applied',receipt);
+        onEdit(result.restored ? 'restored' : 'applied');
+        confirm(run.trace,result.restored ? tr('已执行撤销','Edit undone') : receipt);
       }
       if (correction) {
         correction=undefined;
@@ -427,7 +446,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       if (result.error && effect !== 'read') {
         const transient = result.error === 'Search unavailable' ||
           result.error === 'Tool unavailable. Reload the page and try again.';
-        run.facts.failure = {signature,href:before,retryable:transient && !run.facts.failure && location.href === before};
+        run.facts.failure = {signature,reason:result.error,href:before,retryable:transient && !run.facts.failure && location.href === before};
       }
       if (!result.error || effect==='read') run.seen.push(sig);
       if (result.destination) {

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import {pageMemory} from '../../src/lib/echo/context.ts'
 import assert from 'node:assert/strict'
-import { effects, permitted, needsDelivery, requestBody } from '../../src/lib/echo/run-facts.ts'
+import { effects, permitted, needsDelivery, requestBody, withTrace } from '../../src/lib/echo/run-facts.ts'
 
 test('all effects on either language follow observed state, independent of phrasing', () => {
   assert.equal(Object.keys(effects).length,15)
@@ -138,4 +138,8 @@ test('UTF-8 limit, no silent truncation of user input', () => {
   const body = n => requestBody([{role:'user',content:'测'.repeat(n)}],[])
   assert.equal(JSON.parse(body(120000)).messages[0].content.length,120000)
   assert.equal(body(128000),undefined)
+  const border = requestBody([{role:'user',content:'x'.repeat(384000-body(0).length)}],[])
+  assert.equal(border.length,384000)
+  assert.equal(withTrace(border,'request/1'),border)
+  assert.equal(JSON.parse(withTrace(body(60),'request/2')).trace,'request/2')
 })

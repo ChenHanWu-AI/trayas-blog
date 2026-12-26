@@ -155,7 +155,9 @@ function applyStyle(node:HTMLElement, style:Record<string,any>, id:string, undo:
     const css=key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
     if (key==='gridColumns') {
       requireValid(node.matches('section,.layer-index,.page-body'),'gridColumns requires a grid-capable region');
-      checkValue(Number.isInteger(value) && value>=1 && value<=4,'gridColumns must be an integer from 1 to 4');
+      const {minimum,maximum}=properties.gridColumns;
+      checkValue(Number.isInteger(value) && value>=minimum && value<=maximum,
+        'gridColumns must be an integer from '+minimum+' to '+maximum);
       set('display','grid');
       set('grid-template-columns','repeat('+value+',minmax(0,1fr))');
     } else if (colors.includes(key)) {
@@ -228,11 +230,17 @@ export type Correction = {revision:number; target:string} & (
 function styleCorrection(property:string, raw:unknown) {
   if (!Object.hasOwn(properties,property)) return;
   const field='style' as const;
-  if (Object.hasOwn(ranges,property) && typeof raw==='string' && /\d/.test(raw)) {
-    const [min,max,unit]=ranges[property as keyof typeof ranges];
-    const value=raw.trim();
-    const n=Number(unit && value.endsWith(unit) ? value.slice(0,-unit.length) : value);
-    if (!Number.isFinite(n) || n<min || n>max) return;
+  const rule=(properties as Record<string,{type:string;minimum?:number;maximum?:number;enum?:string[]}>)[property];
+  const numericChoice=rule.enum?.every(v=>/^\d+$/.test(v));
+  if ((rule.minimum!==undefined || numericChoice) && /\d/.test(String(raw))) {
+    if (typeof raw!=='string' && typeof raw!=='number') return;
+    const unit=ranges[property as keyof typeof ranges]?.[2];
+    const value=String(raw).trim();
+    const decimal=unit && value.endsWith(unit) ? value.slice(0,-unit.length).trim() : value;
+    if (!/^[+-]?(?:\d*\.)?\d+$/.test(decimal)) return;
+    const n=Number(decimal);
+    if (numericChoice ? !rule.enum!.includes(String(n)) :
+        n<rule.minimum! || n>rule.maximum! || (rule.type==='integer' && !Number.isInteger(n))) return;
     return {field,property,exactNumber:n};
   }
   return {field,property};
@@ -272,7 +280,7 @@ export function withinCorrection(scope:Correction, previous:any, next:any) {
   const value=change[scope.field];
   if (scope.field==='style')
     return !!value && Object.keys(value).length===1 && Object.hasOwn(value,scope.property) &&
-      (scope.exactNumber===undefined || value[scope.property]===scope.exactNumber);
+      (scope.exactNumber===undefined || String(value[scope.property])===String(scope.exactNumber));
   return typeof value==='string' && value.length<=4000 && simpleMarkup(value) &&
     plain(value)===plain(previous.changes[0][scope.field]);
 }
@@ -489,7 +497,7 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
       if (args.undo!==undefined) {
         requireValid(args.changes===undefined && ['last','all','turn'].includes(args.undo) && history.length,'Nothing to undo');
         requireValid(args.undo==='all' || failedAt!==revision,
-          'The last edit failed. Nothing from it to undo. Use the local undo button for an earlier change.');
+          'No confirmed change from the failed request. Use the local undo button for an earlier change.');
         restore(args.undo==='turn'?'turn':args.undo==='all',args.target,args.changeId);
         return {restored:true,revision,undone:args.changeId};
       }
@@ -629,5 +637,8 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
   }
   window.addEventListener('pagehide',()=>restore(true));
   return {get revision(){return revision;},snapshot,edit,restore,inspect,begin:()=>{turn++;},
+    interrupted(before:number) {
+      if (history.length && revision===before) failedAt=revision;
+    },
     multiBatch:()=>history.length>1 && history.at(-1)!.turn===history.at(-2)!.turn};
 }

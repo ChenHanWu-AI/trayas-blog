@@ -16,7 +16,7 @@ const system = `你是双语博客 Echo。按用户语言简短回答。只有 t
 明确要求代操作才调用工具，每轮只调用一个。按顺序核对结果和当前页，完成后如实简述。工具返回 truncated 表示仅有部分资料，说明范围，不推断缺失部分。目标不唯一先问。临时失败且确认未生效最多再试一次。不得声称未执行的操作已完成。
 本站标签页是 tags。pages 中列出的目录可直接进入，即使目录条目数为零。不能操作浏览器本身。用户没指定哪一个目标时先问，不默认选当前栏目。前提不支持、未确认或页面已改变时，不执行依赖它的后续界面操作，先询问用户。用户明确允许替代方式时可按授权执行。`;
 const help: Record<string,string> = {
-  edit_view: '只在要求改变本站显示时调用。撤销 last 或 turn 必须从 recentEdits 或块的 lastChange 核对动作并复制 changeId，目标变更未发生或不能确认时不撤销，不可改用 all。undo:last 配合顶层 target 可撤销该块最近独立操作。undo:turn 撤回最近一次编辑请求。复制最新 view.revision，使用 changes 或 undo 二选一。段落取 view.selected 或明确指定的块，继续编辑参考 view.lastTarget 和 current，目标不明先问。仅改外观如 {"target":"b…","style":{"fontWeight":"700"}}，不重发文字，不写 HTML 属性。文字颜色用 style.color，#rrggbb，参考 computed 或页面背景，浅底用深色，深底用浅色，对比度至少 4.5。背景自动配字色。尺寸用 px 数字，行高无单位。样式也可用于 view.regions 的键，page 指网页，display 仅限 chapters/toc。改内容用 replace 传目标范围的新文字或 after 传下方注释，二选一。appendOnly 段不可替换。成功时简述，不重复执行。',
+  edit_view: '只在要求改变本站显示时调用。同一目标合并为一项，replace 可以同时带 style。无法实现时说明限制，不能用其他属性或隐藏代替删除。撤销 last 或 turn 必须从 recentEdits 或块的 lastChange 核对动作并复制 changeId，目标变更未发生或不能确认时不撤销，不可改用 all。undo:last 配合顶层 target 可撤销该块最近独立操作。undo:turn 撤回最近一次编辑请求。复制最新 view.revision，使用 changes 或 undo 二选一。段落取 view.selected 或明确指定的块，继续编辑参考 view.lastTarget 和 current，目标不明先问。仅改外观如 {"target":"b…","style":{"fontWeight":"700"}}，不重发文字，不写 HTML 属性。文字颜色用 style.color，#rrggbb，参考 computed 或页面背景，浅底用深色，深底用浅色，对比度至少 4.5。背景自动配字色。尺寸用 px 数字，行高无单位。样式也可用于 view.regions 的键，page 指网页，display 仅限 chapters/toc。改内容用 replace 传目标范围的新文字或 after 传下方注释，二选一。appendOnly 段不可替换。成功时简述，不重复执行。',
   navigate_page: '只在明确要求进入站内页面时用。问入口只给路径。home 首页、tags 标签列表、about 关于、series 系列目录、solutions 方案目录、posts 全部文章、privacy 隐私、contribute 投稿。栏目使用列表返回的路径。',
   switch_language: '只切换目标页语言。要先去别页时必须先到达。询问方法或翻译句子时不用。',
   open_search: '会打开面板。只用于查文章，关键词去掉后续操作，目标不明先问。',
@@ -397,7 +397,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       if (effect === 'edit' && result.error) {
         if (!correction && result.correction) {
           correction={scope:result.correction,previous:args,href:before,reason:result.error};
-          await observe(run,call,{...result,hint:'本批已回滚。可按 correction 仅修正一次指定目标的单个字段，保留文字和用户要求。若无法满足则停止。'},canEdit);
+          await observe(run,call,{...result,hint:'本批已回滚。可按 correction 仅修正一次同一目标同一字段的格式，保留文字、明确数值和原意。不可换属性、改效果或放宽权限，不能满足则停止。'},canEdit);
           continue;
         }
         return rejected(result.error);

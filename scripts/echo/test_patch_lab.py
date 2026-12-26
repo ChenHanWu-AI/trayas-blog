@@ -162,6 +162,9 @@ def check(browser, width, prefix):
         return action('edit_view',revision=rev,changes=[dict(target=target,**fields)])
     inline=attempt(1,replace=f'<span style="color:red">{translation}</span>')
     color=attempt(1,style=dict(color='#b91c1c'))
+    send(inline,attempt(1,style=dict(fontStyle='italic')),command='改成红色')
+    expect(state).to_have_attribute('data-state','rejected')
+    assert len(calls)==2 and json.loads(calls[1]['messages'][-1]['content'])['result']['correction']['property']=='color'
     send(inline,color,dict(content='done'),command='改成红色')
     context=json.loads(calls[0]['messages'][1]['content'])
     assert context['history'][-1]==dict(text=command,answer='done',outcome='applied')

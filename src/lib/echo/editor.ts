@@ -154,7 +154,7 @@ function applyStyle(node:HTMLElement, style:Record<string,any>, id:string, undo:
   for (const [key,value] of Object.entries(style)) {
     const css=key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
     if (key==='gridColumns') {
-      requireValid(node.matches('section,.layer-index,.page-body'));
+      requireValid(node.matches('section,.layer-index,.page-body'),'gridColumns requires a grid-capable region');
       checkValue(Number.isInteger(value) && value>=1 && value<=4,'gridColumns must be an integer from 1 to 4');
       set('display','grid');
       set('grid-template-columns','repeat('+value+',minmax(0,1fr))');
@@ -163,8 +163,11 @@ function applyStyle(node:HTMLElement, style:Record<string,any>, id:string, undo:
       set(css,value);
     } else if (Object.hasOwn(ranges,key)) {
       const [min,max,unit]=ranges[key as keyof typeof ranges];
-      requireValid(!page || key!=='maxWidth');
-      checkValue(Number.isFinite(value) && value>=min && value<=max,key+' requires a number from '+min+' to '+max);
+      requireValid(!page || key!=='maxWidth','maxWidth is not available on page');
+      const constraint=key+' requires a number from '+min+' to '+max+unit;
+      // A well-formed but impossible value must not be silently clamped on retry.
+      if (typeof value==='number') requireValid(value>=min && value<=max,constraint);
+      checkValue(Number.isFinite(value),constraint);
       set(css,value+unit);
       if ((page || id==='main') && key==='fontSize') set('--echo-font',value+unit);
       if (id==='article' && key==='maxWidth') {
@@ -219,30 +222,57 @@ function applyStyle(node:HTMLElement, style:Record<string,any>, id:string, undo:
 const plain = (s:string) => s.replace(/<[^<>]*>/g,'').trim();
 const simpleMarkup = (s:string) => (s.match(/<[^<>]*>/g) || []).every(tag=>
   tags.split(' ').includes(tag.replace(/^<\/?|>$/g,'')));
-export type Correction = {revision:number; target:string; field:'style'|'replace'|'after'; property?:string};
+export type Correction = {revision:number; target:string} & (
+  {field:'style'; property:string; exactNumber?:number} | {field:'replace'|'after'}
+);
+function styleCorrection(property:string, raw:unknown) {
+  if (!Object.hasOwn(properties,property)) return;
+  const field='style' as const;
+  if (Object.hasOwn(ranges,property) && typeof raw==='string' && /\d/.test(raw)) {
+    const [min,max,unit]=ranges[property as keyof typeof ranges];
+    const value=raw.trim();
+    const n=Number(unit && value.endsWith(unit) ? value.slice(0,-unit.length) : value);
+    if (!Number.isFinite(n) || n<min || n>max) return;
+    return {field,property,exactNumber:n};
+  }
+  return {field,property};
+}
 function correctionFor(revision:number, change:any, displayed:HTMLElement):Correction|undefined {
   if (Object.keys(change).filter(k=>k!=='ranges').length!==2) return;
   const base={revision,target:change.target};
   if (change.style) {
     const keys=Object.keys(change.style);
-    if (keys.length===1) return {...base,field:'style',property:keys[0]};
+    if (keys.length===1) {
+      const rule=styleCorrection(keys[0],change.style[keys[0]]);
+      if (rule) return {...base,...rule};
+    }
     return;
   }
   const field=Object.hasOwn(change,'replace') ? 'replace' : 'after';
   const text=plain(change[field]);
   if (!text) return;
-  if (field==='replace' && text===displayed.textContent?.trim()) return {...base,field:'style'};
+  if (field==='replace' && text===displayed.textContent?.trim()) {
+    // Infer only a single declared property on an unchanged whole text. Never render supplied CSS.
+    const single=/^<span style="([a-z-]+)\s*:\s*([^;<>"]+);?">[^<>]*<\/span>$/.exec(change[field]);
+    if (!single) return;
+    const key=single[1].replace(/-([a-z])/g,(_,c:string)=>c.toUpperCase());
+    const rule=styleCorrection(key,single[2]);
+    if (rule) return {...base,...rule};
+    return;
+  }
   // No retry for arbitrary attributes or unknown tags in a new piece of content.
   if (simpleMarkup(change[field])) return {...base,field};
 }
 export function withinCorrection(scope:Correction, previous:any, next:any) {
-  if (next?.revision!==scope.revision || !Array.isArray(next.changes) || next.changes.length!==1) return false;
+  if (next?.revision!==scope.revision || Object.keys(next).length!==2 ||
+      !Array.isArray(next.changes) || next.changes.length!==1) return false;
   const change=next.changes[0];
   if (change?.target!==scope.target || Object.keys(change).filter(k=>k!=='ranges').length!==2 ||
       JSON.stringify(change.ranges)!==JSON.stringify(previous.changes[0].ranges)) return false;
   const value=change[scope.field];
   if (scope.field==='style')
-    return !!value && Object.keys(value).length===1 && (!scope.property || Object.hasOwn(value,scope.property));
+    return !!value && Object.keys(value).length===1 && Object.hasOwn(value,scope.property) &&
+      (scope.exactNumber===undefined || value[scope.property]===scope.exactNumber);
   return typeof value==='string' && value.length<=4000 && simpleMarkup(value) &&
     plain(value)===plain(previous.changes[0][scope.field]);
 }
@@ -482,7 +512,9 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
         requireValid(!replace || !Object.hasOwn(change,'after'),'Conflicting paragraph edits');
         const content=replace ? change.replace : change.after;
         const t=targets.get(id);
-        requireValid(t && t.node.isConnected && (!t.block || t.node.textContent===t.text) && !used.has(id),'Unknown, changed or repeated target');
+        requireValid(t,'Unknown target. Read the current view.');
+        requireValid(t.node.isConnected && (!t.block || t.node.textContent===t.text),'Target changed. Read the current view.');
+        requireValid(!used.has(id),'Repeated target. Combine replace and style in one change.');
         requireValid(content!==undefined || style);
         if (t.block) {
           const owner=notes.get(t.node);

@@ -49,6 +49,8 @@ Read this before any site migration. Do not change origin or publish from a dirt
 
 ## Echo 本机编辑
 
+本地可靠性检查见 [操作与回归](docs/echo/patch-lab.md)。修改请求链路或工具语义时，运行 python -B scripts/echo/test_transport.py 和 python -B scripts/echo/test_delivery.py。后者需要本地预览。模型撤销 last 或 turn 必须带已核实的 changeId。不要记录请求内容或凭据。
+
 S2–S5 的语义与回归见 docs/echo/patch-lab.md。当前呈现与作者原文分开读取。追加批注必须保留已修改文字及其他批注，独立撤销不可拆开同批目标。测试包含视口变化、断网恢复、跨轮次回滚和窄屏实际列数。公共 WebMCP 不接受 Echo 私有参数。
 S4.5 保留用户选区边界。S5 使用 src/lib/echo/context.ts 管理历史，摘要不携带权限。改压缩时运行 test_run_facts.mjs 与中英文 test_patch_lab.py，分别记录普通路径和强制压缩路径。
 

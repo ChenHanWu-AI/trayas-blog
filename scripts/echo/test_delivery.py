@@ -121,6 +121,25 @@ def exercise(browser):
     expect(state).to_have_attribute('data-state','rejected')
     expect(page.locator('article.post')).to_have_css('font-size','19px')
     print('PASS change identity, unknown change, stale same-target undo and replay')
+    visit()
+    ask(change(0,500))
+    expect(output).to_contain_text('13 to 32')
+    assert len(requests)==1
+    ask(change(0,'21px'),change(0,24))
+    expect(state).to_have_attribute('data-state','rejected')
+    ask(change(0,'21px'),action('edit_view',revision=0,changes=[dict(target='article',style=dict(maxWidth=500))]))
+    expect(state).to_have_attribute('data-state','rejected')
+    ask(change(0,'21px'),change(0,21),done)
+    assert json.loads(requests[1]['messages'][-1]['content'])['result']['correction']['exactNumber']==21
+    expect(page.locator('article.post')).to_have_css('font-size','21px')
+    assert not requests[2]['tools']
+    ask(action('edit_view',revision=1,changes=[dict(target='article',style=dict(fontWeight='bold'))]),
+        action('edit_view',revision=1,changes=[dict(target='page',style=dict(fontWeight='700'))]))
+    expect(state).to_have_attribute('data-state','rejected')
+    ask(action('edit_view',revision=1,changes=[dict(target='article',style=dict(fontWeight='bold'))]),
+        action('edit_view',revision=1,changes=[dict(target='article',style=dict(fontWeight='700'))]),done)
+    expect(page.locator('article.post')).to_have_css('font-weight','700')
+    print('PASS no property substitution, retargeting or numeric drift on repair')
     page.close()
 
 

@@ -25,7 +25,7 @@ jobs:
       - run: npm --prefix packages/mcp-server ci
       - run: python -m pip install playwright beautifulsoup4
       - run: python -m playwright install --with-deps chromium
-      - run: npm run typecheck
+      - run: npm run quality
       - run: npm run check
       - run: npm run guard
       - run: npm run test:admin

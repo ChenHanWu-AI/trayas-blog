@@ -1,6 +1,15 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["src/**/*.ts", "src/**/*.mjs"] },
+  "files": {
+    "includes": [
+      "src/**/*.ts",
+      "src/**/*.mjs",
+      "scripts/**/*.mjs",
+      "!scripts/fixtures/**",
+      "packages/mcp-server/*.mjs",
+      "astro.config.mjs"
+    ]
+  },
   "formatter": {
     "indentStyle": "space",
     "indentWidth": 2,

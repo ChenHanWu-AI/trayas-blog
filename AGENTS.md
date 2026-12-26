@@ -39,6 +39,8 @@ Read [docs/local-admin.md](docs/local-admin.md) before editing the dashboard. Ke
 
 ## Core workflow / 核心维护
 
+修改代码先看 [工程质量基线](docs/quality.md)。在开源仓库根目录执行 `npm ci` 和 `npm run quality`，再运行 `npm run check`。前者检查严格类型、格式与命名，后者构建并验证内容与检索。保留协议字段和文章标识，格式化单独提交。改动检查或工作流时同步更新 `docs/core-release.md` 与贡献指南。
+
 [Shared core, private profiles and release checks / 统一核心、私有内容和版本验收](docs/core-release.md)
 
 Read this before any site migration. Do not change origin or publish from a dirty tree. Keep private data outside Git. Run npm run guard and npm run test:admin after npm run check. Obtain separate approval before publishing or deploying.

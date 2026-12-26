@@ -24,18 +24,26 @@
 
 ## 本地验证
 
-需要 Node 22、Python 3.11、beautifulsoup4、Playwright 及兼容浏览器。首次开发按 README 安装锁定依赖。检查命令从开源仓库根目录执行。
+CI 使用 Node 22.24.0、Python 3.11、beautifulsoup4、Playwright 及兼容浏览器。首次开发运行 `npm ci` 与 `npm --prefix packages/mcp-server ci`。从开源仓库根目录执行下面的检查。类型、格式、命名及其覆盖边界见[工程质量基线](quality.md)。
 
 ~~~text
+npm run quality
 npm run check
 npm run guard
 npm run test:admin
 npm run test:skills
+python -B scripts/test_series.py
 npm --prefix packages/mcp-server test
 python -B scripts/test_search.py
+python -B docs/benchmarks/check.py
+node --experimental-strip-types --test scripts/echo/test_run_facts.mjs
 python -B scripts/test_webmcp.py
+python -B scripts/echo/test_transport.py
+python -B scripts/echo/test_dynamic.py
 python -B scripts/echo/test_dashboard.py
 ~~~
+
+`test_dashboard.py` 启动临时服务，依次运行后台、模拟语音、配置、浏览器行为、回执交付和编辑撤销测试。可设置 `PUBLIC_ECHO_PORT` 选择一对空闲端口，后端使用前一个端口。WebMCP 验收使用 `BROWSER_CHANNEL=chrome`。不设置 `ECHO_DIAGNOSTIC`，以免替换正常浏览器回归。
 
 最后一项使用示例配置，需空闲的 48772、48773 端口和隔离数据库。不要中断正在使用的服务。guard 检查工作树、暂存快照和静态包，匹配常见凭据、私有数据文件及本机路径。不能替代人工检查历史、文章授权与图片内容。CI 只跑示例，绝不读取真实站点。浏览器版本需支持实验性 WebMCP。
 

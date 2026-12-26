@@ -73,9 +73,9 @@ function selectionBounds() {
 
 const anchors = new WeakMap<Quote,Anchor>();
 export type Quote = { text:string; paragraph:string; sectionTitle?:string; section?:string };
-export function sameAnchor(a:Quote,b:Quote) {
-  const x=anchors.get(a), y=anchors.get(b);
-  return x?.node===y?.node && x?.slice.start===y?.slice.start && x?.slice.exact===y?.slice.exact;
+export function sameAnchor(left:Quote,right:Quote) {
+  const leftAnchor=anchors.get(left), rightAnchor=anchors.get(right);
+  return leftAnchor?.node===rightAnchor?.node && leftAnchor?.slice.start===rightAnchor?.slice.start && leftAnchor?.slice.exact===rightAnchor?.slice.exact;
 }
 export function selectedQuote(): Quote | undefined {
   const sel = window.getSelection();

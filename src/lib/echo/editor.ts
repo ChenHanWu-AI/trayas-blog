@@ -339,21 +339,21 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
         !p.querySelector('input,button,img,iframe,video,svg,canvas,textarea,select'))) &&
       (!article || range?.intersectsNode(p)));
   }
-  function describe(p:HTMLElement,ranges:Slice[]=[],sample?:HTMLElement) {
-    const replacement=edits.get(p), displayed=replacement||p;
-    const visible=displayed.textContent||'', text=p.textContent||'';
-    const owner=notes.get(p);
+  function describe(block:HTMLElement,ranges:Slice[]=[],sample?:HTMLElement) {
+    const replacement=edits.get(block), displayed=replacement||block;
+    const visible=displayed.textContent||'', text=block.textContent||'';
+    const owner=notes.get(block);
     // Read the actual text runs. An outer span may be overridden by an inner edit.
     const styles: Array<ReturnType<typeof appearance> & {start: number; text: string}> = [];
     const walker=document.createTreeWalker(displayed,NodeFilter.SHOW_TEXT);
     let offset=0;
-    for (let t=walker.nextNode();t && styles.length<8;t=walker.nextNode()) {
-      const el=t.parentElement!, value=t.textContent||'';
-      if (el!==displayed && value.trim())
-        styles.push({start:offset,text:value.slice(0,60),...appearance(el)});
+    for (let textNode=walker.nextNode();textNode && styles.length<8;textNode=walker.nextNode()) {
+      const parent=textNode.parentElement!, value=textNode.textContent||'';
+      if (parent!==displayed && value.trim())
+        styles.push({start:offset,text:value.slice(0,60),...appearance(parent)});
       offset+=value.length;
     }
-    const id=idOf(p);
+    const id=idOf(block);
     const lastChange=history.findLast(batch=>batch.ids.includes(id));
     return {id,lastChange:lastChange?.effects.find(effect=>effect.id===id),original:owner || !replacement ? undefined : text.slice(0,1200),
       role:owner?'annotation':'paragraph',inViewport:inView(displayed),
@@ -362,12 +362,12 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
       presentation:owner?'after':replacement?'replace':'original',
       truncated:visible.length>1200 || undefined,nextOffset:visible.length>1200?1200:undefined,
       ranges:ranges.length?ranges:undefined,computed:appearance(sample||displayed),
-      inline:styles.length?styles:undefined,appendOnly:!!p.querySelector('a,code')};
+      inline:styles.length?styles:undefined,appendOnly:!!block.querySelector('a,code')};
   }
-  function register(p:HTMLElement,ranges:Slice[]=[]) {
-    const displayed=edits.get(p)||p;
-    targets.set(idOf(p),{node:p,block:true,ranges,text:p.textContent||'',visible:displayed.textContent||'',
-      parent:p.parentElement,previous:p.previousSibling,wasVisible:inView(displayed)});
+  function register(block:HTMLElement,ranges:Slice[]=[]) {
+    const displayed=edits.get(block)||block;
+    targets.set(idOf(block),{node:block,block:true,ranges,text:block.textContent||'',visible:displayed.textContent||'',
+      parent:block.parentElement,previous:block.previousSibling,wasVisible:inView(displayed)});
   }
   // Extra pages are read only on demand. Never accept arbitrary selectors.
   function inspect(args:any) {

@@ -90,6 +90,6 @@ export const COLUMNS = [
 export const COLUMN_IDS = COLUMNS.map((c) => c.id) as readonly string[];
 export const layerNamesEn = Object.fromEntries(COLUMNS.map(c => [c.id, c.en]));
 
-export function columnInfo(c: typeof COLUMNS[number], lang: 'zh'|'en') {
-  return { no: c.no, description: lang === 'en' ? c.descEn : c.desc };
+export function columnInfo(column: typeof COLUMNS[number], lang: 'zh'|'en') {
+  return { no: column.no, description: lang === 'en' ? column.descEn : column.desc };
 }

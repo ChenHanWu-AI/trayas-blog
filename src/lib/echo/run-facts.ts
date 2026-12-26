@@ -18,26 +18,27 @@ export type Facts = {
   events: { tool:string; outcome:'failed'|'empty'|'verified'|'blocked'; path:string }[];
 };
 
-export function permitted(f:Facts, effect:Effect, signature:string, href:string, opensArticle:boolean) {
+export function permitted(facts:Facts, effect:Effect, signature:string, href:string, opensArticle:boolean) {
   if (effect === 'read') return true;
-  if (f.landing && f.landing !== new URL(href).pathname) return false;
-  if (f.failure) return f.failure.retryable && f.failure.signature === signature && f.failure.href === href;
-  return !(f.emptySearch && opensArticle);
+  if (facts.landing && facts.landing !== new URL(href).pathname) return false;
+  const failure = facts.failure;
+  if (failure) return failure.retryable && failure.signature === signature && failure.href === href;
+  return !(facts.emptySearch && opensArticle);
 }
 
 // Only bare acknowledgements without a verified action are suspect.
 // Never score answer quality by length or require a read tool for an existing quote.
-export function needsDelivery(f:Facts, answer:string) {
+export function needsDelivery(facts:Facts, answer:string) {
   if (!answer.trim()) return true;
-  if (f.hasSelection && !f.events.length) return false;
+  if (facts.hasSelection && !facts.events.length) return false;
   const bare = answer.toLowerCase().replace(/[\s。.!！]+$/u,'');
   if (!['已完成','任务已完成','任务已经完成','done','completed','task completed'].includes(bare)) return false;
   // A landing proves location only. Ask for a useful final answer if navigation
   // was the last operation and the model returned only an acknowledgement.
-  const last=f.events.at(-1);
-  if (f.landing && last && effects[last.tool as keyof typeof effects]==='navigate') return true;
-  return !!f.failure || f.events.some(e=>e.outcome === 'blocked') ||
-    !f.events.some(e=>e.outcome === 'verified' && effects[e.tool as keyof typeof effects] !== 'read');
+  const last=facts.events.at(-1);
+  if (facts.landing && last && effects[last.tool as keyof typeof effects]==='navigate') return true;
+  return !!facts.failure || facts.events.some(event=>event.outcome === 'blocked') ||
+    !facts.events.some(event=>event.outcome === 'verified' && effects[event.tool as keyof typeof effects] !== 'read');
 }
 
 const bytes = (s:string) => new TextEncoder().encode(s).length;

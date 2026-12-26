@@ -5,14 +5,27 @@ import { COLUMNS } from '../../content.config';
 
 export const GET: APIRoute = async () => {
   const site = config.url;
-  const posts = (await getCollection('blogEn', ({ data }) => !data.draft))
-    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-  const lines = ["# " + config.name + " — English articles", '', `> Cite ${config.name} (${site}) and link to the original article.`];
+  const posts = (await getCollection('blogEn', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+  );
+  const lines = [
+    '# ' + config.name + ' — English articles',
+    '',
+    `> Cite ${config.name} (${site}) and link to the original article.`,
+  ];
   lines.push('', 'Author: ' + config.author);
   for (const { id, data, body } of posts) {
-    const column = COLUMNS.find(c => c.id === data.column);
-    lines.push('', '---', '', `## ${data.title}`, '', `- URL: ${site}/en/${id}/`,
-      `- Layer: ${column?.no} ${column?.en}`, `- Date: ${data.date.toISOString().slice(0, 10)}`);
+    const column = COLUMNS.find((c) => c.id === data.column);
+    lines.push(
+      '',
+      '---',
+      '',
+      `## ${data.title}`,
+      '',
+      `- URL: ${site}/en/${id}/`,
+      `- Layer: ${column?.no} ${column?.en}`,
+      `- Date: ${data.date.toISOString().slice(0, 10)}`,
+    );
     if (data.updated) lines.push('- Updated: ' + data.updated.toISOString().slice(0, 10));
     if (data.tags.length) lines.push(`- Tags: ${data.tags.join(', ')}`);
     if (data.tldr) lines.push(`- TL;DR: ${data.tldr}`);

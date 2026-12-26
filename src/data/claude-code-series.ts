@@ -87,7 +87,11 @@ export const modules: SeriesModule[] = [
 ];
 
 export const chapters: SeriesChapter[] = [
-  { order: 0, module: 'engine', title: { zh: '导论：Harness Engineering', en: 'Intro: Harness Engineering' } },
+  {
+    order: 0,
+    module: 'engine',
+    title: { zh: '导论：Harness Engineering', en: 'Intro: Harness Engineering' },
+  },
   { order: 1, module: 'engine', title: { zh: 'Agent 循环', en: 'The Agent Loop' } },
   { order: 2, module: 'engine', title: { zh: '工具系统', en: 'The Tool System' } },
   { order: 3, module: 'engine', title: { zh: '系统提示词', en: 'The System Prompt' } },

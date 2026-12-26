@@ -11,18 +11,28 @@ if (mount) {
     script.src = '/artalk/dist/Artalk.js';
     script.onload = () => {
       (window as any).Artalk.init({
-        el: '#artalk', site: mount.dataset.site, server: '/artalk',
+        el: '#artalk',
+        site: mount.dataset.site,
+        server: '/artalk',
         pageKey: mount.dataset.commentKey || location.pathname.replace(/^\/en\//, '/'),
         pageTitle: document.title,
         locale: document.documentElement.lang.startsWith('en') ? 'en-US' : 'zh-CN',
         darkMode: 'auto',
       });
     };
-    script.onerror = () => { mount.textContent = document.documentElement.lang === 'en' ? 'Comments unavailable' : '评论暂不可用'; };
+    script.onerror = () => {
+      mount.textContent = document.documentElement.lang === 'en' ? 'Comments unavailable' : '评论暂不可用';
+    };
     document.head.append(script);
   }
-  const observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); load(); }
-  }, { rootMargin: '400px' });
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        load();
+      }
+    },
+    { rootMargin: '400px' },
+  );
   observer.observe(mount);
 }

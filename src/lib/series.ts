@@ -11,19 +11,24 @@ import { seriesDefinitions, chapterOrders } from './series-defs.mjs';
 export const definitions = seriesDefinitions({ ...seriesMeta, chapters, modules });
 export const outlines = chapterOrders(definitions);
 export function getSeries(id: string = seriesMeta.id) {
-  const item = definitions.find(s => s.id === id);
+  const item = definitions.find((s) => s.id === id);
   if (!item) throw new Error('Unknown series ' + id);
   return item;
 }
 
 // Pair translated anchors only when both outlines have the same H2/H3 structure.
-export async function alternateSections(lang: 'zh' | 'en', id: string, toc: { depth: number }[], references: boolean) {
+export async function alternateSections(
+  lang: 'zh' | 'en',
+  id: string,
+  toc: { depth: number }[],
+  references: boolean,
+) {
   const target = lang === 'zh' ? await getEntry('blogEn', id) : await getEntry('blog', id);
   if (!target || target.data.draft) return [];
   const { headings } = await render(target);
-  const sections = headings.filter(h => h.depth === 2 || h.depth === 3);
+  const sections = headings.filter((h) => h.depth === 2 || h.depth === 3);
   if (toc.length !== sections.length || toc.some((h, i) => h.depth !== sections[i].depth)) return [];
-  const ids = sections.map(h => h.slug);
+  const ids = sections.map((h) => h.slug);
   if (references && target.data.sources?.length) ids.push(referenceAnchor(headings));
   return ids;
 }
@@ -48,16 +53,18 @@ export function readerUrl(lang: Lang, order: number, id: string = seriesMeta.id)
 }
 
 export function referenceAnchor(headings: { slug: string }[]) {
-  const ids = new Set(headings.map(heading => heading.slug));
+  const ids = new Set(headings.map((heading) => heading.slug));
   let id = 'article-references';
   for (let i = 2; ids.has(id); i++) id = 'article-references-' + i;
   return id;
 }
 
 export async function readerPaths(lang: Lang) {
-  const posts = await getCollection(collectionOf(lang), ({ data }) =>
-    !data.draft && !!data.series && typeof data.order === 'number');
-  return posts.map(entry => ({
+  const posts = await getCollection(
+    collectionOf(lang),
+    ({ data }) => !data.draft && !!data.series && typeof data.order === 'number',
+  );
+  return posts.map((entry) => ({
     params: { series: entry.data.series, chapter: String(entry.data.order).padStart(2, '0') },
     props: { entry, reader: true },
   }));
@@ -68,7 +75,7 @@ export async function readerPaths(lang: Lang) {
  * 匹配键是 series + order —— 发布文章只需要写 frontmatter，无需回骨架登记。
  */
 export async function getSeriesItems(lang: Lang, id: string = seriesMeta.id): Promise<SeriesItem[]> {
-  return (await seriesCatalog(lang)).find(s => s.id === id)?.items ?? [];
+  return (await seriesCatalog(lang)).find((s) => s.id === id)?.items ?? [];
 }
 
 const cache = new Map<Lang, ReturnType<typeof buildCatalog>>();
@@ -79,24 +86,34 @@ export function seriesCatalog(lang: Lang) {
 }
 
 async function buildCatalog(lang: Lang) {
-  const posts = await getCollection(
-    collectionOf(lang),
-    ({ data }) => !data.draft && !!data.series,
-  );
-  return definitions.map(def => {
-    const items = seriesItems(lang, def.id, def.chapters, posts.filter(p => p.data.series === def.id));
-    return { id: def.id, title: def.title[lang], description: def.lead[lang],
+  const posts = await getCollection(collectionOf(lang), ({ data }) => !data.draft && !!data.series);
+  return definitions.map((def) => {
+    const items = seriesItems(
+      lang,
+      def.id,
+      def.chapters,
+      posts.filter((p) => p.data.series === def.id),
+    );
+    return {
+      id: def.id,
+      title: def.title[lang],
+      description: def.lead[lang],
       href: (lang === 'en' ? '/en' : '') + '/series/' + def.id + '/',
-      items, published: items.filter(c => c.status === 'published'), total: items.length };
+      items,
+      published: items.filter((c) => c.status === 'published'),
+      total: items.length,
+    };
   });
 }
 
-function seriesItems(lang: Lang, id: string, outline: SeriesChapter[],
-  posts: {id:string; data:{order?:number; title:string}}[]): SeriesItem[] {
+function seriesItems(
+  lang: Lang,
+  id: string,
+  outline: SeriesChapter[],
+  posts: { id: string; data: { order?: number; title: string } }[],
+): SeriesItem[] {
   const byOrder = new Map(
-    posts
-      .filter((p) => typeof p.data.order === 'number')
-      .map((p) => [p.data.order as number, p]),
+    posts.filter((p) => typeof p.data.order === 'number').map((p) => [p.data.order as number, p]),
   );
 
   return outline
@@ -107,7 +124,8 @@ function seriesItems(lang: Lang, id: string, outline: SeriesChapter[],
       const seriesId = id;
       if (post) {
         return {
-          ...chapter, seriesId,
+          ...chapter,
+          seriesId,
           displayTitle: post.data.title,
           href: lang === 'en' ? `/en/${post.id}/` : `/${post.id}/`,
           readerHref: readerUrl(lang, chapter.order, id),
@@ -117,14 +135,16 @@ function seriesItems(lang: Lang, id: string, outline: SeriesChapter[],
       const external = chapter.external?.[lang];
       if (external) {
         return {
-          ...chapter, seriesId,
+          ...chapter,
+          seriesId,
           displayTitle: chapter.title[lang],
           href: external,
           status: 'external' as const,
         };
       }
       return {
-        ...chapter, seriesId,
+        ...chapter,
+        seriesId,
         displayTitle: chapter.title[lang],
         status: 'building' as const,
       };
@@ -140,8 +160,22 @@ export { modules, seriesMeta, seriesStatusLabel };
 
 export async function seriesListing(lang: Lang, origin: string): Promise<string[]> {
   const en = lang === 'en';
-  return [en ? '## Series' : '## 系列', '', ...(await seriesCatalog(lang)).flatMap(s => [
-    '- [' + s.title + '](' + origin + s.href + ') — ' + s.published.length + '/' + s.total + (en ? ' published' : ' 章已发布'),
-    ...s.published.map(item => '  - [' + item.displayTitle + '](' + origin + item.href + ')'), '',
-  ])];
+  return [
+    en ? '## Series' : '## 系列',
+    '',
+    ...(await seriesCatalog(lang)).flatMap((s) => [
+      '- [' +
+        s.title +
+        '](' +
+        origin +
+        s.href +
+        ') — ' +
+        s.published.length +
+        '/' +
+        s.total +
+        (en ? ' published' : ' 章已发布'),
+      ...s.published.map((item) => '  - [' + item.displayTitle + '](' + origin + item.href + ')'),
+      '',
+    ]),
+  ];
 }

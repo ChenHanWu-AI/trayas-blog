@@ -26,13 +26,16 @@ export function readingSection(links: HTMLAnchorElement[]) {
     const pinned = bottom && Math.abs(landing.y - landing.limit) <= 1 && limit !== landing.limit;
     if (!pinned && Math.abs(scrollY - Math.min(landing.y, limit)) > 1) released = true;
   }
-  const target = !released && fragment && links.find(link => headingId(link.hash) === fragment);
+  const target = !released && fragment && links.find((link) => headingId(link.hash) === fragment);
   if (target) {
     const heading = document.getElementById(fragment);
     if (heading) {
       const top = heading.getBoundingClientRect().top;
       const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
-      if (Math.abs(top - margin) <= 2 || ((bottom || landing !== undefined) && top >= margin - 2 && top < innerHeight)) {
+      if (
+        Math.abs(top - margin) <= 2 ||
+        ((bottom || landing !== undefined) && top >= margin - 2 && top < innerHeight)
+      ) {
         landing = { y: scrollY, limit };
         return target;
       }

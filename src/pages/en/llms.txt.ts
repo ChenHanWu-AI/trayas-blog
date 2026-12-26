@@ -8,23 +8,30 @@ const SITE = config.url;
 
 export const GET: APIRoute = async () => {
   const posts = (await getCollection('blogEn', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
   );
 
   const lines: string[] = [];
-  lines.push("# " + config.name + " (English)");
+  lines.push('# ' + config.name + ' (English)');
   lines.push('');
   lines.push('> ' + config.en);
   lines.push('> Chinese edition: ' + SITE);
   lines.push('');
   lines.push('## Where to get data');
   lines.push('');
-  if (config.webmcp !== false) lines.push(`Browser agents can use WebMCP to call open_search, open_article and switch_language. Rediscover tools after navigation. On an article, use get_current_article for section IDs and get_section_content for the text. Public navigation data: ${SITE}/webmcp.json`);
+  if (config.webmcp !== false)
+    lines.push(
+      `Browser agents can use WebMCP to call open_search, open_article and switch_language. Rediscover tools after navigation. On an article, use get_current_article for section IDs and get_section_content for the text. Public navigation data: ${SITE}/webmcp.json`,
+    );
   lines.push('');
   lines.push(`1. All pages: ${SITE}/sitemap-index.xml`);
-  lines.push(`2. English search index (title / description / tags / body, JSON): ${SITE}/en/search-index.json`);
+  lines.push(
+    `2. English search index (title / description / tags / body, JSON): ${SITE}/en/search-index.json`,
+  );
   lines.push(`3. Full-text RSS: ${SITE}/en/rss.xml`);
-  lines.push(`4. Structured data: application/ld+json on each page (WebSite / Organization / Person / BlogPosting / BreadcrumbList / DefinedTermSet).`);
+  lines.push(
+    `4. Structured data: application/ld+json on each page (WebSite / Organization / Person / BlogPosting / BreadcrumbList / DefinedTermSet).`,
+  );
   lines.push(`5. English articles in Markdown: ${SITE}/en/llms-full.txt`);
   lines.push('');
   lines.push('## Site structure (7 layers)');
@@ -37,8 +44,8 @@ export const GET: APIRoute = async () => {
   lines.push('- L02 Compute — chips, HBM, interconnect, clusters, cost');
   lines.push('- L01 Foundations — math intuition, ML basics, deep learning, languages');
   lines.push('');
-  lines.push(...await seriesListing('en', SITE));
-  lines.push(...await solutionListing('en', SITE));
+  lines.push(...(await seriesListing('en', SITE)));
+  lines.push(...(await solutionListing('en', SITE)));
   lines.push('## English articles');
   lines.push('');
   for (const p of posts) {

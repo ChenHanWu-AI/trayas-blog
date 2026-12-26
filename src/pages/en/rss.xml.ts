@@ -12,7 +12,7 @@ const cdata = (s: string) => `<![CDATA[${s.split(']]>').join(']]]]><![CDATA[>')}
 
 export const GET: APIRoute = async () => {
   const posts = (await getCollection('blogEn', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
   );
 
   const container = await AstroContainer.create();
@@ -37,7 +37,7 @@ export const GET: APIRoute = async () => {
         `<description>${xml(p.data.tldr ?? p.data.description ?? '')}</description>` +
         p.data.tags.map((t) => `<category>${xml(t)}</category>`).join('') +
         `<content:encoded>${cdata(feedHtml(html, url))}</content:encoded>` +
-        `</item>`
+        `</item>`,
     );
   }
 

@@ -1,7 +1,17 @@
 import { normalize, prepare, rank, tokenize, plainText } from './bm25s.mjs';
 
 import { retrieval, searchBoth, unpackRows } from './chunks.mjs';
-export type Item = { title: string; description: string; url: string; column: string; tags: string[]; body?: string; section?: string; weak?: boolean; sections?: { title: string; url: string; weak: boolean }[] };
+export type Item = {
+  title: string;
+  description: string;
+  url: string;
+  column: string;
+  tags: string[];
+  body?: string;
+  section?: string;
+  weak?: boolean;
+  sections?: { title: string; url: string; weak: boolean }[];
+};
 
 export async function loadSearch(en: boolean) {
   const root = en ? '/en/' : '/';
@@ -11,24 +21,30 @@ export async function loadSearch(en: boolean) {
     return response.json();
   };
   const [rows, saved] = await Promise.all([
-    read('search-index.json') as Promise<Item[]>, read('search-bm25.json').catch(() => null),
+    read('search-index.json') as Promise<Item[]>,
+    read('search-bm25.json').catch(() => null),
   ]);
   const isProject = (row: Item) => row.url.startsWith(root + 'solutions/');
   const indices = await Promise.all([
-    retrieval(unpackRows(rows.filter(row => !isProject(row))), saved),
+    retrieval(unpackRows(rows.filter((row) => !isProject(row))), saved),
     prepare(rows.filter(isProject), saved?.solutions),
   ]);
   const [posts, projects] = indices;
   return (query: string) => [
     ...searchBoth(posts, query).map(({ id, chunk, fragment, fusion, weak, sections }) => {
       const row = posts.rows[id] as Item;
-      const it = fragment && chunk ? { ...row, url: row.url + fragment, section: chunk.path, body: plainText(chunk.text) } : row;
-      const links = sections.map(({anchor,path,weak}) => ({
-        title: path, url: row.url + '#' + encodeURIComponent(anchor), weak
+      const it =
+        fragment && chunk
+          ? { ...row, url: row.url + fragment, section: chunk.path, body: plainText(chunk.text) }
+          : row;
+      const links = sections.map(({ anchor, path, weak }) => ({
+        title: path,
+        url: row.url + '#' + encodeURIComponent(anchor),
+        weak,
       }));
       return { it: { ...it, weak, sections: links } as Item, score: fusion };
     }),
-    ...rank(projects, query).map(({ id, score }) => ({ it: projects.rows[id] as Item, score }))
+    ...rank(projects, query).map(({ id, score }) => ({ it: projects.rows[id] as Item, score })),
   ];
 }
 
@@ -47,7 +63,7 @@ export function matches(text: string, query: string, firstOnly = false) {
       pos += term.length;
     }
   }
-  hits.sort((a,b) => a[0] - b[0] || b[1] - a[1]);
+  hits.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const spans = firstOnly ? hits.slice(0, 1) : hits;
   if (!spans.length || value.length === text.length) return spans;
   // Compatibility forms such as ligatures can expand. Map normalized UTF-16
@@ -58,7 +74,7 @@ export function matches(text: string, query: string, firstOnly = false) {
     for (let i = 0; i < normalize(segment.segment).length; i++) offsets.push(segment.index);
   }
   offsets.push(text.length);
-  return spans.map(([a,b]): [number,number] => {
+  return spans.map(([a, b]): [number, number] => {
     while (b < offsets.length - 1 && offsets[b] === offsets[b - 1]) b++;
     return [offsets[a], offsets[b]];
   });

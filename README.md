@@ -2,29 +2,50 @@
 
 # Trayas Blog
 
-**写双语博客，连载成书，让 Echo 陪你读。**
+**文章由作者写，页面由你改。**
 
-[English](README.en.md) · [AI 一键部署](#deploy) · [架构](docs/architecture.md) · [实测](docs/benchmarks/README.md) · [更新记录](CHANGELOG.md)
+[English](README.en.md) · [AI 部署](#deploy) · [架构](docs/architecture.md) · [实测](docs/benchmarks/README.md) · [更新](CHANGELOG.md)
 
-![Trayas Blog](docs/cover.png)
+[![连续说「再大点」，同一行字逐级放大 · 交互概念图](docs/echo/freedom/zh-scale.webp)](docs/echo/tour.md)
 
-[![Fork](docs/fork.svg)](https://github.com/ChenHanWu-AI/trayas-blog/fork) [![Demo](docs/demo.svg)](https://www.trayas.cn/)
-
-Astro 5 · Markdown · BM25S · MCP · WebMCP · MIT
+**[Fork Trayas Blog](https://github.com/ChenHanWu-AI/trayas-blog/fork)** · [试用 Echo](docs/echo/tour.md) · [在线阅读器](https://www.trayas.cn/series/claude-code/00/)
 
 </div>
 
-静态博客无需数据库和模型密钥。官网可体验阅读器，Echo 和管理后台在本机按需开启。
+Trayas 是一个双语 Markdown 博客。打开本地阅读助手 **Echo**，选中一段话，用文字或语音改写、加注、调整样式。改到喜欢为止，随时撤销。作者的原稿和其他读者的页面都不受影响。
 
-## 从一段文字开始
+> 下图为交互概念设计。静态博客无需模型，Echo 在本机运行。
 
-| 告诉 Echo | 页面上的变化 |
-|---|---|
-| 找到 Harness 导论，打开英文版 | 搜索、打开文章、切换语言 |
-| 这句话什么意思？举个例子 | 结合选区与文章上下文解释 |
-| Echo，把选中的词加粗 | 临时修改当前页面，可撤销，原稿不变 |
+## 自由编辑，从一句话开始
 
-![一篇文章，两种阅读布局](docs/layouts.png)
+**「Echo，把这段翻译成中文，插在原文下面。」** 读到陌生的术语，再让它补一个例子。
+
+![原文保留，中文译文插入段落下方](docs/echo/freedom/zh-translate.webp)
+
+**「Echo，把背景调暗一点，正文再大一点。」** 改的是正在读的网页。
+
+![同一篇文章的三种阅读配色](docs/echo/freedom/zh-night.webp)
+
+## 先试两个动作，无需密钥
+
+在可信的个人电脑上，使用 Node 22.22.1+（22.x）和 Python 3.10+。已克隆的用户从仓库根目录执行最后两行即可。
+
+~~~sh
+git clone https://github.com/ChenHanWu-AI/trayas-blog.git
+cd trayas-blog
+npm ci
+python -B scripts/echo/preview.py
+~~~
+
+立即[设置本机管理员密码](http://127.0.0.1:48773/admin/)，再打开[本地首页](http://127.0.0.1:48773/)，点击左下角 **Echo**。试试「搜索并打开 Harness」或「标签页 → English」。这两条预设路径不调用模型。
+
+自由问答和编辑需要自己的 DeepSeek 密钥，语音还需本地模型。 **[开始编辑 →](docs/echo/tour.md)**
+
+## 未来设想 · 如果整页都能重排
+
+「把我读过的章节连成地图。点一个概念，就展开它的例子。」这是我们想探索的阅读方式，当前版本尚未提供交互地图。
+
+![未来设想：以 Agent loop 为中心的章节地图](docs/echo/freedom/zh-map.webp)
 
 ## 三组实测
 
@@ -71,12 +92,3 @@ npm run dev
 | SEO / GEO | [BM25S](docs/bm25s.md) · [MCP](docs/mcp.md) · [WebMCP](docs/webmcp.md) |
 | Echo | [Harness](docs/architecture.md) · [语音](docs/echo/README.md) · [可逆编辑](docs/echo/patch-lab.md) |
 | 维护 | [后台](docs/local-admin.md) · [参与贡献](CONTRIBUTING.md) · [MIT](LICENSE) |
-
-<details>
-<summary>查看首页、目录和夜间模式</summary>
-
-![Home](docs/home-1440.png)
-![Series](docs/series-1440.png)
-![Dark mode](docs/night.png)
-
-</details>

@@ -2,29 +2,50 @@
 
 # Trayas Blog
 
-**Publish in two languages. Turn posts into books. Read with Echo.**
+**The author writes the post. You shape the page.**
 
-[中文](README.md) · [Deploy with AI](#deploy) · [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks/README.md) · [Changelog](CHANGELOG.md)
+[中文](README.md) · [AI setup](#deploy) · [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks/README.md) · [Changelog](CHANGELOG.md)
 
-![Trayas Blog](docs/cover-en.png)
+[![One phrase grows with each voice command · concept art](docs/echo/freedom/en-scale.webp)](docs/echo/tour.en.md)
 
-[![Fork](docs/fork.svg)](https://github.com/ChenHanWu-AI/trayas-blog/fork) [![Demo](docs/demo.svg)](https://www.trayas.cn/)
-
-Astro 5 · Markdown · BM25S · MCP · WebMCP · MIT
+**[Fork Trayas Blog](https://github.com/ChenHanWu-AI/trayas-blog/fork)** · [Try Echo](docs/echo/tour.en.md) · [Live reader](https://www.trayas.cn/series/claude-code/00/)
 
 </div>
 
-The static blog needs no database or API key. The live site showcases the reader. Run Echo and the dashboard locally.
+Trayas is a bilingual Markdown blog with an optional reading assistant. Select a passage and ask **Echo** to rewrite it, add a note or change its style. Keep adjusting by text or voice, then undo. Your edits stay in your browser. The source and everyone else’s view stay intact.
 
-## Try it on a passage
+> The illustrations show interaction concepts. The static blog needs no model. Echo runs in local preview.
 
-| Ask Echo | What happens |
-|---|---|
-| Find the Harness introduction and open it in English | Search, open the article and switch languages |
-| What does this sentence mean? Give me an example | Explain the selection in context |
-| Echo, make the selected words bold | Preview an undoable change without editing the source |
+## Start with a sentence
 
-![One article, two reading layouts](docs/layouts.png)
+**“Echo, put a Chinese translation below this paragraph.”** Keep the original in sight, then ask for an example of an unfamiliar term.
+
+![A translation sits directly beneath the original](docs/echo/freedom/en-translate.webp)
+
+**“Echo, make the background darker and the text a little bigger.”** Change the page as you read.
+
+![Three treatments of the same passage](docs/echo/freedom/en-night.webp)
+
+## Try two actions without an API key
+
+Use a trusted computer with Node 22.x (22.22.1+) and Python 3.10+. Already cloned the repo? Run the last two commands from its root.
+
+~~~sh
+git clone https://github.com/ChenHanWu-AI/trayas-blog.git
+cd trayas-blog
+npm ci
+python -B scripts/echo/preview.py
+~~~
+
+Immediately [set a local admin password](http://127.0.0.1:48773/admin/). Open the [English home page](http://127.0.0.1:48773/en/) and click **Echo**. Try “Find & open Harness” or “Tags → 中文”. These two preset actions make no model calls.
+
+Free-form requests require your own DeepSeek key. Voice also needs local models. **[Make your first edit →](docs/echo/tour.en.md)**
+
+## A future idea · What if the whole page could change shape?
+
+“Connect the chapters I’ve read. When I tap a concept, unfold its examples.” This interactive map is a design exploration for a future version.
+
+![Future concept for an interactive chapter map](docs/echo/freedom/en-map.webp)
 
 ## Measured results
 
@@ -72,12 +93,3 @@ On a trusted computer, immediately open the [local dashboard](http://127.0.0.1:4
 | SEO / GEO | [BM25S](docs/bm25s.md) · [MCP](docs/mcp.md) · [WebMCP](docs/webmcp.md) |
 | Echo | [Harness](docs/architecture.md) · [Voice](docs/echo/README.md) · [Editing](docs/echo/patch-lab.md) |
 | Maintenance | [Admin](docs/local-admin.md) · [Contribute](CONTRIBUTING.md) · [MIT](LICENSE) |
-
-<details>
-<summary>Home, series and dark mode</summary>
-
-![Home](docs/home-1440en.png)
-![Series](docs/series-1440.png)
-![Dark mode](docs/night.png)
-
-</details>

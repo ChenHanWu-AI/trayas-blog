@@ -1,6 +1,6 @@
 """Loopback-only browser fault injection. Both model and status are fixtures."""
 import os
-import re
+import json
 from playwright.sync_api import expect, sync_playwright
 from test_browser import BASE, API, POST, action
 
@@ -88,6 +88,28 @@ def exercise(browser):
     assert any('stopped' in l for l in logs),logs
     assert page.evaluate("getComputedStyle(document.body).backgroundColor")=='rgb(20, 33, 42)'
     print('PASS initial failure, disconnect after edit, trace pairing and deliberate stop')
+    visit()
+    done = {'content':'ok'}
+    def change(rev,size):
+        return action('edit_view',revision=rev,changes=[dict(target='article',style=dict(fontSize=size))])
+    ask(change(0,19),done)
+    older=json.loads(requests[-1]['messages'][-1]['content'])['result']['changeId']
+    ask(change(1,23),done)
+    current=json.loads(requests[-1]['messages'][-1]['content'])['result']['changeId']
+    assert older!=current
+    ask('disconnect')  # no third change was committed
+    html=page.locator('article.post').evaluate('el=>el.outerHTML')
+    for extra in ({}, {'changeId':current+1}, {'changeId':older}):
+        ask(action('edit_view',revision=2,undo='last',**extra))
+        expect(state).to_have_attribute('data-state','rejected')
+        assert page.locator('article.post').evaluate('el=>el.outerHTML')==html
+    ask(action('edit_view',revision=2,undo='turn',changeId=current),done)
+    assert json.loads(requests[-1]['messages'][-1]['content'])['result']['undone']==current
+    expect(page.locator('article.post')).to_have_css('font-size','19px')
+    ask(action('edit_view',revision=3,undo='last',changeId=current))
+    expect(state).to_have_attribute('data-state','rejected')
+    expect(page.locator('article.post')).to_have_css('font-size','19px')
+    print('PASS change identity, unknown change, stale same-target undo and replay')
     page.close()
 
 

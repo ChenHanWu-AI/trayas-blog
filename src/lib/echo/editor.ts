@@ -25,6 +25,7 @@ export const editSchema = {
   properties:{
     revision:{type:'integer',description:'Copy view.revision from the latest observation.'},
     undo:{type:'string',enum:['last','all','turn']},
+    changeId:{type:'integer',minimum:1,description:'Required for undo last or turn. Copy the latest matching confirmed batch ID. Never guess or substitute a different change.'},
     target:{type:'string',description:'Only with undo:last. Undo the latest isolated change on this block or note.'},
     changes:{type:'array',minItems:1,maxItems:8,items:{
       type:'object',additionalProperties:false,required:['target'],
@@ -249,8 +250,8 @@ export function withinCorrection(scope:Correction, previous:any, next:any) {
 export function createView(article:Element|null, onHistory:(count:number)=>void) {
   const main=document.querySelector('main');
   // IDs refer to stable source nodes. Replacement nodes are disposable projections.
-  type Batch={undo:Undo[]; ids:string[]; turn:number; previous:string; prior:typeof recent;
-    effects:{id:string;operation:string;actual:object}[]};
+  type Batch={changeId:number; undo:Undo[]; ids:string[]; turn:number; previous:string; prior:typeof recent;
+    effects:{changeId:number;id:string;operation:string;actual:object}[]};
   const history:Batch[]=[];
   let turn=0;
   const notes=new Map<HTMLElement,HTMLElement>();
@@ -311,7 +312,9 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
         styles.push({start:offset,text:value.slice(0,60),...appearance(el)});
       offset+=value.length;
     }
-    return {id:idOf(p),original:owner || !replacement ? undefined : text.slice(0,1200),
+    const id=idOf(p);
+    const lastChange=history.findLast(batch=>batch.ids.includes(id));
+    return {id,lastChange:lastChange?.effects.find(effect=>effect.id===id),original:owner || !replacement ? undefined : text.slice(0,1200),
       role:owner?'annotation':'paragraph',inViewport:inView(displayed),
       originalTruncated:!owner && replacement && text.length>1200 || undefined,
       current:visible.slice(0,1200),parent:owner && idOf(owner),
@@ -417,7 +420,7 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
       width:innerWidth,background:css.backgroundColor,color:css.color,regions,blocks,totalBlocks:entries.length};
   }
 
-  function restore(all:boolean|'turn',target?:string) {
+  function restore(all:boolean|'turn',target?:string, changeId?:number) {
     const latest=history.at(-1);
     if (!latest) return;
     let index=history.length-1;
@@ -427,6 +430,9 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
       requireValid(index>=0 && history[index].ids.length===1,'Undo the whole batch instead');
     } else if (all===true) index=0;
     else if (all==='turn') while(index>0 && history[index-1].turn===latest.turn) index--;
+    // Verify the actual batch before removing anything, even on a selective undo.
+    if (changeId!==undefined)
+      requireValid((target?history[index]:latest).changeId===changeId,'No matching latest change. Nothing undone.');
     const isolated=index<history.length-1 && !!target;
     const removed=history.splice(index,target?1:history.length-index);
     for(const batch of removed.reverse()) {
@@ -442,7 +448,10 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
   function edit(args:any, lostSelection=false) {
     const undo:Undo[]=[];
     try {
-      keys(args,['revision','changes','undo','target']);
+      keys(args,['revision','changes','undo','target','changeId']);
+      const specific=args.undo==='last' || args.undo==='turn';
+      requireValid(specific ? Number.isSafeInteger(args.changeId) && args.changeId>0 : args.changeId===undefined,
+        'Use a confirmed changeId only with undo last or turn. Nothing undone.');
       requireValid(args.target===undefined || (args.undo==='last' && typeof args.target==='string' && !!args.target));
       requireValid(args.revision===revision,'Stale view');
       if (lostSelection) requireValid(anchor && args.changes?.length===1 && args.changes[0]?.target===selected &&
@@ -451,8 +460,8 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
         requireValid(args.changes===undefined && ['last','all','turn'].includes(args.undo) && history.length,'Nothing to undo');
         requireValid(args.undo==='all' || failedAt!==revision,
           'The last edit failed. Nothing from it to undo. Use the local undo button for an earlier change.');
-        restore(args.undo==='turn'?'turn':args.undo==='all',args.target);
-        return {restored:true,revision};
+        restore(args.undo==='turn'?'turn':args.undo==='all',args.target,args.changeId);
+        return {restored:true,revision,undone:args.changeId};
       }
       const changes=args.changes;
       requireValid(Array.isArray(changes) && changes.length>0 && changes.length<=8 && history.length<30);
@@ -568,11 +577,13 @@ export function createView(article:Element|null, onHistory:(count:number)=>void)
       }
       requireValid(document.documentElement.scrollWidth<=Math.max(innerWidth,width)+1,'Horizontal overflow');
       // The first closure is only for failure mid-batch. Independent undo preserves newer focus.
-      const effects=outcomes.map(({id,operation,actual})=>({id,operation,actual}));
-      history.push({undo:undo.slice(1),turn,ids:affected,previous,prior:previousRange,effects});
+      // revision also advances on undo. A successful batch ID cannot be reused on this page.
+      const changeId=revision+1;
+      const effects=outcomes.map(({id,operation,actual})=>({changeId,id,operation,actual}));
+      history.push({changeId,undo:undo.slice(1),turn,ids:affected,previous,prior:previousRange,effects});
       revision++;
       onHistory(history.length);
-      return {applied:affected,outcomes,revision,undoDepth:history.length};
+      return {changeId,applied:affected,outcomes,revision,undoDepth:history.length};
     } catch (e) {
       undo.reverse().forEach(fn=>fn());
       if (args?.changes && args.revision===revision) failedAt=revision;

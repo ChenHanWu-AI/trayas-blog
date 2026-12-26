@@ -47,10 +47,11 @@ def check(browser, width, prefix):
             return t && !/^(处理中|Working)/.test(t)}""")
         assert not replies, output.inner_text()
 
-    def edit(rev,changes=None,restore=None,ok=True):
+    def edit(rev,changes=None,restore=None,ok=True,change_id=None):
         args = {'revision':rev}
         if restore: args['undo']=restore
-        else: args['changes']=changes
+        if change_id is not None: args['changeId']=change_id
+        if not restore: args['changes']=changes
         tool = action('edit_view',**args)
         if ok:
             send(tool,dict(content='verified'))
@@ -126,7 +127,7 @@ def check(browser, width, prefix):
     assert page.evaluate('!orig.offsetWidth')
     expect(note.locator('rt')).to_have_text('智能体')
     expect(note.locator('td')).to_have_text('test')
-    edit(3,restore='last')
+    edit(3,restore='last',change_id=3)
     expect(note).to_have_css('font-size','22px')
     undo.first.click()
     expect(note.locator('rt')).to_have_text('智能体')
@@ -332,12 +333,12 @@ def check(browser, width, prefix):
     assert inspect(target=target,version='original')['text']==base['current']
     edit(3,[dict(target=first,replace='First changed')])
     edit(4,[dict(target=second,style=dict(fontSize=20))])
-    send(action('edit_view',revision=5,undo='last',target=first),dict(content='restored'))
+    send(action('edit_view',revision=5,undo='last',target=first,changeId=4),dict(content='restored'))
     assert tool_result()['revision']==6 and note.all_text_contents()==['Simpler words.','Term one','Term two']
     expect(note.last).to_have_css('font-size','20px')
-    send(action('edit_view',revision=6,undo='last',target=target),dict(content='restored'))
+    send(action('edit_view',revision=6,undo='last',target=target,changeId=1),dict(content='restored'))
     assert page.evaluate('orig.offsetWidth>0') and note.all_text_contents()==['Term one','Term two']
-    send(action('edit_view',revision=7,undo='last',target=first),dict(content='restored'))
+    send(action('edit_view',revision=7,undo='last',target=first,changeId=2),dict(content='restored'))
     assert note.all_text_contents()==['Term two']
     undo.last.click()
     assert page.evaluate("before===document.querySelector('article.post').innerHTML")
@@ -445,7 +446,7 @@ def check(browser, width, prefix):
     edit(3,[dict(target=item,after='second')])
     edit(4,[dict(target=a,replace='first updated')])
     edit(5,[dict(target=a,ranges=[dict(exact='missing')],replace='bad')],ok=False)
-    edit(5,restore='last',ok=False)
+    edit(5,restore='last',ok=False,change_id=5)
     assert page.locator('[data-echo-patch]:visible').all_text_contents()==['a fox wolf wolf end fox','first updated','second']
     undo.first.click()
     assert page.locator('[data-echo-patch]:visible').all_text_contents()==['a fox wolf wolf end fox','first','second']

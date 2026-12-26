@@ -31,7 +31,8 @@ const help: Record<string,string> = {
 type Tool = {name: string; description: string; inputSchema: any; execute: (args: any) => Promise<any>};
 type Call = {id: string; type: 'function'; function: {name: string; arguments: string}};
 type Turn = {role: string; content: string | null; tool_calls?: Call[]; tool_call_id?: string};
-type Trace = {id:string; stage:string};
+type Trace = {id:string; stage:string; confirmed?:string};
+export const newTrace = ():Trace => ({id:crypto.randomUUID(),stage:'prepare'});
 type Run = {trace:Trace; deadline:number; allowIgnore:boolean; facts:Facts; messages: Turn[]; seen: string[]; step: number; demo: string; question: string; summary?:string; priorRequest?:string};
 type Pending = {run: Run; call: Call; href: string; language: string; expires: number; listening?: boolean};
 
@@ -256,6 +257,12 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
       delete run.facts.failure;
       if (effect === 'navigate' || effect === 'language') {
         run.facts.landing = page.path;
+        if (result.path===page.path && result.lang===lang)
+          run.trace.confirmed=tr('已到达 ','Reached ')+page.path;
+      } else if (effect==='search') {
+        run.trace.confirmed=tr('已搜索，结果数 ','Search results ')+result.total;
+      } else if (effect==='scroll' && page.sectionTitle) {
+        run.trace.confirmed=tr('已定位到 ','Reached section ')+page.sectionTitle;
         delete run.facts.emptySearch;
       }
       if (effect === 'search') run.facts.emptySearch = result.total === 0;
@@ -403,6 +410,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
           const label=o.operation==='append'?tr('已追加批注','Note added'):o.operation==='replace'?tr('已替换文字','Text replaced'):tr('已调整','Styled');
           return (o.status==='adapted'?tr('已适配屏幕','Adapted to screen'):label)+(fields?' · '+fields:'');
         }).join(' / ');
+        run.trace.confirmed=result.restored ? tr('已执行撤销','Edit undone') : receipt;
         onEdit(result.restored ? 'restored' : 'applied',receipt);
       }
       if (correction) {
@@ -467,7 +475,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
 
   return {
     restore:view.restore, multiBatch:view.multiBatch,
-    async start(question: string, selection: string, memory: PageMemory, signal: AbortSignal, canEdit:boolean, demo:string, quote:Quote|undefined, ordinaryVoice:boolean, trace:Trace) {
+    async start(question: string, selection: string, memory: PageMemory, signal: AbortSignal, canEdit:boolean, demo='', quote?:Quote, ordinaryVoice=false, trace=newTrace()) {
       const deadline=Date.now()+45000;
       origin=quote;
       hadSelection=!!selection;
@@ -505,7 +513,7 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
         {role:'user',content:JSON.stringify({text:question})}
       ]},signal,canEdit);
     },
-    async resume(signal: AbortSignal,trace:Trace) {
+    async resume(signal: AbortSignal,trace=newTrace()) {
       sessionStorage.removeItem('trayas.echo.pending.v1');
       const raw = sessionStorage.getItem(pendingKey);
       sessionStorage.removeItem(pendingKey);

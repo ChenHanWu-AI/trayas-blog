@@ -1,4 +1,4 @@
-import { agent, lang, post, sameAnchor, selectedQuote, type Quote, tr } from './g2';
+import { agent, newTrace, lang, post, sameAnchor, selectedQuote, type Quote, tr } from './g2';
 import { addressed, gate, listen } from './voice';
 import './local.css';
 import {pageMemory} from './context';
@@ -196,7 +196,7 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
     if (task) return;
     const ctrl = task = new AbortController();
     indicate();
-    const trace={id:crypto.randomUUID(),stage:'prepare'};
+    const trace=newTrace();
     const started=performance.now();
     let outcome='completed';
     const expiry = setTimeout(() => ctrl.abort(new DOMException('Deadline','TimeoutError')),45000);
@@ -249,11 +249,13 @@ export async function mount(search: (query:string) => Promise<unknown>, close: (
         leaving = false;
         echo.cancelPending();
       }
-      if (task===ctrl && editState.dataset.state==='applied') {
-        setEditState('partial');
-        show(tr('页面修改已生效，后续响应中断。可在下方撤销。','Edits applied. Response interrupted. Use Undo below.'));
-      } else if (task === ctrl) show(micSignal?.aborted ? tr('收音中断，已停止。','Listening interrupted. Stopped.') :
-        ctrl.signal.aborted ? tr('操作已超时','Timed out') : String(e));
+      // A verified effect survives loss of the final reply. Never replay an uncertain write.
+      if (task===ctrl && trace.confirmed) {
+        if (editState.dataset.state==='restored') memory.changeFocus();
+        if (resume && editState.dataset.state==='ready') setEditState('resumed');
+        show(trace.confirmed+tr('。后续回复中断，其余步骤未确认。','. Reply interrupted. Remaining steps unconfirmed.'));
+      } else if (task===ctrl) show(micSignal?.aborted ? tr('收音中断，已停止。','Listening interrupted. Stopped.') :
+        outcome==='deadline' ? tr('操作超时，结果未确认。','Timed out. Outcome unconfirmed.') : String(e));
     } finally {
       clearTimeout(expiry);
       console.debug('Echo',trace.id,trace.stage,outcome,Math.round(performance.now()-started));

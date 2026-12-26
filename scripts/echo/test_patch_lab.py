@@ -366,7 +366,8 @@ def check(browser, width, prefix):
     assert page.evaluate('getComputedStyle(document.body).backgroundColor')==color
     expect(note).to_have_text('Keep this')
     send(batch(15,dark),dict(error='Offline'))
-    expect(state).to_have_attribute('data-state','partial')
+    expect(state).to_have_attribute('data-state','applied')
+    expect(output).to_contain_text('Reply interrupted' if prefix else '回复中断')
     assert 'Offline' not in output.inner_text()
     undo.last.click()
     assert page.evaluate("before===document.querySelector('article.post').innerHTML")

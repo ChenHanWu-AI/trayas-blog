@@ -55,11 +55,32 @@ def exercise(browser):
     expect(state).to_have_attribute('data-state','ready')
     dark = action('edit_view',revision=0,changes=[dict(target='page',style=dict(backgroundColor='#14212a'))])
     ask(dark, 'disconnect')
-    expect(state).to_have_attribute('data-state','partial')
+    expect(state).to_have_attribute('data-state','applied')
+    expect(output).to_contain_text('回复中断')
     assert page.evaluate("getComputedStyle(document.body).backgroundColor")=='rgb(20, 33, 42)'
     assert requests[0]['trace'].split('/')[0] == requests[1]['trace'].split('/')[0]
     assert requests[1]['trace'].endswith('/2')
     assert any('edit_view returned' in l for l in logs)
+    ask(action('edit_view',revision=1,undo='all'), 'disconnect')
+    expect(state).to_have_attribute('data-state','restored')
+    expect(output).to_contain_text('已执行撤销')
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor")!='rgb(20, 33, 42)'
+    ask(action('open_search',query='Harness'), 'disconnect')
+    expect(output).to_contain_text('已搜索')
+    visit()
+    # Arrival is only known on the next document.
+    queue.extend([action('switch_language',language='en',expectedPage=POST),'disconnect'])
+    field.fill('switch language')
+    field.press('Enter')
+    page.wait_for_url(BASE+'/en'+POST)
+    expect(output).to_contain_text('Reached /en'+POST)
+    expect(output).to_contain_text('Remaining steps unconfirmed')
+    assert not queue
+    visit()
+    ask(action('switch_language',language='en',expectedPage='/about/'))
+    expect(output).to_contain_text('已停止')
+    assert page.url==BASE+POST
+    print('PASS verified undo, search, language landing and mismatched prerequisite')
     visit()
     ask(dark, 'stop')
     expect(field).to_be_hidden()

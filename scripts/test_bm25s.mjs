@@ -6,6 +6,16 @@ import { tokenize, plainText, prepare, serialize, rank, contribution } from '../
 const doc = (body, title = '') => ({ title, body, tags: [], description: '' })
 const ids = (index, query, limit) => rank(index, query, limit).map(hit => hit.id)
 
+test('public slug is a weak alias independent of host, locale and column', async () => {
+  const rows = [{...doc('timing'),url:'/en/compute/first-byte/'},doc('', 'byte')]
+  const saved = await serialize(rows)
+  const index = await prepare([{...rows[0],url:'https://example.org/compute/first-byte/'},rows[1]],saved)
+  assert(index.precomputed)
+  assert.deepEqual(ids(index,'byte'),[1,0])
+  assert.deepEqual(ids(index,'first-byte'),[0])
+  assert.deepEqual(ids(index,'compute'),[])
+})
+
 test('Chinese segmentation, mixed scripts, compatibility and identifiers', () => {
   assert.deepEqual(tokenize('上下文压缩机制'), ['上下文','压缩','机制'])
   assert.deepEqual(tokenize('Ａｇｅｎｔ权限管理 C++ C# Node.js GPT-4 KV Cache tool_use café'),

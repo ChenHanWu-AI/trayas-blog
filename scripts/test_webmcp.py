@@ -69,6 +69,9 @@ def check(browser, origin, width, prefix, other):
             assert "error" in call("navigate_page", page=col["url"])
     assert cols["total"] == len(cols["items"]) == page.locator(".layer-index > *").count() and all(c["url"] == prefix + c["id"] + "/" for c in cols["items"])
     series = call("list_series")
+    for item in series["items"]:
+        assert item["publishedChapterCount"] == len(item["chapters"])
+        assert item["plannedChapterCount"] == item["total"] >= item["publishedChapterCount"]
     assert series["items"][0]["chapters"][0]["url"] == prefix + "harness/agent-runtime/"
     reader_path = series["items"][0]["chapters"][0]["reader"]
     navigate("navigate_page", origin + reader_path, page=reader_path)

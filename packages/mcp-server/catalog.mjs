@@ -25,7 +25,7 @@ export async function loadCatalog() {
       const site = data[lang]
       const titles = new Map((site.seriesList ?? [site.series]).map(s => [s.id,s.title]))
       const index = await retrieval(site.articles.map(post => ({
-        ...articleRow({ ...post, seriesTitle: titles.get(post.series) }), chunks: post.spans?.map((span,i) => {
+        url:post.url, ...articleRow({ ...post, seriesTitle: titles.get(post.series) }), chunks: post.spans?.map((span,i) => {
           if (span.start >= span.end || span.end > post.text.length ||
               (i && span.start < post.spans[i-1].end)) throw Error('Invalid passage range')
           return { ...span, text: post.text.slice(span.start,span.end) }

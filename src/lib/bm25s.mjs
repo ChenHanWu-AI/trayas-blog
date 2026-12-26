@@ -27,7 +27,9 @@ export function articleRow(post) {
 }
 
 function fields(row) {
-  return [row.title, [...row.tags, row.seriesTitle].filter(Boolean).join(' '), row.description || '', row.body || '']
+  const slug = row.url?.split(/[?#]/,1)[0].split('/').filter(Boolean).at(-1) || ''
+  const alias = /[-_]/.test(slug) ? slug+' '+slug.replace(/[-_]/g,' ') : slug
+  return [row.title, [...row.tags, row.seriesTitle].filter(Boolean).join(' '), row.description || '', row.body || '', alias]
 }
 
 // Lucene-style BM25 term contribution (without the constant k1 + 1).
@@ -36,7 +38,7 @@ export function contribution(tf, length, average, count, df, k1 = 1.2, b = 0.75)
   return idf * tf / (tf + k1 * (1 - b + b * length / average))
 }
 
-const weights = [4, 2.5, 1.5, 1]
+const weights = [4, 2.5, 1.5, 1, 0.5]
 export function buildIndex(rows) {
   const matrix = new Map()
   const docs = rows.map(fields)

@@ -28,14 +28,16 @@ export function bodyText(article: HTMLElement, id?: string, current=false) {
 type Item = { id: string; title: string; url: string };
 type Directory = {
   pages: Record<string, string>;
+  pairedPages: Record<string, string>;
   columns: (Item & { no:string; description:string; count:number })[];
   solutions: Item[];
-  series: (Item & { total:number; chapters: { order:number; title:string; url: string; reader?: string }[] })[];
+  series: (Item & { total:number; plannedChapterCount:number; publishedChapterCount:number; chapters: { order:number; title:string; url: string; reader?: string }[] })[];
   articles: string[];
 };
 
 export async function directoryFor(lang: 'zh' | 'en'): Promise<Directory> {
   const response = await fetch('/webmcp.json', { cache: 'no-cache', redirect: 'error' });
   if (!response.ok) throw Error('Directory unavailable');
-  return (await response.json())[lang];
+  const data=await response.json();
+  return {...data[lang], pairedPages:data[lang==='en'?'zh':'en'].pages};
 }

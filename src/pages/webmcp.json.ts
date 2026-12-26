@@ -19,6 +19,7 @@ async function catalog(lang: Lang) {
     columns: COLUMNS.map(c => ({ id: c.id, ...columnInfo(c, lang), count: posts.filter(p => p.data.column === c.id).length, title: lang === 'en' ? c.en : c.name, url: root + c.id + '/' })),
     series: (await seriesCatalog(lang)).map(s => ({
       id: s.id, title: s.title, url: s.href, total: s.total,
+      plannedChapterCount: s.total, publishedChapterCount: s.published.length,
       chapters: s.published.map(c => ({ order: c.order, title: c.displayTitle, url: c.href, reader: c.readerHref })),
     })),
     solutions: (await projects(lang)).filter(p => !p.demo).map(p => ({

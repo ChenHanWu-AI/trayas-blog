@@ -15,7 +15,7 @@ idf = ln(1 + (N - df + 0.5) / (df + 0.5))
 score = idf × tf / (tf + 1.2 × (0.25 + 0.75 × length / averageLength))
 ~~~
 
-- **项目扩展 / Field weighting.** 标题、标签、简介和正文分别统计词频、文档频率和平均长度，权重依次为 4、2.5、1.5、1。The summary field joins distinct description and TLDR strings. Field scores are added before serialization, rounded to eight significant digits and stored once per term and document.
+- **项目扩展 / Field weighting.** 标题、标签、简介、正文和公开路径末段分别统计词频、文档频率和平均长度，权重依次为 4、2.5、1.5、1、0.5。Slug identifiers are indexed whole and split at hyphens and underscores. The summary field joins distinct description and TLDR strings. Field scores are added before serialization, rounded to eight significant digits and stored once per term and document.
 - **分词 / Tokenization.** NFKC、转小写、中文用 Intl.Segmenter 分词，拉丁字母与数字保留常见技术标识符，如 C++、C#、GPT-4、Node.js、tool_use。中文和英文独立建库。Segmentation can vary with ICU versions. Without Intl.Segmenter the tokenizer uses Han characters. No stemming, translation, synonyms or embedding model.
 - **普通关键词 / Keywords.** 按空格分组，每组都须命中。分词未命中的组在该文内检查连续原文，保留查询中的特殊符号。完整分词命中优先，再按分数和构建顺序排序。 Each whitespace group must match. For missing groups we scan normalized fields per document, including literal symbols. Full token matches rank first. This adds linear scanning work without enlarging the saved index.
 - **正文 / Body.** 仅索引已发布文章。移除 Markdown 链接目标和部分格式符，保留代码文本及长文后半部分。公开仓库的草稿源文件仍然可见。Search uses normalized Markdown, not a rendered DOM or comment text.

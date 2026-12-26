@@ -219,8 +219,18 @@ export function agent(search: (query: string) => Promise<unknown>, close: () => 
   };
   const current = async () => {
     const reading = await registry.get('get_reading_context')?.execute({});
-    return { path:location.pathname, lang, title:document.title, ...metadata,
-      listedArticles:!article ? await listedPosts() : undefined,
+    const data=await catalog();
+    const path=location.pathname;
+    const key=path===data.pages.series ? 'series' : path===data.pages.solutions ? 'solutions' : undefined;
+    const directory=key && {kind:key,count:data[key].length,items:data[key].slice(0,10).map(item=>{
+      const {id,title,url}=item;
+      return 'publishedChapterCount' in item && 'plannedChapterCount' in item
+        ? {id,title,url,plannedChapterCount:item.plannedChapterCount,publishedChapterCount:item.publishedChapterCount}
+        : {id,title,url};
+    })};
+    return { path, lang, title:document.title, ...metadata, directory,
+      pairedPages:{lang:lang==='en'?'zh':'en',paths:data.pairedPages},
+      listedArticles:!article && !key ? await listedPosts() : undefined,
       introduction:!article ? document.querySelector('main .page-head .tagline')?.textContent?.trim().slice(0,500) : undefined,
       outline:article ? Array.from(document.querySelectorAll('#toc-list a')).slice(0,24).map(a=>a.textContent?.trim().slice(0,100)) : undefined,
       section:reading?.section, sectionTitle:reading?.title, percent:reading?.percent };

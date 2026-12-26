@@ -104,6 +104,10 @@ S4.5 保持用户选区边界，局部替换后按长度差调整选区。重复
 
 排查时先核对本轮请求里的 `history`、`view.selected`、`view.lastTarget`、`view.blocks`，再看工具参数、实际返回值和 DOM。遇到 `Unsupported markup` 说明正文标记未通过校验，`Insufficient text contrast` 表示颜色对比不足。仅凭提示无法判断上一轮对话是否保留。
 
+## 页面与目录观察
+
+页面的 pairedPages 取自另一语言的公开目录。系列和解决方案入口使用 directory，返回类别、总数和前十项。更多条目通过已有列表工具读取。系列条目的 plannedChapterCount 表示规划总数，publishedChapterCount 表示实际发布数，兼容字段 total 保留原义。新增文章后重建并运行双语浏览器和 WebMCP 回归。文章路径末段参与检索，详见 [BM25S](../bm25s.md)。
+
 ## 请求诊断与交付
 
 浏览器控制台启用调试输出，跨页勾选保留日志。按 Echo 后面的请求编号关联本地 Python 服务的标准错误输出。模型步骤按序编号，历史压缩使用 compact。若增加编号将超过 384000 字节，仅发送原始请求，服务端记录中的编号为空。诊断记录不含提示词、正文、录音、工具参数或密钥。无需收集原始网络请求。更换 Python 进程前留意内存密钥会丢失。

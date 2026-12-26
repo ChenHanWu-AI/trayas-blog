@@ -84,6 +84,7 @@ def exercise(browser, width):
     ask("这段什么意思", {"content": "mock explanation"})
     expect(output).to_have_text("mock explanation")
     user = json.loads(requests[0]["messages"][1]["content"])
+    assert user['page']['pairedPages']['paths']['tags']=='/en/tags/'
     assert any(c["count"] and c["no"] and c["description"] for c in user["columns"])
     assert "博客首页" in user["selection"] and user["page"]["path"] == POST
     assert user["page"]["seriesId"] == "claude-code" and user["page"]["chapter"] == 0
@@ -213,6 +214,14 @@ def exercise(browser, width):
     ask("简答", {"content": "EN"})
     expect(output).to_have_text("EN")
     assert len(requests) == 1
+    visit('/en/series/')
+    ask("列出目录", {"content":"inspected"})
+    expect(output).to_have_text("inspected")
+    data=json.loads(requests[0]["messages"][1]["content"])["page"]
+    assert data['pairedPages']['paths']['tags']=='/tags/'
+    assert 'listedArticles' not in data and data['directory']['kind']=='series'
+    series=data['directory']['items'][0]
+    assert 0 < series['publishedChapterCount'] <= series['plannedChapterCount']
     # Manual page change and an expired continuation must not issue any model request.
     key = "trayas.echo.pending.v2"
     for path, expected, lifetime in (("/about/", "/tags/", 15000), ("/tags/", "/tags/", -1000)):

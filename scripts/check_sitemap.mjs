@@ -21,15 +21,23 @@ for (const [, url, body] of entries) {
 const origin = config.url;
 for (const [cn, translation] of Object.entries(TAG_PAIRS)) {
   const paths = ['/tags/' + cn + '/', '/en/tags/' + translation + '/'];
-  const files = paths.map(path => 'dist' + path + 'index.html');
-  if (!files.some(file => fs.existsSync(file))) continue;
-  const expected = paths.map(path => new URL(path,origin).href);
-  const pages = new Map(files.map((file,i) => [expected[i],pageMetadata(fs.readFileSync(file,'utf8'))]));
+  const files = paths.map((path) => 'dist' + path + 'index.html');
+  if (!files.some((file) => fs.existsSync(file))) continue;
+  const expected = paths.map((path) => new URL(path, origin).href);
+  const pages = new Map(files.map((file, i) => [expected[i], pageMetadata(fs.readFileSync(file, 'utf8'))]));
   assert.equal(pages.get(expected[0]).noindex, pages.get(expected[1]).noindex, cn);
   for (const [url, page] of pages) {
     assert.equal(urls.has(url), !page.noindex, url);
-    assert.deepEqual(page.links.map(link => link.url), expected, url);
-    if (!page.noindex) assert.deepEqual(sitemapEntry({url}, pages).links.map(link => link.url), expected);
+    assert.deepEqual(
+      page.links.map((link) => link.url),
+      expected,
+      url,
+    );
+    if (!page.noindex)
+      assert.deepEqual(
+        sitemapEntry({ url }, pages).links.map((link) => link.url),
+        expected,
+      );
   }
 }
 console.log('Sitemap OK:', entries.length);

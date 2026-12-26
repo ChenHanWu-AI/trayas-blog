@@ -74,10 +74,9 @@ def load_voice(asr, r4, vocabulary):
 
 def decide(key, data):
     body = json.loads(data)
-    # A single bounded editing tool call may include markup for a full paragraph.
-    can_edit = any(t.get("function", {}).get("name") == "edit_view" for t in body.get("tools", []))
+    # Match the response reserve in context.ts. Tool availability only controls actions.
     request = dict(model="deepseek-flash", temperature=0, thinking={"type": "disabled"},
-                   max_tokens=1024 if can_edit else 240, messages=body["messages"])
+                   max_tokens=1024, messages=body["messages"])
     if body.get("tools"):
         request["tools"] = body["tools"]
     payload = json.dumps(request).encode()

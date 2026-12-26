@@ -38,4 +38,12 @@ if __name__ == "__main__":
         stats, _, _ = probe(stage)
         assert stats["stage"] == {"length":"truncated", "status":"headers", "":"complete"}.get(stage, stage)
     probe(trace="untrusted")
+    long_answer = "A long reply. " * 160
+    for names in ([], ["get_article_content"], ["get_article_content","edit_view"]):
+        tools = [{"type":"function","function":{"name":name}} for name in names]
+        _, payload, result = probe(tools=tools, answer=long_answer)
+        assert payload["max_tokens"] == 1024 and payload.get("tools", []) == tools
+        assert result == {"content":long_answer, "tool_calls":[]}
+    assert "error" in probe("length")[2]
+    print("PASS equal response budget, tool isolation, long text and truncation signal")
     print("PASS transport phases, upstream status and metadata isolation")

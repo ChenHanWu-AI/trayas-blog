@@ -82,6 +82,17 @@ def exercise(browser):
     assert page.url==BASE+POST
     print('PASS verified undo, search, language landing and mismatched prerequisite')
     visit()
+    requests.clear()
+    summary=' '.join('Observation '+str(i) for i in range(220))
+    queue.extend([action('navigate_page',page='about'),dict(content=summary)])
+    field.fill('Open the about page and summarize it')
+    field.press('Enter')
+    page.wait_for_url(BASE+'/about/')
+    expect(output).to_have_text(summary)
+    assert 'edit_view' not in [t['function']['name'] for t in requests[-1]['tools']]
+    assert len(requests)==2 and not page.locator('[data-echo-patch]').count()
+    print('PASS read-only continuation and full fixture delivery')
+    visit()
     ask(dark, 'stop')
     expect(field).to_be_hidden()
     page.wait_for_timeout(100)

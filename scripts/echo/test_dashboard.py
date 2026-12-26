@@ -5,11 +5,28 @@ import subprocess
 import sys
 import tempfile
 import time
-from pathlib import Path
-from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import Error as PlaywrightError, sync_playwright, expect
 
 preview_port = int(os.getenv('PUBLIC_ECHO_PORT', '48773'))
 origin = f'http://127.0.0.1:{preview_port}'
+
+
+def wait_for_services(request, processes):
+    """Check both HTTP endpoints. The database can exist before Astro is listening."""
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        if any(process.poll() is not None for process in processes):
+            raise RuntimeError('Echo test service exited during startup')
+        try:
+            admin = request.get(origin + '/admin/', timeout=3000)
+            status = request.post(f'http://127.0.0.1:{preview_port-1}/status',
+                                  headers={'Origin': origin}, timeout=3000)
+        except PlaywrightError:
+            time.sleep(.4)
+            continue
+        assert admin.ok and status.ok, (admin.status, status.status)
+        return
+    raise TimeoutError('Echo test services did not both become reachable')
 
 
 def test(browser, password):
@@ -96,6 +113,8 @@ if __name__=='__main__':
         env=dict(os.environ, TRAYAS_ADMIN_PASSWORD=password,TRAYAS_ADMIN_USER='admin',
                  TRAYAS_DATA_DIR=tmp,TRAYAS_STATS='1',DEEPSEEK_API_KEY='')
         env.pop('TRAYAS_ADMIN_PASSWORD')
+        # The optional historical diagnostic replaces the normal browser suite.
+        env.pop('ECHO_DIAGNOSTIC', None)
         env.update(TRAYAS_LOCAL_SETUP='1',TRAYAS_BRIDGE=secrets.token_urlsafe(36))
         processes=[]
         try:
@@ -103,20 +122,8 @@ if __name__=='__main__':
                 processes.append(subprocess.Popen(cmd,env=env,stdout=subprocess.DEVNULL))
             with sync_playwright() as pw:
                 browser=pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None)
-                probe=browser.new_page()
-                for _ in range(60):
-                    if any(p.poll() is not None for p in processes):
-                        raise RuntimeError('Free both preview ports first')
-                    if (Path(tmp)/'dashboard.sqlite3').exists():
-                        break
-                    try:
-                        if probe.goto(origin,timeout=6000).ok:
-                            time.sleep(1)
-                            break
-                    except Exception:
-                        time.sleep(.4)
-                assert all(p.poll() is None for p in processes)
                 first=browser.new_page()
+                wait_for_services(first.request, processes)
                 first.goto(origin+'/admin/')
                 first.locator('[name=first]').fill(password)
                 first.locator('[name=second]').fill(password)

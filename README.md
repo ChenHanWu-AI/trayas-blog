@@ -4,6 +4,8 @@
 
 **文章由作者写，页面由你改。**
 
+基于 Astro 的开源个人博客，支持中英双语、全文搜索和 AI 辅助阅读。
+
 [English](README.en.md) · [AI 部署](#deploy) · [架构](docs/architecture.md) · [实测](docs/benchmarks/README.md) · [更新](CHANGELOG.md)
 
 [![连续说「再大点」，同一行字逐级放大 · 交互概念图](docs/echo/freedom/zh-scale.webp)](docs/echo/tour.md)
@@ -12,11 +14,13 @@
 
 </div>
 
-Trayas 是一个双语 Markdown 博客。打开本地阅读助手 **Echo**，选中一段话，用文字或语音改写、加注、调整样式。改到喜欢为止，随时撤销。作者的原稿和其他读者的页面都不受影响。
+Trayas 是一个用 Markdown 写作的开源博客系统。写一篇技术笔记，既能单独发布，也能收进带目录的系列教程。两种阅读方式共用一份原稿，静态站点无需数据库或模型密钥。
 
-> 下图为交互概念设计。静态博客无需模型，Echo 在本机运行。
+想让读者自己调整页面？在本机开启 **Echo**，选中一段话，用文字或语音改写、加注、调整样式。修改随时可撤销，原稿和其他读者的页面不受影响。
 
-## 自由编辑，从一句话开始
+## AI博客助手 Echo · 自由编辑
+
+> 以下为交互概念图。自定义指令需配置 DeepSeek，语音输入另需本地模型。
 
 **「Echo，把这段翻译成中文，插在原文下面。」** 读到陌生的术语，再让它补一个例子。
 
@@ -71,18 +75,18 @@ python -B scripts/echo/preview.py
 未授权公网发布就停在预览。不要覆盖已有站点、推送上游或公开后台与密钥。
 ~~~
 
-## 自己运行
+## 搭建自己的个人博客
+
+先 [Fork 仓库](https://github.com/ChenHanWu-AI/trayas-blog/fork)，将下面的 `YOUR-USERNAME` 换成你的 GitHub 用户名。静态博客只需 Node.js 22.x（22.22.1 及以上）和 npm。
 
 ~~~sh
-git clone https://github.com/ChenHanWu-AI/trayas-blog.git
+git clone https://github.com/YOUR-USERNAME/trayas-blog.git
 cd trayas-blog
 npm ci
 npm run dev
 ~~~
 
-体验 Echo 时，先停止普通预览，再运行 `python -B scripts/echo/preview.py` （Python 3.10+）。
-
-在可信个人电脑上立即打开 [本机后台](http://127.0.0.1:48773/admin/)，设置管理员密码，再填 DeepSeek 密钥。选区和页面上下文可能发送给模型。语音需另配权重。
+在 [site.config.mjs](site.config.mjs) 填写站名、作者和域名，按[写作指南](docs/guide.md)替换中英文示例文章。运行 `npm run check` 后，只需[部署 dist 目录](docs/deploy.md)。想试 Echo，请先停止普通预览，再按[本机教程](docs/echo/tour.md)启动。选区和相关页面内容可能发送给模型。
 
 ## 继续探索
 

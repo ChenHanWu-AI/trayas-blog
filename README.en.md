@@ -4,6 +4,8 @@
 
 **The author writes the post. You shape the page.**
 
+An open-source personal blog built with Astro. Publish in two languages, search full text and read with Echo.
+
 [中文](README.md) · [AI setup](#deploy) · [Architecture](docs/architecture.md) · [Benchmarks](docs/benchmarks/README.md) · [Changelog](CHANGELOG.md)
 
 [![One phrase grows with each voice command · concept art](docs/echo/freedom/en-scale.webp)](docs/echo/tour.en.md)
@@ -12,11 +14,13 @@
 
 </div>
 
-Trayas is a bilingual Markdown blog with an optional reading assistant. Select a passage and ask **Echo** to rewrite it, add a note or change its style. Keep adjusting by text or voice, then undo. Your edits stay in your browser. The source and everyone else’s view stay intact.
+Publish technical notes in English and Chinese, then turn related posts into a book with a chapter outline. Each Markdown file powers both the standalone post and its chapter view. The static blog runs without a database or an API key.
 
-> The illustrations show interaction concepts. The static blog needs no model. Echo runs in local preview.
+In local preview, select a passage and ask **Echo** to rewrite it, add a note or change its style. Use text or voice, then undo any change. The original post and other readers’ views stay intact.
 
-## Start with a sentence
+## Echo, your AI reading assistant
+
+> The illustrations show interaction concepts. Custom requests use DeepSeek. Voice input also requires local models.
 
 **“Echo, put a Chinese translation below this paragraph.”** Keep the original in sight, then ask for an example of an unfamiliar term.
 
@@ -72,18 +76,18 @@ Verify both languages and the sitemap. Otherwise stop at preview.
 Never overwrite a live site, push upstream or expose dashboard ports or secrets.
 ~~~
 
-## Run locally
+## Start your own Astro blog
+
+[Fork the repository](https://github.com/ChenHanWu-AI/trayas-blog/fork) and replace `YOUR-USERNAME` with your GitHub username. The static site only needs Node.js 22.x (22.22.1+) and npm.
 
 ~~~sh
-git clone https://github.com/ChenHanWu-AI/trayas-blog.git
+git clone https://github.com/YOUR-USERNAME/trayas-blog.git
 cd trayas-blog
 npm ci
 npm run dev
 ~~~
 
-For Echo, stop the static preview first and run `python -B scripts/echo/preview.py` (Python 3.10+).
-
-On a trusted computer, immediately open the [local dashboard](http://127.0.0.1:48773/admin/), set an admin password and enter a DeepSeek key. Selected text and page context may reach the model. Voice requires separate weights.
+Set your site name, author and domain in [site.config.mjs](site.config.mjs). Replace the example posts using the [writing guide](docs/guide.md), run `npm run check` and [deploy only the dist directory](docs/deploy.md). To try Echo, stop the regular preview and follow the [local walkthrough](docs/echo/tour.en.md). Selected text and page context may reach the model.
 
 ## Explore
 

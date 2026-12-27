@@ -60,4 +60,6 @@ S4.5 保留用户选区边界。S5 使用 src/lib/echo/context.ts 管理历史�
 
 正文框选以浏览器提供的精确范围为准。定位和重绘规则见 `docs/echo/patch-lab.md`。维护 `src/lib/echo/ranges.ts` 时，回归同词多次出现、跨行内节点、延迟转写、主动换选、临时版本追问与恢复。范围失效不能退回到整段修改。
 
-修改前读 docs/echo/patch-lab.md。edit_view 只在本机 Echo 的私有工具列表注册，公开 WebMCP 仍为 14 项。使用页面真实目标和范围校验，保留原文读取、整批回滚和断网可用的恢复控件。使用模拟响应跑三组浏览器测试，真模型测试须按用户授权限制次数。
+修改前读 docs/echo/patch-lab.md 和 docs/quality.md。edit_view 只在本机 Echo 的私有工具列表注册，公开 WebMCP 仍为 14 项。使用页面真实目标和范围校验，保留原文读取、整批回滚和断网可用的恢复控件。先保存执行事实再通知界面，禁止从显示标签反推执行结果。用 `python -B scripts/test_starter.py` 验证隔离样稿和模拟响应，真模型测试须按用户授权限制次数。
+
+后台模板维护见 docs/local-admin.md。本地专属控件和脚本必须一并隔离，改模板后同时验证本地后台与 `python -B scripts/echo/test_production.py --browser`。

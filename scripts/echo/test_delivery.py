@@ -2,7 +2,7 @@
 import os
 import json
 from playwright.sync_api import expect, sync_playwright
-from test_browser import BASE, API, POST, action
+from test_browser import BASE, API, POST, action, assert_turn
 
 
 def exercise(browser):
@@ -89,7 +89,10 @@ def exercise(browser):
     field.press('Enter')
     page.wait_for_url(BASE+'/about/')
     expect(output).to_have_text(summary)
-    assert 'edit_view' not in [t['function']['name'] for t in requests[-1]['tools']]
+    text = 'Open the about page and summarize it'
+    assert_turn(requests[0], text, edit=True)
+    continued = assert_turn(requests[-1], text, edit=False, resumed=True)
+    assert continued['page']['path'] == '/about/'
     assert len(requests)==2 and not page.locator('[data-echo-patch]').count()
     print('PASS read-only continuation and full fixture delivery')
     visit()

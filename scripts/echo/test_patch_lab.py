@@ -2,7 +2,7 @@
 import json
 import os
 from playwright.sync_api import expect, sync_playwright
-from test_browser import action, BASE, API
+from test_browser import action, BASE, API, assert_turn
 
 
 def check_text_corrections(page):
@@ -419,6 +419,7 @@ def check(browser, width, prefix):
 
     # Forced pressure uses the real context builder and browser; intercept only the model.
     visit('/harness/agent-runtime/')
+    start = len(calls)
     replies.extend([action('edit_view',revision=0,changes=[dict(target='b2',replace='temporary text')]),
                     dict(content='done'),dict(content='本页目标为大学英语四级。旧的修改已撤销。'),dict(content='observed')])
     info=page.evaluate("""async()=>{
@@ -445,10 +446,11 @@ def check(browser, width, prefix):
     assert note.count()==0
     assert not replies and '大学英语四级' in info['summary']
     compact,answer=calls[-2:]
-    assert not compact['tools'] and len(compact['messages'])==2
-    assert all(t['function']['name']!='edit_view' for t in answer['tools'])
+    assert len(calls) == start + 4
+    assert not compact['tools'] and [m['role'] for m in compact['messages']] == ['system','user']
+    assert set(json.loads(compact['messages'][1]['content'])) == {'earlierRequests', 'history'}
     assert answer['messages'][1]['role']=='user' and info['summary'] in answer['messages'][1]['content']
-    current=json.loads(answer['messages'][2]['content'])
+    current = assert_turn(answer, '解释现在这一段', edit=False, summary=True)
     assert current['selection']
     assert not current['view']['recentEdits'],current['view']['recentEdits']
     assert current['history']==info['history'],(len(current['history']),len(info['history']))

@@ -22,6 +22,10 @@ Use a trusted single-user computer only. Run `python -B scripts/echo/preview.py`
 
 ## 验收与备份
 
+开发服务和生产适配器共用 `scripts/echo/admin.html`。本机专属的菜单、在线状态、设置区与事件绑定依次放在 `local:menu`、`local:status`、`local:panes`、`local:bindings` 成对标记内。新增本地表单时，其事件和请求也要放在本地绑定区。保留单一脚本的 nonce 占位符。生产适配器遇到缺失、重复或错序的区块会停止提供该模板。
+
+- `python -B scripts/echo/test_production.py --browser` 使用隔离的生产适配器响应和浏览器验证脚本许可、统计、评论、说明以及手机布局，不连接线上后台。
+
 - `python -B scripts/echo/test_storage.py` 检查日期、去重、评论范围和 Artalk 临时库。
 - 停止预览并释放两个端口后，使用默认示例配置运行 `python -B scripts/echo/test_dashboard.py`。需要 Playwright，可设置 BROWSER_CHANNEL=msedge。使用临时库与临时密码，覆盖前台、后台和 Echo 模拟响应。不需要真实模型密钥。
 - `npm run check` 验证静态发布。普通 npm run dev 和静态构建都不提供后台。请勿上传开发目录。

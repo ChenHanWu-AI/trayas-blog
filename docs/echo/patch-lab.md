@@ -117,6 +117,13 @@ S4.5 保持用户选区边界，局部替换后按长度差调整选区。重复
 - 只读、编辑和压缩共用 1024 输出上限。工具授权与回复长度独立。模型仍可能返回截断，此时不执行不完整调用。
 - 验收要分别记录用户意图、工具实效、界面状态及回答真实性。模拟网络结果不代表真实模型、语音或公网延迟。复查真实模型前先取得付费授权。
 
+## 执行和界面之间的约定
+
+- `run-facts.ts` 的 `decodeReply` 校验模型回复结构。只有一个带编号的合法函数调用才能继续。工具是否可用、参数范围、目标和页面版本仍由循环和具体工具分别核对。格式错误未提交时保留旧变更，读操作失败与可能的编辑失败分开处理。
+- `editor.ts` 负责批次修改与恢复，`g2.ts` 先保存确认回执，再通知界面。同步显示回调抛错仅记录通用警告。不要因最后一句回复缺失而重放写入。
+- `client.ts` 保存当前回答、续接链接、回执和状态。重建 `#echo-local` 内的 `output`、`.echo-receipt` 或 `.echo-edit-state` 时可恢复显示。保留单个入口，每类节点只挂一份。整个根节点和输入、收音、恢复控件仍由原入口管理。助手回答放在正文外，只有用户要求的正文修改进入编辑历史。
+- 界面位置不参与授权或工具选择。搜索打开时维持模态焦点隔离。切换布局后检查部分生效、旧回复晚到、断线、手动恢复和下一轮上下文。详见[行为对照](../quality.md#第二阶段--echo-执行与展示)。
+
 ## 本地回归
 
 已换掉示例文章的仓库优先运行 `python -B scripts/test_starter.py`。它在独立样稿上构建并调用 WebMCP 和后台测试。下列单项命令适用于仍有默认文章的示例站。
@@ -130,6 +137,7 @@ $env:PUBLIC_ECHO_PORT='49583'
 $env:BROWSER_CHANNEL='chrome'
 python -B scripts/echo/test_transport.py
 python -B scripts/echo/test_delivery.py
+python -B scripts/echo/test_boundaries.py
 python -B scripts/echo/test_patch_lab.py
 python -B scripts/echo/test_voice.py
 python -B scripts/echo/test_browser.py

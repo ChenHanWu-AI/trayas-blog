@@ -15,6 +15,28 @@ def action(name, **args):
                             "function": {"name": name, "arguments": json.dumps(args)}}]}
 
 
+def assert_turn(request, text, *, edit, resumed=False, summary=False):
+    """Check the wire contract on synthetic requests without storing the prompt or user data."""
+    messages = request['messages']
+    roles = ['system'] + ['user'] * (3 if summary else 2)
+    if resumed:
+        roles.extend(['assistant', 'tool'])
+        call, = messages[-2]['tool_calls']
+        assert call['id'] and messages[-1]['tool_call_id'] == call['id']
+    assert [m['role'] for m in messages] == roles
+    observation = json.loads(messages[2 if summary else 1]['content'])
+    assert {'page', 'pages', 'columns', 'viewport', 'history', 'selection'} <= observation.keys()
+    assert json.loads(messages[3 if summary else 2]['content']) == {'text': text}
+    names = [t['function']['name'] for t in request['tools']]
+    assert len(set(names)) == len(names) and {'open_search','switch_language'} <= set(names)
+    assert ('edit_view' in names) == edit
+    if resumed:
+        assert not observation['history'] and not observation['selection'] and 'view' not in observation
+    elif not edit:
+        assert 'regions' not in observation['view']
+    return observation
+
+
 def exercise(browser, width):
     page = browser.new_page(viewport={"width": width, "height": 800})
     page.set_default_timeout(10000)
@@ -95,7 +117,10 @@ def exercise(browser, width):
     assert len(requests[0]["tools"]) == 15 and page.url == BASE + POST
     ask("再讲讲", {"content": "follow-up"})
     expect(output).to_have_text("follow-up")
-    assert json.loads(requests[0]["messages"][1]["content"])["history"][0]["answer"] == "mock explanation"
+    assert len(requests) == 1
+    follow = assert_turn(requests[0], '再讲讲', edit=True)
+    assert follow['history'][0]['answer'] == 'mock explanation'
+    assert follow['selection'] == user['selection'] and follow['quote'] == user['quote']
     page.evaluate("""() => {
         const r = document.createRange(); r.selectNodeContents(document.querySelector('header.site'));
         getSelection().removeAllRanges(); getSelection().addRange(r);

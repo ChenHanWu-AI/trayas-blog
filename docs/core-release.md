@@ -43,6 +43,8 @@ python -B scripts/echo/test_dynamic.py
 python -B scripts/test_starter.py
 ~~~
 
+完整浏览器检查包含生产适配器双路由验收，以及 Echo 调用校验、提交回执、重画和模型输入对照。单独复核后台可运行 `python -B scripts/echo/test_production.py --browser`。静态发布内容不包含后台。各项预期见[质量基线](quality.md)。
+
 `check_readers.py` 读取当前构建。`test_series.py` 与 `test_starter.py` 各自创建临时站点，独立生成测试文章和 dist。前者覆盖发布、撤稿、恢复和重复评论键。后者构建样稿并运行 WebMCP 和 Echo 后台、模拟语音、回执交付与编辑恢复。可设置 `PUBLIC_ECHO_PORT` 选择一对空闲端口，后端使用前一个端口。WebMCP 验收使用 `BROWSER_CHANNEL=chrome`，需预先安装支持该 API 的浏览器。
 
 Echo 测试使用隔离数据库，默认占用 48772、48773。端口被占用时换一对空闲端口，不要中断正在使用的服务。guard 检查工作树、暂存快照和静态包，匹配常见凭据、私有数据文件及本机路径。仍需人工检查历史、文章授权与图片内容。CI 中的站点检查针对当前检出的内容，交互测试使用本地示例，不连接线上站点。

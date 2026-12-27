@@ -2,7 +2,7 @@
 import os
 import json
 from playwright.sync_api import sync_playwright, expect
-from test_browser import BASE, API, action
+from test_browser import BASE, API, action, assert_turn
 
 DEVICES = """() => {
   window.opens = window.stops = 0;
@@ -91,11 +91,14 @@ def exercise(browser):
     assert 'regions' not in json.loads(turns[-1]['messages'][1]['content'])['view']
     assert page.evaluate('getComputedStyle(document.body).backgroundColor')==bg
     for phrase,enabled in [('爱可，加粗',False),('艾可，请加粗',True)]:
+        start = len(turns)
         spoken.insert(0,phrase)
         replies.append(dict(content=phrase))
         page.evaluate('say()')
         expect(out).to_have_text(phrase)
         assert edit_visible(turns[-1])==enabled
+        assert len(turns) == start + 1
+        assert_turn(turns[-1], phrase, edit=enabled)
     spoken.insert(0,'再帮我改一下')
     replies.append(dict(content='Echo：已去掉粗体。'))
     page.evaluate('say()')

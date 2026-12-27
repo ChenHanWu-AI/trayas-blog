@@ -8,6 +8,7 @@ from contextlib import redirect_stderr
 from pathlib import Path
 from unittest.mock import patch
 
+import model
 import policy
 import server
 
@@ -74,8 +75,8 @@ class PolicyTest(unittest.TestCase):
 
     def test_rejected_request_never_reaches_the_model(self):
         log = io.StringIO()
-        with patch('server.http.client.HTTPSConnection') as connection, redirect_stderr(log):
-            result = server.decide('fixture-key', json.dumps(body(messages=[{'role': 'system', 'content': 'secret'}])))
+        with patch('model.http.client.HTTPSConnection') as connection, redirect_stderr(log):
+            result = server.decide(model.DEFAULT, 'fixture-key', json.dumps(body(messages=[{'role': 'system', 'content': 'secret'}])))
         connection.assert_not_called()
         self.assertEqual(result, {'error': 'Echo request rejected'})
         self.assertNotIn('secret', log.getvalue())

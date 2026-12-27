@@ -4,6 +4,7 @@ import json
 from contextlib import redirect_stderr
 from unittest.mock import patch
 
+from model import DEFAULT
 from policy import TOOLS
 from server import decide
 
@@ -13,7 +14,7 @@ TRACE = "6dc1fabe-0c7b-4ca8-a675-815a0e156820/2"
 
 def probe(fault="", tools=(), answer="ok", trace=TRACE):
     log = io.StringIO()
-    with patch("server.http.client.HTTPSConnection") as https, redirect_stderr(log):
+    with patch("model.http.client.HTTPSConnection") as https, redirect_stderr(log):
         conn = https.return_value
         response = conn.getresponse.return_value
         response.status = 503 if fault == "status" else 200
@@ -23,7 +24,7 @@ def probe(fault="", tools=(), answer="ok", trace=TRACE):
         if fault in ("connect", "send", "headers", "read"):
             {"connect": conn.connect, "send": conn.request,
              "headers": conn.getresponse, "read": response.read}[fault].side_effect = TimeoutError("private")
-        result = decide("fixture", json.dumps({"mode": MODE, "messages": [{"role":"user","content":"private"}],
+        result = decide(DEFAULT, "fixture", json.dumps({"mode": MODE, "messages": [{"role":"user","content":"private"}],
                                               "tools": tools, "trace": trace}))
         conn.close.assert_called_once()
         assert "private" not in log.getvalue() and "fixture" not in log.getvalue()

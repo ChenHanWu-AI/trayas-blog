@@ -1,9 +1,9 @@
 """Optional Echo sidecar for one local development origin. No files are served."""
 import argparse
 from hotwords import Vocabulary, nano_paths, merge_hints
+import model
 import policy
 import getpass
-import http.client
 import json
 import os
 PORT = int(os.getenv("PUBLIC_ECHO_PORT", "48773"))
@@ -11,7 +11,6 @@ if not 1025 <= PORT <= 65535: raise ValueError("Invalid Echo port")
 import re
 import sys
 import threading
-from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -73,65 +72,14 @@ def load_voice(asr, r4, vocabulary):
     return voice
 
 
-def decide(key, data):
+def decide(config, key, data):
     body = json.loads(data)
     try:
         messages, tools = policy.assemble(body)
     except policy.PolicyError as error:
         print(json.dumps({"stage": "policy", "reason": str(error)}), file=sys.stderr, flush=True)
         return {"error": "Echo request rejected"}
-    # Match the response reserve in context.ts. Tool availability only controls actions.
-    request = dict(model="deepseek-flash", temperature=0, thinking={"type": "disabled"},
-                   max_tokens=1024, messages=messages)
-    if tools:
-        request["tools"] = tools
-    payload = json.dumps(request).encode()
-    trace = body.get("trace")
-    stats = {"trace": trace if isinstance(trace, str) and re.fullmatch(
-        r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/(?:compact|[0-9]{1,6})", trace) else None,
-        "bytes": len(payload)}
-    started = mark = monotonic()
-    phase = "connect"
-
-    def advance(next_phase):
-        nonlocal mark, phase
-        now = monotonic()
-        stats[phase + "Ms"] = round((now - mark) * 1000)
-        mark, phase = now, next_phase
-
-    conn = http.client.HTTPSConnection("api.deepseek.com", timeout=30)
-    try:
-        conn.connect()
-        advance("send")
-        conn.request("POST", "/chat/completions", payload,
-                     {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-        advance("headers")
-        response = conn.getresponse()
-        stats["status"] = response.status
-        if response.status != 200:
-            return {"error": "DeepSeek HTTP " + str(response.status)}
-        advance("read")
-        raw = response.read()
-        advance("decode")
-        choice = json.loads(raw)["choices"][0]
-        if choice["finish_reason"] == "length":
-            phase = "truncated"
-            return {"error": "Response truncated"}
-        message = choice["message"]
-        result = {"content": message.get("content"), "tool_calls": message.get("tool_calls", [])}
-        advance("complete")
-        return result
-    except Exception as exc:
-        stats["exception"] = type(exc).__name__
-        return {"error": "Local Echo request failed"}
-    finally:
-        conn.close()
-        stats.update(stage=phase, totalMs=round((monotonic()-started)*1000))
-        # Never include message text, headers, exception details or model arguments.
-        try:
-            print(json.dumps(stats), file=sys.stderr, flush=True)
-        except (OSError, ValueError):
-            pass  # A closed diagnostic stream must not change the model result.
+    return model.ask(config, key, messages, tools, body.get("trace"))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -219,7 +167,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(self.server.voice(self.rfile.read(n), scene, self.headers.get('X-Echo-Hints')))
             if not self.server.key or not 0 < n <= 384000 or self.headers.get_content_type() != "application/json":
                 return self.send_error(400)
-            self.respond(decide(self.server.key, self.rfile.read(n)))
+            self.respond(decide(model.DEFAULT, self.server.key, self.rfile.read(n)))
         except (BrokenPipeError, ConnectionResetError):
             pass
         except Exception:

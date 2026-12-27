@@ -51,15 +51,15 @@ Read this before any site migration. Do not change origin or publish from a dirt
 
 ## Echo 本机编辑
 
-本地可靠性检查见 [操作与回归](docs/echo/patch-lab.md)。修改请求链路或工具语义时，运行 python -B scripts/echo/test_transport.py 和 python -B scripts/echo/test_delivery.py。后者需要本地预览。模型撤销 last 或 turn 必须带已核实的 changeId。不要记录请求内容或凭据。
+本地可靠性检查见 [操作与回归](docs/echo/editing.md)。修改请求链路或工具语义时，运行 python -B scripts/echo/ 下的 test_transport.py、test_policy.py、test_model.py、test_roundtrip.py 和 test_delivery.py。最后一项需要本地预览。系统提示词和工具定义只在 scripts/echo/prompts.py 与 tools.json 修改，浏览器不得携带。模型撤销 last 或 turn 必须带已核实的 changeId。不要记录请求内容或凭据。
 
-S2–S5 的语义与回归见 docs/echo/patch-lab.md。当前呈现与作者原文分开读取。追加批注必须保留已修改文字及其他批注，独立撤销不可拆开同批目标。测试包含视口变化、断网恢复、跨轮次回滚和窄屏实际列数。公共 WebMCP 不接受 Echo 私有参数。
-S4.5 保留用户选区边界。S5 使用 src/lib/echo/context.ts 管理历史，摘要不携带权限。改压缩时运行 test_run_facts.mjs 与中英文 test_patch_lab.py，分别记录普通路径和强制压缩路径。
+编辑、撤销与上下文的语义与回归见 docs/echo/editing.md。当前呈现与作者原文分开读取。追加批注必须保留已修改文字及其他批注，独立撤销不可拆开同批目标。测试包含视口变化、断网恢复、跨轮次回滚和窄屏实际列数。公共 WebMCP 不接受 Echo 私有参数。
+局部编辑保留用户选区边界。使用 src/lib/echo/context.ts 管理历史，摘要不携带权限。改压缩时运行 test_run_facts.mjs 与中英文 test_editing.py，分别记录普通路径和强制压缩路径。
 
-每句语音编辑需以 Echo 或艾可开头，文字提交保留直接编辑。工具清单和执行层必须同时校验。排队、取消和跨文档导航不可转移授权。具体边界与模拟回归见 `docs/echo/patch-lab.md`。
+每句语音编辑需以 Echo 或艾可开头，文字提交保留直接编辑。工具清单和执行层必须同时校验。排队、取消和跨文档导航不可转移授权。具体边界与模拟回归见 `docs/echo/editing.md`。
 
-正文框选以浏览器提供的精确范围为准。定位和重绘规则见 `docs/echo/patch-lab.md`。维护 `src/lib/echo/ranges.ts` 时，回归同词多次出现、跨行内节点、延迟转写、主动换选、临时版本追问与恢复。范围失效不能退回到整段修改。
+正文框选以浏览器提供的精确范围为准。定位和重绘规则见 `docs/echo/editing.md`。维护 `src/lib/echo/ranges.ts` 时，回归同词多次出现、跨行内节点、延迟转写、主动换选、临时版本追问与恢复。范围失效不能退回到整段修改。
 
-修改前读 docs/echo/patch-lab.md 和 docs/quality.md。edit_view 只在本机 Echo 的私有工具列表注册，公开 WebMCP 仍为 14 项。使用页面真实目标和范围校验，保留原文读取、整批回滚和断网可用的恢复控件。先保存执行事实再通知界面，禁止从显示标签反推执行结果。用 `python -B scripts/test_starter.py` 验证隔离样稿和模拟响应，真模型测试须按用户授权限制次数。
+修改前读 docs/echo/editing.md 和 docs/quality.md。edit_view 只在本机 Echo 的私有工具列表注册，公开 WebMCP 仍为 14 项。使用页面真实目标和范围校验，保留原文读取、整批回滚和断网可用的恢复控件。先保存执行事实再通知界面，禁止从显示标签反推执行结果。用 `python -B scripts/test_starter.py` 验证隔离样稿和模拟响应，真模型测试须按用户授权限制次数。
 
 后台模板维护见 docs/local-admin.md。本地专属控件和脚本必须一并隔离，改模板后同时验证本地后台与 `python -B scripts/echo/test_production.py --browser`。

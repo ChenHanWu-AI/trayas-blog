@@ -6,6 +6,14 @@
 
 在 main 分支运行 `npm run echo:setup` 安装本地 R4 和 SenseVoice，再运行 `npm run echo:start`。静态博客仍可独立使用。Use Python 3.11 for the voice installer. Add `-- --hotwords` to the setup command for optional Fun-ASR Nano support.
 
+## Unreleased · Echo architecture
+
+- **信任边界** · 系统提示词和工具定义移到本机服务，页面只提交模式、工具名和对话记录。伪造的系统消息、工具定义和越权工具会被拒绝。
+- **模型连接** · 后台可改用 OpenAI 或其他兼容接口，默认仍为 DeepSeek。更换地址须重新填写密钥，密钥不回显、不写入磁盘。见 [说明](docs/local-admin.md#echo-模型连接)。
+- **升级** · 页面与 Echo 服务须一起更新并刷新。真实模型效果尚未复测，见 [回归方案](docs/echo/stage3-regression.md)。
+- **Trust boundary** · The local service now owns instructions and tool definitions. The page sends a mode, tool names and conversation records.
+- **Model connection** · Administrators can select OpenAI or another compatible endpoint. DeepSeek remains the default. Update the page and the service together. Live model quality has not been measured again.
+
 <a id="echo-reliability"></a>
 
 ## main · Echo reliability and engineering checks
@@ -42,7 +50,7 @@
 
 本轮使用模拟回复和固定转写。既有模型基准成绩未更新。These checks used simulated replies and fixed transcripts. They do not measure live model accuracy or speech recognition.
 
-[工程验收 / Engineering checks](docs/quality.md) · [Echo 回归 / Echo tests](docs/echo/patch-lab.md) · [后台 / Dashboard](docs/local-admin.md) · [完整命令 / Verification commands](docs/core-release.md)
+[工程验收 / Engineering checks](docs/quality.md) · [Echo 回归 / Echo tests](docs/echo/editing.md) · [后台 / Dashboard](docs/local-admin.md) · [完整命令 / Verification commands](docs/core-release.md)
 
 ## v2.0.0 — Echo
 
@@ -68,7 +76,7 @@
 |---|---|---|
 | Speech & routing | Browser probes, local recognition, deduplication | [Routing](docs/echo/routing/README.md) |
 | G2–G4 | Navigation, page facts, tool feedback | [Experiments](docs/echo/G4.md) |
-| S0–S5 | Scope, selection, edits, undo, context | [Patch lab](docs/echo/patch-lab.md) |
+| S0–S5 | Scope, selection, edits, undo, context | [Patch lab](docs/echo/editing.md) |
 | Reliability | Transport diagnostics, confirmed effects, revision IDs, output budgets and bounded correction | [Browser tests](scripts/echo/test_delivery.py) |
 | Catalog | Published counts, language pairs and retrieval | [Matched results](docs/benchmarks/pairs.csv) |
 

@@ -39,6 +39,7 @@ jobs:
       - run: python -B scripts/echo/test_transport.py
       - run: python -B scripts/echo/test_policy.py
       - run: python -B scripts/echo/test_model.py
+      - run: python -B scripts/echo/test_roundtrip.py
       - run: python -B scripts/echo/test_dynamic.py
       - run: python -B scripts/test_starter.py
         env:

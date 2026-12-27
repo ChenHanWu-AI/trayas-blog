@@ -41,6 +41,7 @@ python -B scripts/check_readers.py
 python -B scripts/echo/test_transport.py
 python -B scripts/echo/test_policy.py
 python -B scripts/echo/test_model.py
+python -B scripts/echo/test_roundtrip.py
 python -B scripts/echo/test_dynamic.py
 python -B scripts/test_starter.py
 ~~~

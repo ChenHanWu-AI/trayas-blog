@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -87,7 +88,19 @@ def capture(browser, base, api, path):
             'toolOrder': digest([t['function']['name'] for t in body['tools']])}
 
 
-def collect():
+@contextmanager
+def open_browser():
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None)
+        try:
+            yield browser
+        finally:
+            browser.close()
+
+
+@contextmanager
+def preview():
+    """Yield the two origins of a disposable preview. No sidecar is started."""
     port = free_port()
     base, api = f'http://127.0.0.1:{port}', f'http://127.0.0.1:{port - 1}'
     with tempfile.TemporaryDirectory() as data, tempfile.TemporaryFile() as log:
@@ -105,16 +118,16 @@ def collect():
                         log.seek(0)
                         raise RuntimeError('Preview did not start\n' + log.read().decode('utf8', 'replace'))
                     time.sleep(0.2)
-            with sync_playwright() as pw:
-                browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None)
-                try:
-                    return {prefix + path: capture(browser, base, api, prefix + path)
-                            for prefix in ('', '/en') for path in PAGES}
-                finally:
-                    browser.close()
+            yield base, api
         finally:
             server.terminate()
             server.wait()
+
+
+def collect():
+    with preview() as (base, api), open_browser() as browser:
+        return {prefix + path: capture(browser, base, api, prefix + path)
+                for prefix in ('', '/en') for path in PAGES}
 
 
 def differences(old, new):

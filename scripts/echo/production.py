@@ -3,6 +3,7 @@ import base64
 import hmac
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,19 +17,29 @@ TEMPLATE = Path(__file__).with_name("admin.html")
 
 def template(nonce):
     html = TEMPLATE.read_text("utf8")
-    def cut(start,end,replacement=''):
-        nonlocal html
-        i=html.index(start)
-        html=html[:i]+replacement+html[html.index(end,i):]
-    cut('  <button data-pane="echo"', '  <button data-pane="settings"')
-    cut('<div><span class="dot" id="dot"', '<div><span class="dot"></span>')
-    cut('  <section class="pane" id="pane-echo"', '</main>',
-        '<section id="pane-settings" class="pane" hidden><h1>说明</h1>'
-        '<div class="panel">数据来自本站统计快照和 Artalk。评论仅显示已发布文章。'
-        '统计每分钟重读快照，评论每 15 秒刷新。</div></section><div id="tip" class="tip" hidden></div>')
-    cut('let busy = false;', '</script>')
-    return (html.replace("$('key').value=''",'void 0')
-            .replace('<script>',f'<script nonce="{nonce}">').encode())
+    settings = ('<section id="pane-settings" class="pane" hidden><h1>说明</h1>'
+                '<div class="panel">数据来自本站统计快照和 Artalk。评论仅显示已发布文章。'
+                '统计每分钟重读快照，评论每 15 秒刷新。</div></section>')
+    # Require complete, distinct local sections in source order. Never ship a partial template.
+    names = ('menu', 'status', 'panes', 'bindings')
+    if re.findall(r'/?local:[\w-]+', html) != [prefix + n for n in names for prefix in ('local:', '/local:')]:
+        raise ValueError('Invalid local admin sections')
+    parts = []
+    for name in names:
+        marker = '/* {} */' if name == 'bindings' else '<!-- {} -->'
+        start, end = marker.format('local:' + name), marker.format('/local:' + name)
+        if start not in html or end not in html:
+            raise ValueError('Invalid local admin section')
+        prefix, _, rest = html.partition(start)
+        parts.append(prefix)
+        if name == 'panes':
+            parts.append(settings)
+        html = rest.partition(end)[2]
+    html = ''.join(parts) + html
+    placeholder = '__TRAYAS_NONCE__'
+    if html.count(placeholder) != 1 or not re.search(r'<script\b[^>]*\snonce\s*=\s*"__TRAYAS_NONCE__"', html, re.I):
+        raise ValueError('Invalid admin script nonce slot')
+    return html.replace(placeholder, nonce).encode()
 
 
 def required(key):

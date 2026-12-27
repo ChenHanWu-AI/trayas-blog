@@ -50,7 +50,9 @@ def exercise(browser, port, width, scheme, sidecar):
     assert page.url == server.ORIGIN + "/admin/#echo"
     assert page.locator("#key").get_attribute("type") == "password"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#key").fill("unsaved input")
     page.locator('[data-pane="overview"]').click()
+    expect(page.locator("#key")).to_have_value("")
     expect(page.locator("#zh")).to_have_text("2")
     expect(page.locator("#en")).to_have_text("2")
     expect(page.locator("#catalog .row")).to_have_count(7)

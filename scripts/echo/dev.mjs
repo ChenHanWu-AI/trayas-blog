@@ -24,6 +24,11 @@ const dashboard = {
         return;
       }
       const html = readFileSync(new URL('./admin.html', import.meta.url), 'utf8');
+      const placeholder = '__TRAYAS_NONCE__';
+      if (html.split(placeholder).length !== 2 || !/<script\b[^>]*\snonce\s*=\s*"__TRAYAS_NONCE__"/i.test(html)) {
+        res.writeHead(503).end();
+        return;
+      }
       const nonce = randomBytes(18).toString('base64');
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader(
@@ -35,7 +40,7 @@ const dashboard = {
           (port - 1) +
           "; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
       );
-      res.end(html.replace('<script>', '<script nonce="' + nonce + '">'));
+      res.end(html.replace(placeholder, nonce));
     });
   },
 };

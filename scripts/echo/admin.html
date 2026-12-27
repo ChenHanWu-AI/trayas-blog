@@ -288,9 +288,14 @@
   <div class="brand">Trayas <span>后台</span></div>
   <button data-pane="overview" class="on">概览</button>
   <button data-pane="comments">评论</button>
+  <!-- local:menu -->
   <button data-pane="echo">Echo 设置</button>
+  <!-- /local:menu -->
   <button data-pane="settings">说明</button>
-  <div class="foot"><div><span class="dot" id="dot"></span> <span id="echo-sync"></span></div>
+  <div class="foot">
+    <!-- local:status -->
+    <div><span class="dot" id="dot"></span> <span id="echo-sync"></span></div>
+    <!-- /local:status -->
     <div><span class="dot"></span> <span id="sync">同步中…</span></div>
     <div><a href="/" target="_blank">打开网站 ↗</a></div>
   </div>
@@ -409,6 +414,7 @@
 
 
 
+  <!-- local:panes -->
   <section class="pane" id="pane-echo" hidden>
     <div class="hd"><div><h1>Echo 设置</h1><div class="meta">管理本机博客的语音助手和模型连接</div></div><span class="local">LOCAL</span></div>
     <div class="cols">
@@ -458,10 +464,11 @@
     <div class="panel"><h2>密钥生命周期</h2><p>后台填写的值随本地服务退出而失效。若启动时提供环境变量，重启会重新读取该值。清除密钥会阻止新的模型请求，已发送的请求可能仍会计费。</p></div>
     <div class="panel"><h2>离线试跑</h2><p>未配置密钥时，仍可从本地博客试跑预设操作。若语音服务已加载，也能查看转写和 R4 评分。</p></div>
   </section>
+  <!-- /local:panes -->
 <div id="tip" class="tip" hidden></div>
 </main>
 
-<script>
+<script nonce="__TRAYAS_NONCE__">
   let STATS={}, COUNTS={};
   const $ = (id) => document.getElementById(id);
   const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
@@ -479,11 +486,9 @@
   tabs.forEach(b => b.onclick = () => { location.hash = b.dataset.pane; });
   function route(){
     const id=location.hash.slice(1).split('-')[0];
-    if(id!=='echo') $('key').value='';
     activate(Object.hasOwn(panes,id) ? id : 'overview');
   }
   window.addEventListener('hashchange',route);
-  window.addEventListener('pagehide',()=>{$('key').value=''});
   function setupComments() {
     let serial = 0, writing = false, timer, lastItems;
     const call = async data => {
@@ -915,6 +920,12 @@ fetch('/webmcp.json',{cache:'no-store'}).then(r => r.json()).then(({zh,en}) => {
   }
 }).catch(() => { $('catalog').textContent = '目录暂时不可用'; });
 
+/* local:bindings */
+function clearKey() { $('key').value='' }
+window.addEventListener('pagehide', clearKey);
+window.addEventListener('hashchange', () => { if ($('pane-echo').hidden) clearKey() });
+if ($('pane-echo').hidden) clearKey();
+
 async function vocabulary(save=false) {
   const toggle=$('use-hotwords'), field=$('hotwords'), submit=$('save-hotwords')
   const notice=$('hotword-notice'), mode=$('voice-mode')
@@ -990,6 +1001,7 @@ async function sync(action) {
 $('credentials').onsubmit = event => { event.preventDefault(); sync('set'); };
 $('clear').onclick = () => sync('clear');
 sync();
+/* /local:bindings */
 </script>
 </body>
 </html>

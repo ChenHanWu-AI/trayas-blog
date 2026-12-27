@@ -221,7 +221,7 @@ def compact(s, prefix):
     s.sent, s.replies = [], [say('本页按大学英语四级难度。'), say('观察'), say('IGNORE'), say('失败的摘要' * 3000), say('保留尾部')]
     result = s.page.evaluate("""async () => {
       const {pageMemory} = await import('/src/lib/echo/context.ts')
-      const {agent} = await import('/src/lib/echo/agent.ts').catch(() => import('/src/lib/echo/g2.ts'))
+      const {agent} = await import('/src/lib/echo/agent.ts')
       const noop = () => {}, signal = new AbortController().signal, answers = []
       const full = () => {
         const memory = pageMemory({window: 12500, reserve: 1024, minTail: 200, maxTail: 600})

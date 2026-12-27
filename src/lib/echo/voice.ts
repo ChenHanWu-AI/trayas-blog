@@ -1,4 +1,6 @@
-import { article, post, tr, type Quote } from './g2';
+import { article, tr } from './page';
+import type { Quote } from './selection';
+import { post } from './transport';
 
 // Explicit address while listening. Do not infer an operation from vocabulary.
 export function addressed(text: string) {

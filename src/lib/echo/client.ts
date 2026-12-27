@@ -1,4 +1,8 @@
-import { agent, lang, newTrace, post, type Quote, sameAnchor, selectedQuote, tr } from './g2';
+import { agent } from './agent';
+import { lang, tr } from './page';
+import { newTrace } from './run';
+import { type Quote, sameAnchor, selectedQuote } from './selection';
+import { post } from './transport';
 import { addressed, gate, listen } from './voice';
 import './local.css';
 import { pageMemory } from './context';

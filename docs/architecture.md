@@ -60,7 +60,19 @@ sequenceDiagram
   H-->>Reader: Answer or verified action receipt
 ```
 
-[Loop](../src/lib/echo/g2.ts) · [Context](../src/lib/echo/context.ts) · [Editor](../src/lib/echo/editor.ts) · [Policy](../scripts/echo/policy.py) · [Provider](../scripts/echo/model.py) · [Transport](../scripts/echo/server.py)
+[Loop](../src/lib/echo/agent.ts) · [Context](../src/lib/echo/context.ts) · [Editor](../src/lib/echo/editor.ts) · [Policy](../scripts/echo/policy.py) · [Provider](../scripts/echo/model.py) · [Transport](../scripts/echo/server.py)
+
+浏览器端按职责分为以下模块，都在 `src/lib/echo/`。
+
+| 模块 | 职责 |
+| --- | --- |
+| `agent.ts` | 唯一的执行循环、跨页续接、停止条件 |
+| `registry.ts`、`tools.ts` | 本页可用工具及其执行函数 |
+| `page-state.ts`、`selection.ts`、`page.ts` | 读取页面事实、正文选区和落点 |
+| `run.ts`、`run-facts.ts`、`receipts.ts` | 运行记录、授权判断、请求大小、回执文字 |
+| `context.ts`、`transport.ts`、`demo.ts` | 对话压缩、本机请求、离线演示 |
+| `editor.ts` | 唯一的编辑工具，负责定位、整批提交与撤销 |
+| `edit-rules.ts`、`edit-render.ts`、`edit-style.ts`、`edit-correction.ts` | 编辑取值规则、安全节点、样式校验、单次格式修正 |
 
 当前页面、选区、对话摘要与本轮请求分别提供。语音编辑每次需使用 Echo 或艾可前缀。临时编辑可以撤销，原始 Markdown 保持不变。没有固定四轮上限，任务仍受超时、停止和重复调用保护。
 

@@ -8,7 +8,7 @@ from test_browser import action, BASE, API, assert_turn, received
 def check_text_corrections(page):
     """Exercise the actual retry guard, independently of model phrasing."""
     results = page.evaluate("""async () => {
-      const {withinCorrection} = await import('/src/lib/echo/editor.ts')
+      const {withinCorrection} = await import('/src/lib/echo/edit-correction.ts')
       const scope = {revision: 2, target: 'b1', field: 'after'}
       const edit = after => ({revision: 2, changes: [{target: 'b1', after}]})
       const original = edit('<strong>Note')
@@ -424,7 +424,8 @@ def check(browser, width, prefix):
                     dict(content='done'),dict(content='本页目标为大学英语四级。旧的修改已撤销。'),dict(content='observed')])
     info=page.evaluate("""async()=>{
       const {pageMemory}=await import('/src/lib/echo/context.ts')
-      const {agent,selectedQuote}=await import('/src/lib/echo/g2.ts')
+      const {agent}=await import('/src/lib/echo/agent.ts')
+      const {selectedQuote}=await import('/src/lib/echo/selection.ts')
       const memory=pageMemory({window:12500,reserve:1024,minTail:200,maxTail:600})
       memory.remember('本页解释按大学英语四级难度','好')
       for(let i=0;i<48;i++)memory.remember('复习'+i,'阅读背景'.repeat(80))

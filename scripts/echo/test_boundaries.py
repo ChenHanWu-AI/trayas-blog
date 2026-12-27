@@ -172,7 +172,7 @@ class Boundaries(unittest.TestCase):
         self.visit()
         registered, rules = self.page.evaluate("""async () => {
           const {provideTools} = await import('/src/lib/webmcp.ts')
-          const {styleRules} = await import('/src/lib/echo/editor.ts')
+          const {styleRules} = await import('/src/lib/echo/edit-rules.ts')
           const tools = []
           provideTools(async () => [], () => {}, {registerTool: t => {tools.push(t)}}, () => {})
           return [JSON.parse(JSON.stringify(tools)), styleRules]
@@ -196,7 +196,8 @@ class Boundaries(unittest.TestCase):
         self.visit()
         self.replies = [change(0, 19), dict(content='IGNORE')]
         result = self.page.evaluate("""async () => {
-          const {agent,newTrace} = await import('/src/lib/echo/g2.ts')
+          const {agent} = await import('/src/lib/echo/agent.ts')
+          const {newTrace} = await import('/src/lib/echo/run.ts')
           const {pageMemory} = await import('/src/lib/echo/context.ts')
           const noop=()=>{}, fail=()=>{throw Error('detached')}
           const trace=newTrace()

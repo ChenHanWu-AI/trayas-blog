@@ -1,209 +1,30 @@
-import { headingId, readingSection } from '../reading-position';
-import { provideTools } from '../webmcp';
-import { bodyText, directoryFor } from '../webmcp-content';
 import type { PageMemory } from './context';
-import { type Correction, createView, withinCorrection } from './editor';
-import { type Anchor, captureRange } from './ranges';
+import { demoStep } from './demo';
+import { type Correction, withinCorrection } from './edit-correction';
+import { createView } from './editor';
+import { article, lang, tr } from './page';
+import { pageState } from './page-state';
+import type { Anchor } from './ranges';
+import { editReceipt } from './receipts';
+import { createRegistry } from './registry';
+import { newTrace, type Pending, type Run, type Trace } from './run';
 import {
   type Call,
   decodeReply,
   effects,
-  type Facts,
   type Mode,
   needsDelivery,
   notifyView,
   permitted,
-  requestBody,
   policyBytes,
-  type ToolName,
+  requestBody,
   withTrace,
 } from './run-facts';
-import type { Tool } from './tools';
+import { anchors, type Quote, viewport } from './selection';
+import { post } from './transport';
 
-export const lang = document.documentElement.lang === 'en' ? 'en' : 'zh';
-export const tr = (zh: string, en: string) => (lang === 'en' ? en : zh);
-export const article = document.querySelector('article.post');
 const pendingKey = 'trayas.echo.pending.v3';
 const oldPendingKeys = ['trayas.echo.pending.v1', 'trayas.echo.pending.v2'];
-type Turn = { role: string; content: string | null; tool_calls?: Call[]; tool_call_id?: string };
-type Trace = { id: string; stage: string; confirmed?: string; unverified?: boolean };
-export const newTrace = (): Trace => ({ id: crypto.randomUUID(), stage: 'prepare' });
-type Run = {
-  trace: Trace;
-  deadline: number;
-  allowIgnore: boolean;
-  facts: Facts;
-  mode: Mode;
-  messages: Turn[];
-  seen: string[];
-  step: number;
-  demo: string;
-  question: string;
-  summary?: string;
-  priorRequest?: string;
-};
-type Pending = { run: Run; call: Call; href: string; language: string; expires: number; listening?: boolean };
-
-export async function post(path: string, body: string | ArrayBuffer, signal: AbortSignal, scene?: string) {
-  const headers: Record<string, string> = scene
-    ? { 'Content-Type': 'application/octet-stream', 'X-Echo-Scene': scene }
-    : { 'Content-Type': 'application/json' };
-  if (path === 'voice') {
-    const meta = JSON.parse(article?.getAttribute('data-reading') || '{}');
-    const heading =
-      article && readingSection(Array.from(document.querySelectorAll<HTMLAnchorElement>('#toc-list a')));
-    const hints = [
-      'Echo',
-      '艾可',
-      heading?.textContent,
-      meta.title,
-      meta.series,
-      meta.column,
-      article?.getAttribute('data-echo-tags'),
-      document.querySelector('main h1')?.textContent,
-      document.querySelector<HTMLMetaElement>('meta[name="echo-columns"]')?.content,
-    ];
-    const words = new Set<string>();
-    let remaining = 320;
-    for (const word of hints
-      .join(',')
-      .split(/[,，、]/)
-      .map((v) => v.trim())) {
-      if (!word || word.length > Math.min(64, remaining) || words.has(word)) continue;
-      words.add(word);
-      remaining -= word.length + 1;
-    }
-    headers['X-Echo-Hints'] = encodeURIComponent([...words].join(','));
-  }
-  const r = await fetch('http://127.0.0.1:' + (Number(location.port) - 1) + '/' + path, {
-    method: 'POST',
-    headers,
-    body,
-    signal,
-    credentials: 'omit',
-    redirect: 'error',
-  });
-  if (!r.ok) throw Error('Echo HTTP ' + r.status);
-  const data = await r.json().catch(() => {
-    throw Error(tr('响应格式无效。', 'Invalid response.'));
-  });
-  if (!data || typeof data !== 'object') throw Error(tr('响应格式无效。', 'Invalid response.'));
-  if (data.error) throw Error(data.error);
-  return data;
-}
-
-function selectionBounds() {
-  const start = article?.querySelector('template[data-body-start]');
-  const end = article?.querySelector('template[data-body-end]');
-  if (!start || !end) return;
-  const range = document.createRange();
-  range.setStartAfter(start);
-  range.setEndBefore(end);
-  return range;
-}
-
-const anchors = new WeakMap<Quote, Anchor>();
-export type Quote = { text: string; paragraph: string; sectionTitle?: string; section?: string };
-export function sameAnchor(left: Quote, right: Quote) {
-  const leftAnchor = anchors.get(left),
-    rightAnchor = anchors.get(right);
-  return (
-    leftAnchor?.node === rightAnchor?.node &&
-    leftAnchor?.slice.start === rightAnchor?.slice.start &&
-    leftAnchor?.slice.exact === rightAnchor?.slice.exact
-  );
-}
-export function selectedQuote(): Quote | undefined {
-  const sel = window.getSelection();
-  const body = selectionBounds();
-  if (!body || !sel || sel.isCollapsed || sel.rangeCount !== 1) return;
-  const r = sel.getRangeAt(0);
-  if (
-    !body.isPointInRange(r.startContainer, r.startOffset) ||
-    !body.isPointInRange(r.endContainer, r.endOffset)
-  )
-    return;
-  const text = sel.toString().trim().slice(0, 800);
-  if (!text) return;
-  const origin = r.startContainer;
-  const element = origin instanceof Element ? origin : origin.parentElement;
-  const selector = 'p,li,pre,td,th,h2,h3,blockquote,[data-echo-patch]';
-  const block =
-    element?.closest(selector) ??
-    [...article!.querySelectorAll(selector)].find((el) => body.intersectsNode(el) && r.intersectsNode(el));
-  const heading = [...article!.querySelectorAll('h2,h3')]
-    .reverse()
-    .find(
-      (el) =>
-        body.intersectsNode(el) &&
-        (el === block || el.contains(r.startContainer) || r.comparePoint(el, 0) < 0),
-    );
-  const content = block?.textContent ?? '';
-  let offset = 0;
-  if (block?.contains(origin)) {
-    const before = document.createRange();
-    before.selectNodeContents(block);
-    before.setEnd(origin, r.startOffset);
-    offset = Math.max(0, before.toString().length - 100);
-  }
-  const quote = {
-    text,
-    paragraph: content.slice(offset, offset + 500),
-    sectionTitle: heading?.textContent?.trim().slice(0, 160),
-    section: heading?.id,
-  };
-  const anchor = element?.closest<HTMLElement>('[data-echo-patch]') ?? element?.closest('p');
-  const point = anchor && captureRange(anchor, r);
-  if (point) anchors.set(quote, point);
-  return quote;
-}
-
-function viewport() {
-  const body = selectionBounds();
-  if (!body) return '';
-  return [...article!.querySelectorAll('p,li,pre')]
-    .filter((el) => {
-      const rect = el.getBoundingClientRect();
-      return (
-        !el.closest('[data-echo-original]') &&
-        body.intersectsNode(el) &&
-        rect.top < innerHeight &&
-        rect.bottom > 0
-      );
-    })
-    .map((el) => el.textContent?.trim())
-    .join(' ')
-    .slice(0, 100);
-}
-
-// No model key needed. Only these explicit UI buttons can start a fixed sequence.
-function demoStep(run: Run) {
-  const call = (name: string, args: object) => ({
-    tool_calls: [
-      {
-        id: 'local' + run.step,
-        type: 'function',
-        function: { name, arguments: JSON.stringify(args) },
-      },
-    ],
-  });
-  const last = run.messages.at(-1)!;
-  const result = last.role === 'tool' ? JSON.parse(last.content!).result : {};
-  if (result.error) throw Error(result.error);
-  if (run.demo === 'search') {
-    if (!run.step) return call('open_search', { query: 'Harness' });
-    if (run.step === 1) {
-      const match = result.results.find((item: any) => !item.weak);
-      if (!match) throw Error(tr('没有匹配文章', 'No matching article'));
-      return call('open_article', { url: match.url });
-    }
-  } else {
-    if (!run.step) return call('navigate_page', { page: 'tags' });
-    if (run.step === 1) return call('switch_language', { language: run.demo, expectedPage: 'tags' });
-  }
-  return { content: tr('本地试跑完成 · ', 'Local run complete · ') + document.title };
-}
-
 export function agent(
   search: (query: string) => Promise<unknown>,
   close: () => void,
@@ -225,136 +46,15 @@ export function agent(
   let focused: Anchor | undefined;
   let hadSelection = false;
   const snapshot = () => view.snapshot(focused, hadSelection);
-  const registry = new Map<ToolName, Tool>();
-  // The browser tools still do the schema, catalog, section and origin checks.
-  // Defer navigation until the continuation has been stored successfully.
-  provideTools(
-    search,
-    close,
-    {
-      registerTool(value) {
-        const tool = value as Tool;
-        if (Object.hasOwn(effects, tool.name)) registry.set(tool.name, tool);
-      },
-    },
-    () => {},
-  );
-  // Only this private adapter accepts presentation and paging arguments.
-  for (const name of ['get_article_content', 'get_section_content', 'get_reading_context'] as const) {
-    const tool = registry.get(name);
-    if (!tool) continue;
-    registry.set(name, {
-      ...tool,
-      async execute(args) {
-        if (name === 'get_reading_context') {
-          const position = await tool.execute({});
-          return Object.keys(args).length ? { ...position, ...view.inspect(args) } : position;
-        }
-        const { version = 'current', ...originalArgs } = args;
-        if (version !== 'current' && version !== 'original') return { error: 'Invalid reading version' };
-        const result = await tool.execute(originalArgs);
-        if (result.error || !article || version === 'original' || !article.querySelector('[data-echo-patch]'))
-          return { ...result, version };
-        return { id: result.id, version, ...bodyText(article as HTMLElement, result.id, true) };
-      },
-    });
-  }
-  // Internal only: do not expose editing to document.modelContext.
-  registry.set('edit_view', {
-    name: 'edit_view',
-    execute: async (args) => {
-      const current = currentSelection();
-      const lost = !!origin && !current && origin === lastSelection() && window.getSelection()?.isCollapsed;
-      if (document.hidden || (origin !== current && !lost))
-        return { error: 'Selection changed. Repeat with the intended selection.' };
-      return view.edit(args, !!lost);
-    },
+  const registry = createRegistry(search, close, view, async (args) => {
+    const current = currentSelection();
+    const lost = !!origin && !current && origin === lastSelection() && window.getSelection()?.isCollapsed;
+    if (document.hidden || (origin !== current && !lost))
+      return { error: 'Selection changed. Repeat with the intended selection.' };
+    return view.edit(args, !!lost);
   });
   const tools = [...registry.keys()];
-  let directory: ReturnType<typeof directoryFor> | undefined;
-  const catalog = () =>
-    (directory ??= directoryFor(lang).catch((e) => {
-      directory = undefined;
-      throw e;
-    }));
-  const metadata = JSON.parse(article?.getAttribute('data-reading') ?? '{}');
-  // Only expose links actually rendered in main, in document order.
-  const listedPosts = async () => {
-    const published = new Set((await catalog()).articles);
-    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('main a[href]')).filter(
-      (a) => a.origin === location.origin && published.has(a.pathname) && a.getClientRects().length,
-    );
-    return Array.from(new Set(links.map((a) => a.pathname))).slice(0, 10);
-  };
-  const current = async () => {
-    const reading = await registry.get('get_reading_context')?.execute({});
-    const data = await catalog();
-    const path = location.pathname;
-    const key =
-      path === data.pages.series ? 'series' : path === data.pages.solutions ? 'solutions' : undefined;
-    const directory = key && {
-      kind: key,
-      count: data[key].length,
-      items: data[key].slice(0, 10).map((item) => {
-        const { id, title, url } = item;
-        return 'publishedChapterCount' in item && 'plannedChapterCount' in item
-          ? {
-              id,
-              title,
-              url,
-              plannedChapterCount: item.plannedChapterCount,
-              publishedChapterCount: item.publishedChapterCount,
-            }
-          : { id, title, url };
-      }),
-    };
-    return {
-      path,
-      lang,
-      title: document.title,
-      ...metadata,
-      directory,
-      pairedPages: { lang: lang === 'en' ? 'zh' : 'en', paths: data.pairedPages },
-      listedArticles: !article && !key ? await listedPosts() : undefined,
-      introduction: !article
-        ? document.querySelector('main .page-head .tagline')?.textContent?.trim().slice(0, 500)
-        : undefined,
-      outline: article
-        ? Array.from(document.querySelectorAll('#toc-list a'))
-            .slice(0, 24)
-            .map((a) => a.textContent?.trim().slice(0, 100))
-        : undefined,
-      section: reading?.section,
-      sectionTitle: reading?.title,
-      percent: reading?.percent,
-    };
-  };
-  async function verifyLanding(href: string, signal: AbortSignal) {
-    const id = headingId(new URL(href).hash);
-    if (id && document.readyState !== 'complete') {
-      await new Promise<void>((resolve) => window.addEventListener('load', () => resolve(), { once: true }));
-    }
-    if (id) await document.fonts.ready;
-    // A new document can start smooth fragment scrolling after scripts have initialized.
-    const deadline = performance.now() + 2500;
-    while (location.href === href) {
-      signal.throwIfAborted();
-      if (!id) return;
-      const heading = document.getElementById(id);
-      if (!heading) break;
-      const top = heading.getBoundingClientRect().top;
-      const margin = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
-      const bottom = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
-      if (
-        (Math.abs(top - margin) <= 2 || (bottom && top >= margin - 2 && top < innerHeight)) &&
-        (await current()).section === id
-      )
-        return;
-      if (performance.now() >= deadline) break;
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    }
-    throw Error(tr('未到达预期阅读位置，已停止。', 'Reading position changed. Stopped.'));
-  }
+  const { catalog, current, verifyLanding } = pageState(registry);
 
   async function observe(run: Run, call: Call, result: any, canEdit = false) {
     const name = call.function.name;
@@ -668,34 +368,7 @@ export function agent(
         return rejected(result.error);
       }
       if (effect === 'edit') {
-        const receipt = result.outcomes
-          ?.map((o: any) => {
-            const labels: Record<string, string> = {
-              fontSize: '字号',
-              color: '文字颜色',
-              backgroundColor: '背景色',
-              fontWeight: '字重',
-              lineHeight: '行高',
-            };
-            const fields = Object.entries(o.actual)
-              .map(([k, v]) =>
-                k === 'gridColumns'
-                  ? tr('实际 ' + v + ' 列', v + ' columns')
-                  : tr(labels[k] || k, k) + ' ' + v,
-              )
-              .join(', ');
-            const label =
-              o.operation === 'append'
-                ? tr('已追加批注', 'Note added')
-                : o.operation === 'replace'
-                  ? tr('已替换文字', 'Text replaced')
-                  : tr('已调整', 'Styled');
-            return (
-              (o.status === 'adapted' ? tr('已适配屏幕', 'Adapted to screen') : label) +
-              (fields ? ' · ' + fields : '')
-            );
-          })
-          .join(' / ');
+        const receipt = editReceipt(result.outcomes);
         confirm(
           run.trace,
           result.restored ? tr('已执行撤销', 'Edit undone') : receipt,

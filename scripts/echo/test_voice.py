@@ -2,7 +2,7 @@
 import os
 import json
 from playwright.sync_api import sync_playwright, expect
-from test_browser import BASE, API, action, assert_turn
+from test_browser import BASE, API, action, assert_turn, received
 
 DEVICES = """() => {
   window.opens = window.stops = 0;
@@ -63,7 +63,7 @@ def exercise(browser):
             sentence=spoken.pop(0)
             data=dict(text=sentence,score=.001 if sentence.startswith(('Echo','艾可')) else .99)
         else:
-            turns.append(req.post_data_json)
+            turns.append(received(req.post_data_json))
             data=replies.pop(0)
             if callable(data):
                 data=data(json.loads(turns[-1]['messages'][1]['content'])['view'])

@@ -4,14 +4,17 @@ import json
 from contextlib import redirect_stderr
 from unittest.mock import patch
 
+from model import DEFAULT
+from policy import TOOLS
 from server import decide
 
+MODE = {"kind":"start", "voice":False, "contextual":False, "edit":True, "recheck":False}
 TRACE = "6dc1fabe-0c7b-4ca8-a675-815a0e156820/2"
 
 
 def probe(fault="", tools=(), answer="ok", trace=TRACE):
     log = io.StringIO()
-    with patch("server.http.client.HTTPSConnection") as https, redirect_stderr(log):
+    with patch("model.http.client.HTTPSConnection") as https, redirect_stderr(log):
         conn = https.return_value
         response = conn.getresponse.return_value
         response.status = 503 if fault == "status" else 200
@@ -21,7 +24,7 @@ def probe(fault="", tools=(), answer="ok", trace=TRACE):
         if fault in ("connect", "send", "headers", "read"):
             {"connect": conn.connect, "send": conn.request,
              "headers": conn.getresponse, "read": response.read}[fault].side_effect = TimeoutError("private")
-        result = decide("fixture", json.dumps({"messages": [{"role":"user","content":"private"}],
+        result = decide(DEFAULT, "fixture", json.dumps({"mode": MODE, "messages": [{"role":"user","content":"private"}],
                                               "tools": tools, "trace": trace}))
         conn.close.assert_called_once()
         assert "private" not in log.getvalue() and "fixture" not in log.getvalue()
@@ -40,8 +43,8 @@ if __name__ == "__main__":
     probe(trace="untrusted")
     long_answer = "A long reply. " * 160
     for names in ([], ["get_article_content"], ["get_article_content","edit_view"]):
-        tools = [{"type":"function","function":{"name":name}} for name in names]
-        _, payload, result = probe(tools=tools, answer=long_answer)
+        _, payload, result = probe(tools=names, answer=long_answer)
+        tools = [TOOLS[name] for name in names]
         assert payload["max_tokens"] == 1024 and payload.get("tools", []) == tools
         assert result == {"content":long_answer, "tool_calls":[]}
     assert "error" in probe("length")[2]

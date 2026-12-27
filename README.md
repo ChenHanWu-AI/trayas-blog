@@ -107,5 +107,5 @@ npm run dev
 |---|---|
 | 写作与发布 | [双语写作](docs/guide.md) · [Agent Skills](docs/guide.md#agent-skills) · [部署](docs/deploy.md) |
 | SEO / GEO | [BM25S](docs/bm25s.md) · [MCP](docs/mcp.md) · [WebMCP](docs/webmcp.md) |
-| Echo | [Harness](docs/architecture.md) · [语音](docs/echo/README.md) · [可逆编辑](docs/echo/patch-lab.md) |
+| Echo | [Harness](docs/architecture.md) · [语音](docs/echo/README.md) · [可逆编辑](docs/echo/editing.md) |
 | 维护 | [后台](docs/local-admin.md) · [参与贡献](CONTRIBUTING.md) · [MIT](LICENSE) |

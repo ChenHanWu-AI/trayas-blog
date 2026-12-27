@@ -108,5 +108,5 @@ Set your site name, author and domain in [site.config.mjs](site.config.mjs). Rep
 |---|---|
 | Publishing | [Authoring](docs/guide.md) · [Agent Skills](docs/guide.md#agent-skills) · [Hosting](docs/deploy.md) |
 | SEO / GEO | [BM25S](docs/bm25s.md) · [MCP](docs/mcp.md) · [WebMCP](docs/webmcp.md) |
-| Echo | [Harness](docs/architecture.md) · [Voice](docs/echo/README.md) · [Editing](docs/echo/patch-lab.md) |
+| Echo | [Harness](docs/architecture.md) · [Voice](docs/echo/README.md) · [Editing](docs/echo/editing.md) |
 | Maintenance | [Admin](docs/local-admin.md) · [Contribute](CONTRIBUTING.md) · [MIT](LICENSE) |

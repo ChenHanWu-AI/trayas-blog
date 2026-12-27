@@ -1,8 +1,9 @@
 """Optional Echo sidecar for one local development origin. No files are served."""
 import argparse
 from hotwords import Vocabulary, nano_paths, merge_hints
+import model
+import policy
 import getpass
-import http.client
 import json
 import os
 PORT = int(os.getenv("PUBLIC_ECHO_PORT", "48773"))
@@ -10,12 +11,13 @@ if not 1025 <= PORT <= 65535: raise ValueError("Invalid Echo port")
 import re
 import sys
 import threading
-from time import monotonic
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HOST = "127.0.0.1:" + str(PORT-1)
 ORIGIN = "http://127.0.0.1:" + str(PORT)
+# A key and its address always change together. A request must never pair an old key with a new address.
+MODEL_LOCK = threading.Lock()
 SCENES = {
     "idle": "目录｜未选｜空闲｜无", "read": "文章｜未选｜空闲｜无",
     "sel": "文章｜已选｜空闲｜无", "both": "文章｜已选｜近期｜解读",
@@ -72,60 +74,14 @@ def load_voice(asr, r4, vocabulary):
     return voice
 
 
-def decide(key, data):
+def decide(config, key, data):
     body = json.loads(data)
-    # Match the response reserve in context.ts. Tool availability only controls actions.
-    request = dict(model="deepseek-flash", temperature=0, thinking={"type": "disabled"},
-                   max_tokens=1024, messages=body["messages"])
-    if body.get("tools"):
-        request["tools"] = body["tools"]
-    payload = json.dumps(request).encode()
-    trace = body.get("trace")
-    stats = {"trace": trace if isinstance(trace, str) and re.fullmatch(
-        r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/(?:compact|[0-9]{1,6})", trace) else None,
-        "bytes": len(payload)}
-    started = mark = monotonic()
-    phase = "connect"
-
-    def advance(next_phase):
-        nonlocal mark, phase
-        now = monotonic()
-        stats[phase + "Ms"] = round((now - mark) * 1000)
-        mark, phase = now, next_phase
-
-    conn = http.client.HTTPSConnection("api.deepseek.com", timeout=30)
     try:
-        conn.connect()
-        advance("send")
-        conn.request("POST", "/chat/completions", payload,
-                     {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-        advance("headers")
-        response = conn.getresponse()
-        stats["status"] = response.status
-        if response.status != 200:
-            return {"error": "DeepSeek HTTP " + str(response.status)}
-        advance("read")
-        raw = response.read()
-        advance("decode")
-        choice = json.loads(raw)["choices"][0]
-        if choice["finish_reason"] == "length":
-            phase = "truncated"
-            return {"error": "Response truncated"}
-        message = choice["message"]
-        result = {"content": message.get("content"), "tool_calls": message.get("tool_calls", [])}
-        advance("complete")
-        return result
-    except Exception as exc:
-        stats["exception"] = type(exc).__name__
-        return {"error": "Local Echo request failed"}
-    finally:
-        conn.close()
-        stats.update(stage=phase, totalMs=round((monotonic()-started)*1000))
-        # Never include message text, headers, exception details or model arguments.
-        try:
-            print(json.dumps(stats), file=sys.stderr, flush=True)
-        except (OSError, ValueError):
-            pass  # A closed diagnostic stream must not change the model result.
+        messages, tools = policy.assemble(body)
+    except policy.PolicyError as error:
+        print(json.dumps({"stage": "policy", "reason": str(error)}), file=sys.stderr, flush=True)
+        return {"error": "Echo request rejected"}
+    return model.ask(config, key, messages, tools, body.get("trace"))
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -165,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
             expected = ("Bearer " + bridge).encode()
         if not (password or bridge) or not hmac.compare_digest(self.headers.get("Authorization", "").encode(), expected):
             return self.send_error(403)
-        if self.headers.get_content_type() != "application/json" or not 0 < size <= 1024:
+        if self.headers.get_content_type() != "application/json" or not 0 < size <= 2048:
             return self.send_error(400)
         try:
             data = json.loads(self.rfile.read(size))
@@ -183,14 +139,39 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond({'error':'invalid'})
             except OSError:
                 return self.respond({'error':'storage'})
+        with MODEL_LOCK:
+            result = self.update_model(data)
+        self.respond(result or self.status())
+
+    def update_model(self, data):
+        """Apply one change to the model connection. Return an answer only for reads and errors."""
+        server = self.server
+        action = data.get("action") if isinstance(data, dict) else None
+        if data == {"action": "getModel"}:
+            return dict(provider=server.config.provider, baseUrl=server.config.base,
+                        model=server.config.model, configured=bool(server.key))
         if data == {"action": "clear"}:
-            self.server.key = ""
-        elif (isinstance(data, dict) and set(data) == {"action", "key"} and data["action"] == "set"
-              and isinstance(data["key"], str) and re.fullmatch(r"sk-[A-Za-z0-9_.-]{16,253}", data["key"])):
-            self.server.key = data["key"]
+            server.key = ""
+        # A key is only accepted together with the provider and address it belongs to.
+        elif action == "configure" and set(data) == {"action", "provider", "baseUrl", "model", "key"}:
+            try:
+                config = model.configure(data["provider"], data["baseUrl"], data["model"])
+            except model.ConfigError as error:
+                return {"error": str(error)}
+            # An empty key keeps the current one, but never for another address.
+            if data["key"] == "" and server.key and config.base != server.config.base:
+                return {"error": "moved"}
+            key = server.key if data["key"] == "" else data["key"]
+            if not model.valid_key(config, key):
+                return {"error": "key"}
+            server.config, server.key = config, key
         else:
-            return self.respond({"error": "invalid"})
-        self.respond({"voice": bool(self.server.voice), "model": bool(self.server.key)})
+            return {"error": "invalid"}
+
+    def status(self):
+        """Public to the blog page. Never add the address, model name or key."""
+        return {"voice": bool(self.server.voice), "model": bool(self.server.key),
+                "provider": self.server.config.provider}
 
     def do_OPTIONS(self):
         if not self.allowed():
@@ -205,15 +186,17 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/settings":
                 return self.update_settings(n)
             if self.path == "/status":
-                return self.respond({"voice": bool(self.server.voice), "model": bool(self.server.key)})
+                return self.respond(self.status())
             if self.path == "/voice":
                 scene = self.headers.get("X-Echo-Scene")
                 if not self.server.voice or scene not in SCENES or not 0 < n <= 1400000 or n % 4:
                     return self.send_error(400)
                 return self.respond(self.server.voice(self.rfile.read(n), scene, self.headers.get('X-Echo-Hints')))
-            if not self.server.key or not 0 < n <= 384000 or self.headers.get_content_type() != "application/json":
+            with MODEL_LOCK:
+                config, key = self.server.config, self.server.key
+            if not key or not 0 < n <= 384000 or self.headers.get_content_type() != "application/json":
                 return self.send_error(400)
-            self.respond(decide(self.server.key, self.rfile.read(n)))
+            self.respond(decide(config, key, self.rfile.read(n)))
         except (BrokenPipeError, ConnectionResetError):
             pass
         except Exception:
@@ -229,6 +212,8 @@ if __name__ == "__main__":
     if bool(args.asr) != bool(args.r4):
         parser.error("Provide both --asr and --r4 for voice input")
     with ThreadingHTTPServer(("127.0.0.1", PORT-1), Handler) as server:
+        # DEEPSEEK_API_KEY belongs to the default DeepSeek address. Other settings last until exit.
+        server.config = model.DEFAULT
         server.key = (getpass.getpass("DeepSeek API key: ") if args.ask_key
                       else os.getenv("DEEPSEEK_API_KEY", "")).strip()
         server.vocabulary = Vocabulary(bool(nano_paths(args.asr)))

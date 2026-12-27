@@ -37,6 +37,10 @@ def test(browser, password):
                              data={'action':'clear'}).status==403
     assert anon.request.post(f'http://127.0.0.1:{preview_port-1}/settings',headers={'Origin':origin},
                              data={'action':'getHotwords'}).status==403
+    for data in ({'action':'getModel'},
+                 {'action':'configure','provider':'compatible','baseUrl':'https://example.com','model':'m','key':'k'}):
+        assert anon.request.post(f'http://127.0.0.1:{preview_port-1}/settings',headers={'Origin':origin},
+                                 data=data).status==403
     reader = anon.new_page()
     reader.goto(origin+'/harness/agent-runtime/')
     reader.locator('.comments textarea').fill('双语测试 <b>plain</b>')
@@ -136,7 +140,7 @@ if __name__=='__main__':
                 test(browser,password)
                 browser.close()
             for script in ('test_voice.py', 'test_admin.py', 'test_browser.py',
-                           'test_delivery.py', 'test_patch_lab.py', 'test_boundaries.py'):
+                           'test_delivery.py', 'test_editing.py', 'test_boundaries.py'):
                 subprocess.run([sys.executable,'-X','utf8','-B','scripts/echo/'+script],env=env,check=True)
             subprocess.run([sys.executable, '-B', 'scripts/echo/test_production.py', '--browser'], env=env, check=True)
         finally:

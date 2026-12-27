@@ -47,4 +47,4 @@ python -B scripts/echo/preview.py
 - **只能点两个演示** — 检查模型设置，服务重启后需要重新填写密钥。
 - **想用语音** — 另需本地识别和 R4 权重，见 [语音配置](README.md)。结束预览按 Ctrl+C。
 
-[编辑原理](patch-lab.md) · [实验数据](../benchmarks/README.md)
+[编辑原理](editing.md) · [实验数据](../benchmarks/README.md)

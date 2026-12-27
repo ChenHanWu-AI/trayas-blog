@@ -1,0 +1,499 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "open_search",
+      "description": "Open site search in the current language and show up to 20 results. 会打开面板。只用于查文章，关键词去掉后续操作，目标不明先问。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "switch_language",
+      "description": "Open the paired page, retaining the section when outlines match. 只切换目标页语言。要先去别页时必须先到达。询问方法或翻译句子时不用。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "enum": [
+              "zh",
+              "en"
+            ]
+          },
+          "expectedPage": {
+            "type": "string",
+            "description": "前一步应到达的页面键或路径；只切本页时填写本页路径。"
+          }
+        },
+        "required": [
+          "language",
+          "expectedPage"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "navigate_page",
+      "description": "Open home, posts, solutions (解决方案), series, tags, about, contribute, privacy, or a local URL returned by a directory tool. 只在明确要求进入站内页面时用。问入口只给路径。home 首页、tags 标签列表、about 关于、series 系列目录、solutions 方案目录、posts 全部文章、privacy 隐私、contribute 投稿。栏目使用列表返回的路径。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "continuesPrevious": {
+            "type": "boolean",
+            "description": "本句回答了上一轮澄清且跨页后仍需继续原请求时设 true。独立请求或改口时省略。"
+          }
+        },
+        "required": [
+          "page"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "open_article",
+      "description": "Open a published article using the exact local url from open_search or list_series. 只使用listedArticles（当前页前十篇，按显示顺序）或当前候选的精确路径，多篇不明确先问。目录用 navigate_page。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          },
+          "continuesPrevious": {
+            "type": "boolean",
+            "description": "本句回答了上一轮澄清且跨页后仍需继续原请求时设 true。独立请求或改口时省略。"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_solutions",
+      "description": "List available solutions and local URLs in the current language. 只列方案，进入目录用 navigate_page。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_series",
+      "description": "List available series and local URLs in the current language. 只列章节和路径，不打开目录。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_columns",
+      "description": "List available columns and local URLs in the current language. 查栏目编号、名称、简介和已发布篇数。count 为 0 表示建设中，不可跳转。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_article_content",
+      "description": "Read the current article body as plain text, without comments or navigation. 整篇总结取一次正文，选区解释无需全文。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string",
+            "enum": [
+              "current",
+              "original"
+            ],
+            "description": "当前呈现含译文用 current，查作者原文用 original。"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_section_content",
+      "description": "Read a body section by id from get_current_article. Omit id for the active section. 只读所需小节，不能代替跳转。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "version": {
+            "type": "string",
+            "enum": [
+              "current",
+              "original"
+            ],
+            "description": "当前呈现含译文用 current，查作者原文用 original。"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_sources",
+      "description": "List editorial references for this article without opening external links. 只查文章来源。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_current_article",
+      "description": "Read article metadata and section IDs for jump_to_section. 查本篇标题和目录，已知不重复读。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_reading_context",
+      "description": "Read the visible section and page scroll percentage. 空参数读位置。offset:0 列段落和批注；按 target、nextOffset 续读指定块和格式。选区足够时直接回答。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string",
+            "enum": [
+              "current",
+              "original"
+            ],
+            "description": "当前呈现含译文用 current，查作者原文用 original。"
+          },
+          "target": {
+            "type": "string",
+            "description": "按段落或批注 ID 续读。省略时列出段落。"
+          },
+          "structure": {
+            "type": "boolean",
+            "description": "仅列当前正文标题、列表、表格、代码及插图结构，使用 offset 分页。"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "从 nextOffset 继续。指定 target 时按字符，否则按段落。"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "jump_to_section",
+      "description": "Scroll to a section ID listed by get_current_article. 明确要求滚动才用当前目录的 ID。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "navigate_chapter",
+      "description": "Open the previous or next published chapter in this reading mode. 仅相邻已发布章，不用于小节。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "enum": [
+              "prev",
+              "next"
+            ]
+          }
+        },
+        "required": [
+          "direction"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit_view",
+      "description": "临时编辑。默认修改整个选区，直接给 target 和 style 或 replace（仅片段新文字）。指定其中的词用 ranges 的 exact，不要算偏移。重复词加 occurrence（选区内从 1 开始），不可猜 start。after 在段下加注，同段批注按各自 n 编号编辑。failedEdit 表示刚才修改未生效，无需撤销，勿回退早先成功操作。 只在要求改变本站显示时调用。同一目标合并为一项，replace 可以同时带 style。无法实现时说明限制，不能用其他属性或隐藏代替删除。撤销 last 或 turn 必须从 recentEdits 或块的 lastChange 核对动作并复制 changeId，目标变更未发生或不能确认时不撤销，不可改用 all。undo:last 配合顶层 target 可撤销该块最近独立操作。undo:turn 撤回最近一次编辑请求。复制最新 view.revision，使用 changes 或 undo 二选一。段落取 view.selected 或明确指定的块，继续编辑参考 view.lastTarget 和 current，目标不明先问。仅改外观如 {\"target\":\"b…\",\"style\":{\"fontWeight\":\"700\"}}，不重发文字，不写 HTML 属性。文字颜色用 style.color，#rrggbb，参考 computed 或页面背景，浅底用深色，深底用浅色，对比度至少 4.5。背景自动配字色。尺寸用 px 数字，行高无单位。样式也可用于 view.regions 的键，page 指网页，display 仅限 chapters/toc。改内容用 replace 传目标范围的新文字或 after 传下方注释，二选一。appendOnly 段不可替换。成功时简述，不重复执行。",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "revision"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "description": "Copy view.revision from the latest observation."
+          },
+          "undo": {
+            "type": "string",
+            "enum": [
+              "last",
+              "all",
+              "turn"
+            ]
+          },
+          "changeId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Required for undo last or turn. Copy the latest matching confirmed batch ID. Never guess or substitute a different change."
+          },
+          "target": {
+            "type": "string",
+            "description": "Only with undo:last. Undo the latest isolated change on this block or note."
+          },
+          "changes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "target"
+              ],
+              "description": "Style a target, or supply one text operation on a paragraph: replace OR after. Use plain text or paired tags without attributes: b strong i em small mark u s sub sup ruby rt rp br code pre p ul ol li blockquote table thead tbody tr td th. Optional diagram: <svg viewBox=\"0 0 400 150\"> with rect,circle,line,text only, double quoted numeric coordinates, fill/stroke #rrggbb, none or currentColor. Include labels.",
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "description": "Observed ID. page for theme, article for body, b… for paragraphs, n… for separate notes."
+                },
+                "ranges": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "description": "Omit to edit the selection. Otherwise give exact text. For repeats use occurrence (1-based inside selection). Never guess UTF-16 offsets.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "exact"
+                    ],
+                    "properties": {
+                      "exact": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1200
+                      },
+                      "occurrence": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "start": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Only copy a verified block offset. Omit when using occurrence."
+                      }
+                    }
+                  }
+                },
+                "style": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "gridColumns": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4,
+                      "description": "Responsive equal columns on groups marked grid."
+                    },
+                    "color": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    },
+                    "backgroundColor": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}$"
+                    },
+                    "fontSize": {
+                      "type": "number",
+                      "minimum": 13,
+                      "maximum": 32
+                    },
+                    "lineHeight": {
+                      "type": "number",
+                      "minimum": 1.3,
+                      "maximum": 2.8
+                    },
+                    "letterSpacing": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 4
+                    },
+                    "maxWidth": {
+                      "type": "number",
+                      "minimum": 320,
+                      "maximum": 1800
+                    },
+                    "borderRadius": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 36
+                    },
+                    "padding": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 32
+                    },
+                    "gap": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 48
+                    },
+                    "fontFamily": {
+                      "type": "string",
+                      "enum": [
+                        "serif",
+                        "sans-serif",
+                        "monospace",
+                        "system-ui"
+                      ]
+                    },
+                    "fontWeight": {
+                      "type": "string",
+                      "enum": [
+                        "400",
+                        "500",
+                        "600",
+                        "700"
+                      ]
+                    },
+                    "textAlign": {
+                      "type": "string",
+                      "enum": [
+                        "left",
+                        "center",
+                        "right",
+                        "justify"
+                      ]
+                    },
+                    "fontStyle": {
+                      "type": "string",
+                      "enum": [
+                        "normal",
+                        "italic"
+                      ]
+                    },
+                    "textDecoration": {
+                      "type": "string",
+                      "enum": [
+                        "underline",
+                        "none"
+                      ]
+                    },
+                    "display": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "revert"
+                      ]
+                    }
+                  },
+                  "description": "For appearance only, send target + style. Applies to the displayed block, including a previous edit. Never embed CSS or resend text. Choose #rrggbb text with contrast >= 4.5 against the background."
+                },
+                "replace": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000,
+                  "description": "With ranges, only the replacement fragment as plain text. Otherwise supply the whole rewritten paragraph. Unavailable on appendOnly blocks."
+                },
+                "after": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000,
+                  "description": "Append a new note after the current block and its existing notes. Retains all previous edits."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+]

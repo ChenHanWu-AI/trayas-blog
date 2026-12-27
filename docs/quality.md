@@ -43,10 +43,10 @@ TypeScript 5.9.3 开启 strict、noUnusedLocals 和 noUnusedParameters。Astro �
 | --- | --- | --- |
 | 2.0 对照 | 先在旧版本记录调用损坏、通知失败、替换显示节点的表现，保留正常对照 | 在临时基线副本运行后续版本的 `scripts/echo/test_boundaries.py`，逐项对比实际 DOM、回执、撤销和下一次请求 |
 | 2.1 调用 | 缺编号、错误类型、非法参数或同时发出多个调用时，整步不执行。失败编辑不能借用旧变更编号。明确的读取失败仍允许撤销上次编辑 | `test_run_facts.mjs`、`test_boundaries.py`、`test_delivery.py` |
-| 2.2 提交 | 编辑和撤销完成后才通知界面。回调报错时，页面、变更编号和撤销深度仍一致 | `test_boundaries.py` 注入显示异常，`test_patch_lab.py` 验证编辑失败整批回滚 |
+| 2.2 提交 | 编辑和撤销完成后才通知界面。回调报错时，页面、变更编号和撤销深度仍一致 | `test_boundaries.py` 注入显示异常，`test_editing.py` 验证编辑失败整批回滚 |
 | 2.3 展示 | 回答、回执和编辑状态可移动、重建。重画不重发请求、不重复记忆。助手输出留在正文外 | `test_boundaries.py` 覆盖 1440 和 390 像素宽度、搜索焦点隔离与手动撤销。选区旁摆放仅用于测试 |
 | 2.4 后台 | 本地保留配置和热词，生产适配器仅加载统计与评论等公共管理功能 | `npm run test:admin` 及 `python -B scripts/echo/test_production.py --browser`。后者由完整浏览器入口自动调用 |
-| 2.5 输入 | 文字、普通语音、唤醒语音、选区追问、跨页续接、压缩与恢复均检查角色顺序、当前问题、可用工具和请求次数 | `test_browser.py`、`test_voice.py`、`test_delivery.py`、`test_patch_lab.py` 共用 `assert_turn` |
+| 2.5 输入 | 文字、普通语音、唤醒语音、选区追问、跨页续接、压缩与恢复均检查角色顺序、当前问题、可用工具和请求次数 | `test_browser.py`、`test_voice.py`、`test_delivery.py`、`test_editing.py` 共用 `assert_turn` |
 
 本次本地对照在临时副本采集 14 条合成请求记录。文字、普通语音、唤醒语音和跨页续接各 1 条，选区追问 2 条，强制压缩及其后续请求各 4 条。对比基线，系统消息和工具定义的指纹、消息角色顺序、用户消息的 JSON 顶层字段均一致。没有逐字比较动态页面数据。请求次数由各场景单独断言。
 
@@ -78,9 +78,9 @@ TypeScript 5.9.3 开启 strict、noUnusedLocals 和 noUnusedParameters。Astro �
 
 另查 111 个具名源码导出，排除框架约定的入口。仅在定义文件命中的 `SeriesModule`、`buildIndex`、`units`、`Effect` 都有本文件内调用或类型引用。文本检索无法证明没有其他死代码。已清理 MCP 测试中未使用的 `rank` 和 `prepare` 导入。
 
-- `src/lib/echo/g2.ts` 在 client 和 voice 中仍被导入，不能当作旧实验删除。旧查询参数 `echoLab=patch` 只留在回归中，用来验证不会出现第二个入口。
+- 第三阶段已将 `g2.ts` 改名为 `agent.ts` 并拆分，模块职责见 [架构说明](architecture.md)。旧查询参数 `echoLab=patch` 只留在回归中，用来验证不会出现第二个入口。
 - `docs/echo/routing` 是历史研究材料。CI 复核 `docs/benchmarks` 中已存记录的汇总，不会调用真实模型。单独运行 `test_browser.py` 时的 `ECHO_DIAGNOSTIC=1` 会替换正常测试，集成入口会清除这个开关。
-- 仍有 14 处显式 any，集中在 editor.ts（7）、g2.ts（6）和 comments.ts（1）。editor.ts、g2.ts、admin.html 分别约 1040、998、995 行。建议下一步先收紧外部工具回执与编辑输入类型，再分离提示词和执行逻辑，按行为回归逐步拆分。
+- 外部工具回执与编辑输入仍使用显式 any，由运行时校验约束。第三阶段只搬移代码，没有收紧这些类型。`agent.ts` 与 `editor.ts` 现各约 620 行，提示词和工具定义已移到服务端。
 
 ### 测试是否能拦住回归
 

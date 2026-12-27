@@ -37,6 +37,9 @@ jobs:
       - run: node --experimental-strip-types --test scripts/echo/test_run_facts.mjs
       - run: python -B scripts/check_readers.py
       - run: python -B scripts/echo/test_transport.py
+      - run: python -B scripts/echo/test_policy.py
+      - run: python -B scripts/echo/test_model.py
+      - run: python -B scripts/echo/test_roundtrip.py
       - run: python -B scripts/echo/test_dynamic.py
       - run: python -B scripts/test_starter.py
         env:

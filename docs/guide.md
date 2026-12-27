@@ -90,7 +90,7 @@ Both translations must list the same distinct chapter and solution IDs, in any o
 
 ## Echo 本机预览 / Local preview
 
-本地访客页可用 Echo 临时改写选词、连续追加批注并独立撤销。语音编辑每次用 Echo 或艾可开头，文字可直接输入。面板显示浏览器实际结果，多批操作可撤回本轮。见 [编辑与恢复](echo/patch-lab.md)。Local Echo reads the current view by default. Notes have separate IDs and can be undone independently. Start each voice edit with “Echo”. Public WebMCP still reads the source article.
+本地访客页可用 Echo 临时改写选词、连续追加批注并独立撤销。语音编辑每次用 Echo 或艾可开头，文字可直接输入。面板显示浏览器实际结果，多批操作可撤回本轮。见 [编辑与恢复](echo/editing.md)。Local Echo reads the current view by default. Notes have separate IDs and can be undone independently. Start each voice edit with “Echo”. Public WebMCP still reads the source article.
 
 先读 [本机后台手册](local-admin.md)，在开源版根目录运行 `python -B scripts/echo/preview.py`，为 admin 设置独立密码。打开[本地管理后台](http://127.0.0.1:48773/admin/#echo)填写密钥。[Echo 开发手册](echo/README.md) 说明如何试用真实页面、启用本地语音和可选的 DeepSeek 规划。仅本机预览，正常静态构建不加载助手。Local preview only. No model credentials are required for the preset actions.
 

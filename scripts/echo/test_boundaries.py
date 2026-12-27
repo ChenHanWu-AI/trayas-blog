@@ -5,7 +5,8 @@ import re
 import unittest
 
 from playwright.sync_api import expect, sync_playwright
-from test_browser import API, BASE, POST, action
+from policy import TOOLS
+from test_browser import API, BASE, POST, action, received
 
 
 def change(rev, size):
@@ -40,7 +41,7 @@ class Boundaries(unittest.TestCase):
             return route.fulfill(json=dict(model=True, voice=False), headers=headers)
         if route.request.url != API + '/turn' or not self.replies:
             return route.abort()
-        self.requests.append(route.request.post_data_json)
+        self.requests.append(received(route.request.post_data_json))
         route.fulfill(json=self.replies.pop(0), headers=headers)
 
     def visit(self, prefix=''):
@@ -166,11 +167,37 @@ class Boundaries(unittest.TestCase):
                 self.assertEqual(after, [1, 1, [1], 'rgb(20, 33, 42)'])
                 self.assertEqual(final, [2, 0, [], initial[-1]])
 
+    def test_tool_contract(self):
+        """Server definitions must describe the tools and values this page really accepts."""
+        self.visit()
+        registered, rules = self.page.evaluate("""async () => {
+          const {provideTools} = await import('/src/lib/webmcp.ts')
+          const {styleRules} = await import('/src/lib/echo/edit-rules.ts')
+          const tools = []
+          provideTools(async () => [], () => {}, {registerTool: t => {tools.push(t)}}, () => {})
+          return [JSON.parse(JSON.stringify(tools)), styleRules]
+        }""")
+        private = {'version', 'target', 'structure', 'offset', 'continuesPrevious', 'expectedPage'}
+        # The fixture article belongs to a series, so every page tool may appear here.
+        self.assertEqual({t['name'] for t in registered} | {'edit_view'} | {'navigate_chapter'}, set(TOOLS))
+        for tool in registered:
+            with self.subTest(tool=tool['name']):
+                server = TOOLS[tool['name']]['function']
+                self.assertTrue(server['description'].startswith(tool['description'] + ' '))
+                schema, page = server['parameters'], tool['inputSchema']
+                fields = {k: v for k, v in schema['properties'].items() if k not in private}
+                self.assertEqual(fields, page['properties'])
+                self.assertEqual([k for k in schema['required'] if k not in private], page['required'])
+        style = TOOLS['edit_view']['function']['parameters']['properties']['changes']['items']['properties']['style']
+        strip = lambda schema: {k: v for k, v in schema.items() if k != 'description'}
+        self.assertEqual({k: strip(v) for k, v in style['properties'].items()}, rules)
+
     def test_receipt(self):
         self.visit()
         self.replies = [change(0, 19), dict(content='IGNORE')]
         result = self.page.evaluate("""async () => {
-          const {agent,newTrace} = await import('/src/lib/echo/g2.ts')
+          const {agent} = await import('/src/lib/echo/agent.ts')
+          const {newTrace} = await import('/src/lib/echo/run.ts')
           const {pageMemory} = await import('/src/lib/echo/context.ts')
           const noop=()=>{}, fail=()=>{throw Error('detached')}
           const trace=newTrace()

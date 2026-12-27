@@ -1,4 +1,8 @@
-import { agent, lang, newTrace, post, type Quote, sameAnchor, selectedQuote, tr } from './g2';
+import { agent } from './agent';
+import { lang, tr } from './page';
+import { newTrace } from './run';
+import { type Quote, sameAnchor, selectedQuote } from './selection';
+import { post } from './transport';
 import { addressed, gate, listen } from './voice';
 import './local.css';
 import { pageMemory } from './context';
@@ -204,7 +208,14 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
     prior = '';
   let audio: AbortController | undefined;
   let task: AbortController | undefined;
-  let status = { voice: false, model: false };
+  let status: { voice: boolean; model: boolean; provider?: string } = { voice: false, model: false };
+  // Readers should know which service receives their question.
+  const providerName = (provider?: string) =>
+    provider === 'openai'
+      ? 'OpenAI'
+      : provider === 'compatible'
+        ? tr('自定义模型', 'Custom model')
+        : 'DeepSeek';
   const refreshStatus = () =>
     post('status', '', AbortSignal.timeout(4000))
       .then((x) => {
@@ -217,7 +228,7 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
         demos.hidden = !!x.model;
         info.textContent = [
           x.voice ? tr('本地语音 · R4', 'Local voice · R4') : tr('文字模式', 'Text only'),
-          x.model ? 'DeepSeek' : tr('无云端 · 固定步骤试跑', 'Offline · preset actions'),
+          x.model ? providerName(x.provider) : tr('无云端 · 固定步骤试跑', 'Offline · preset actions'),
         ].join('  /  ');
         if (x.model) {
           info.append(editState);

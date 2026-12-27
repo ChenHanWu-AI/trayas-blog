@@ -37,6 +37,10 @@ def test(browser, password):
                              data={'action':'clear'}).status==403
     assert anon.request.post(f'http://127.0.0.1:{preview_port-1}/settings',headers={'Origin':origin},
                              data={'action':'getHotwords'}).status==403
+    for data in ({'action':'getModel'},
+                 {'action':'configure','provider':'compatible','baseUrl':'https://example.com','model':'m','key':'k'}):
+        assert anon.request.post(f'http://127.0.0.1:{preview_port-1}/settings',headers={'Origin':origin},
+                                 data=data).status==403
     reader = anon.new_page()
     reader.goto(origin+'/harness/agent-runtime/')
     reader.locator('.comments textarea').fill('双语测试 <b>plain</b>')

@@ -46,7 +46,7 @@ sequenceDiagram
   actor Reader
   participant UI as Browser
   participant H as Echo
-  participant M as DeepSeek via Python
+  participant M as Model via Python (DeepSeek by default)
   Reader->>UI: Text or optional local ASR + R4
   UI->>H: Request + current page + selection
   loop While tools are requested and within deadline
@@ -60,7 +60,7 @@ sequenceDiagram
   H-->>Reader: Answer or verified action receipt
 ```
 
-[Loop](../src/lib/echo/g2.ts) · [Context](../src/lib/echo/context.ts) · [Editor](../src/lib/echo/editor.ts) · [Policy](../scripts/echo/policy.py) · [Transport](../scripts/echo/server.py)
+[Loop](../src/lib/echo/g2.ts) · [Context](../src/lib/echo/context.ts) · [Editor](../src/lib/echo/editor.ts) · [Policy](../scripts/echo/policy.py) · [Provider](../scripts/echo/model.py) · [Transport](../scripts/echo/server.py)
 
 当前页面、选区、对话摘要与本轮请求分别提供。语音编辑每次需使用 Echo 或艾可前缀。临时编辑可以撤销，原始 Markdown 保持不变。没有固定四轮上限，任务仍受超时、停止和重复调用保护。
 
@@ -77,7 +77,7 @@ flowchart LR
   U --> K[Session model settings]
   B --> P[Loopback Python service]
   K --> P
-  P --> M[DeepSeek API]
+  P --> M[DeepSeek API or configured model]
   style U fill:#b45309,color:#fff
 ```
 

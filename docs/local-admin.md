@@ -4,9 +4,21 @@
 
 Use a trusted single-user computer only. Run `python -B scripts/echo/preview.py` and immediately visit the local dashboard above. The first local visitor can set the admin password for this process. Use a separate password and never expose either port. Stop the launcher with Ctrl+C. Dashboard credentials and the model key expire on exit. Static builds contain neither the dashboard nor its API.
 
+## Echo 模型连接
+
+默认使用 DeepSeek，填写密钥即可。管理员也可以改用 OpenAI 或其他 OpenAI 兼容接口。
+
+- DeepSeek 和 OpenAI 使用固定的官方地址。其他接口须填写 HTTPS 地址，本机服务可用 HTTP。地址不能带账号、参数或片段，服务端不跟随重定向。
+- 密钥留空会沿用当前密钥。接口地址改变时必须重新填写，旧密钥不会发往新地址。密钥不回显，也不写入磁盘。
+- 地址、模型名称和密钥都只保留在服务进程内。重启后恢复 DeepSeek 默认配置。环境变量 DEEPSEEK_API_KEY 只用于 DeepSeek 默认地址。
+- 前台只显示当前服务商类别，不显示地址、模型名称或密钥。
+- 自动测试使用本机模拟服务验证请求格式，没有调用真实的 OpenAI 或第三方接口。不同模型的工具调用能力差异较大，换用后需自行验证。
+
+DeepSeek is the default. An administrator can select OpenAI or another OpenAI-compatible HTTPS endpoint. Changing the address always requires a new key. All model settings expire when the service exits. Only request formats are tested for other providers, not answer quality.
+
 ## Echo 语音热词
 
-在本机后台「Echo 设置」的模型配置下方，可启用热词、修改词表、关闭热词。使用逗号或换行分隔，单词最多 64 个字符，输入总长 240 个字符。保存后下一段音频生效，不需要重填 DeepSeek 密钥。启用时使用本机 Fun-ASR Nano，关闭时回到 SenseVoice。未安装 Nano 时仅可编辑备用词表。不要把私密信息放进热词。词表会影响转写，转写结果可能随问题发送给配置的模型。
+在本机后台「Echo 设置」的模型配置下方，可启用热词、修改词表、关闭热词。使用逗号或换行分隔，单词最多 64 个字符，输入总长 240 个字符。保存后下一段音频生效，不需要重填模型密钥。启用时使用本机 Fun-ASR Nano，关闭时回到 SenseVoice。未安装 Nano 时仅可编辑备用词表。不要把私密信息放进热词。词表会影响转写，转写结果可能随问题发送给配置的模型。
 
 管理员通过既有的设置接口读取和保存词表，前台不提供编辑入口。热词和开关以明文保存在 TRAYAS_DATA_DIR 下的 echo-hotwords.json，默认位于用户目录的 .trayas-blog 下。不会写入模型密钥。不需要热词时取消勾选并保存。清空内容并关闭即可同时清除保存的词表。仅用于本机预览，和独立的 ASR 对比页分开管理。
 

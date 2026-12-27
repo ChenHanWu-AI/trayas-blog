@@ -143,7 +143,7 @@ async function update(req, res) {
   let body = '';
   for await (const part of req) {
     body += part;
-    if (body.length > 1024) throw Error();
+    if (body.length > 2048) throw Error();
   }
   const r = await fetch('http://127.0.0.1:' + (port - 1) + '/settings', {
     method: 'POST',

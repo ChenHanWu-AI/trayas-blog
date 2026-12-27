@@ -6,7 +6,50 @@ from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
+import model
 import server
+
+
+def connect(page, home, sidecar):
+    """Change provider, reject a silent key reuse, then return to the default."""
+    page.locator("#provider").select_option("deepseek")
+    old = sidecar.config, sidecar.key
+    assert old[0] == model.DEFAULT and not page.locator("#base-url").is_editable()
+    page.locator("#provider").select_option("compatible")
+    page.locator("#base-url").fill("https://models.example.com/v1/")
+    page.locator("#model-name").fill("vendor/model-1")
+    page.locator("#save").click()
+    expect(page.locator("#notice")).to_contain_text("重新填写密钥")
+    assert (sidecar.config, sidecar.key) == old
+    page.locator("#base-url").fill("http://models.example.com/v1")
+    page.locator("#key").fill("other-token")
+    page.locator("#save").click()
+    expect(page.locator("#notice")).to_contain_text("HTTPS")
+    assert (sidecar.config, sidecar.key) == old
+    page.locator("#base-url").fill("https://models.example.com/v1/")
+    page.locator("#key").fill("other-token")
+    page.locator("#save").click()
+    expect(page.locator("#notice")).to_contain_text("已保存")
+    assert sidecar.config == ("compatible", "https://models.example.com/v1", "vendor/model-1")
+    assert sidecar.key == "other-token"
+    expect(home.locator(".echo-mode")).to_contain_text("自定义模型")
+    assert "models.example.com" not in home.content()
+    page.reload()
+    expect(page.locator("#base-url")).to_have_value("https://models.example.com/v1")
+    expect(page.locator("#model-name")).to_have_value("vendor/model-1")
+    # The same address may keep its key while the model changes.
+    page.locator("#model-name").fill("vendor/model-2")
+    page.locator("#save").click()
+    expect(page.locator("#notice")).to_contain_text("已保存")
+    assert sidecar.config.model == "vendor/model-2" and sidecar.key == "other-token"
+    page.locator("#provider").select_option("deepseek")
+    expect(page.locator("#base-url")).to_have_value(model.DEFAULT.base)
+    expect(page.locator("#model-name")).to_have_value(model.DEFAULT.model)
+    page.locator("#key").fill(old[1])
+    page.locator("#save").click()
+    expect(page.locator("#notice")).to_contain_text("已保存")
+    assert (sidecar.config, sidecar.key) == old
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def exercise(browser, port, width, scheme, sidecar):
@@ -91,6 +134,7 @@ def exercise(browser, port, width, scheme, sidecar):
     page.reload()
     expect(page.locator("#model")).to_have_text("已配置")
     assert not page.locator("#key").input_value()
+    connect(page, home, sidecar)
     page.locator("#clear").click()
     expect(page.locator("#model")).to_have_text("未配置")
     expect(home.locator(".echo-mode")).to_contain_text("固定步骤试跑")
@@ -109,6 +153,7 @@ if __name__ == "__main__":
         sidecar.vocabulary=server.Vocabulary(True,Path(temp.name)/'test.json')
         sidecar.voice = None
         sidecar.key = ""
+        sidecar.config = model.DEFAULT
         Thread(target=sidecar.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as pw:

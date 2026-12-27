@@ -7,6 +7,7 @@ import {
   permitted,
   needsDelivery,
   requestBody,
+  policyBytes,
   withTrace,
 } from '../../src/lib/echo/run-facts.ts';
 
@@ -85,7 +86,7 @@ test('large nested lists preserve provenance, call pairing and original data', (
   const chapters = Array.from({ length: 3000 }, (_, id) => ({ id, title: '目录'.repeat(30) }));
   const record = { current: { path: '/series/' }, result: { series: [{ chapters }] } };
   const message = { role: 'tool', tool_call_id: 'x', content: JSON.stringify(record) };
-  const raw = requestBody([message], []);
+  const raw = requestBody(readOnly, [message], []);
   assert.ok(Buffer.byteLength(raw) <= 320000);
   const [copy] = JSON.parse(raw).messages;
   assert.equal(copy.tool_call_id, 'x');
@@ -102,6 +103,7 @@ test('large nested lists preserve provenance, call pairing and original data', (
   );
 });
 
+const readOnly = { kind: 'resume' };
 const smallWindow = { window: 450, reserve: 50, minTail: 60, maxTail: 200, minMessages: 4 };
 function pressure() {
   const m = pageMemory(smallWindow);
@@ -118,8 +120,9 @@ test('compact only on pressure, keep tail and replace history atomically', async
     calls++;
     const req = JSON.parse(body);
     assert.deepEqual(req.tools, []);
-    assert.ok(req.messages[1].content.includes('本页请用四级英语'));
-    assert.ok(!req.messages[1].content.includes('turn 14'));
+    assert.deepEqual(req.mode, { kind: 'compact' });
+    assert.ok(req.messages[0].content.includes('本页请用四级英语'));
+    assert.ok(!req.messages[0].content.includes('turn 14'));
     return { content: '四级英语' };
   };
   const result = await m.prepare({}, summarize, s);
@@ -196,39 +199,38 @@ test('summary failure preserves source, stops after three failures, rejects tool
 
 test('reinject summary as user context only, without changing the call transcript or available tools', () => {
   const messages = [
-    { role: 'system', content: 'rules' },
     { role: 'user', content: 'current' },
     { role: 'assistant', content: null, tool_calls: [{ id: 'x' }] },
     { role: 'tool', tool_call_id: 'x', content: '{}' },
   ];
-  const result = JSON.parse(requestBody(messages, [], 'Echo，旧任务'));
+  const result = JSON.parse(requestBody(readOnly, messages, [], 'Echo，旧任务'));
   assert.deepEqual(result.tools, []);
-  assert.equal(result.messages[1].role, 'user');
-  assert.match(result.messages[1].content, /旧任务/);
-  assert.deepEqual(result.messages.slice(2), messages.slice(1));
-  assert.equal(messages.length, 4);
+  assert.equal(result.messages[0].role, 'user');
+  assert.match(result.messages[0].content, /旧任务/);
+  assert.deepEqual(result.messages.slice(1), messages);
+  assert.equal(messages.length, 3);
 });
 test('large context keeps current request and matched tool pairs without a summary service', () => {
   const input = { text: '现在的请求', history: [{ answer: 'x'.repeat(15000) }], selection: '当前' };
   const messages = [
-    { role: 'system', content: 's' },
     { role: 'user', content: JSON.stringify(input) },
     { role: 'assistant', content: null, tool_calls: [{ id: 'abc' }] },
     { role: 'tool', tool_call_id: 'abc', content: JSON.stringify({ result: { text: '测'.repeat(125000) } }) },
   ];
-  const sent = JSON.parse(requestBody(messages, [])).messages;
-  assert.equal(sent[2].tool_calls[0].id, sent[3].tool_call_id);
-  assert.equal(JSON.parse(sent[3].content).result.truncated, true);
-  assert.equal(sent[1].content, messages[1].content);
-  assert.equal(JSON.parse(messages[3].content).result.text.length, 125000);
+  const sent = JSON.parse(requestBody(readOnly, messages, [])).messages;
+  assert.equal(sent[1].tool_calls[0].id, sent[2].tool_call_id);
+  assert.equal(JSON.parse(sent[2].content).result.truncated, true);
+  assert.equal(sent[0].content, messages[0].content);
+  assert.equal(JSON.parse(messages[2].content).result.text.length, 125000);
 });
 
 test('UTF-8 limit, no silent truncation of user input', () => {
-  const body = (n) => requestBody([{ role: 'user', content: '测'.repeat(n) }], []);
+  const limit = 384000 - policyBytes(readOnly);
+  const body = (n) => requestBody(readOnly, [{ role: 'user', content: '测'.repeat(n) }], []);
   assert.equal(JSON.parse(body(120000)).messages[0].content.length, 120000);
   assert.equal(body(128000), undefined);
-  const border = requestBody([{ role: 'user', content: 'x'.repeat(384000 - body(0).length) }], []);
-  assert.equal(border.length, 384000);
+  const border = requestBody(readOnly, [{ role: 'user', content: 'x'.repeat(limit - body(0).length) }], []);
+  assert.equal(border.length, limit);
   assert.equal(withTrace(border, 'request/1'), border);
   assert.equal(JSON.parse(withTrace(body(60), 'request/2')).trace, 'request/2');
 });

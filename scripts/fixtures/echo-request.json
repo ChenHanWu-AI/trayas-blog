@@ -1,10 +1,5 @@
 {
   "/": {
-    "fields": [
-      "messages",
-      "tools",
-      "trace"
-    ],
     "roles": [
       "system",
       "user",
@@ -24,11 +19,6 @@
     "toolOrder": "8b94f25e1e2dc68ac61d290a27d0f786f99219d53e03bc9aee963f8783e8f37d"
   },
   "/harness/agent-runtime/": {
-    "fields": [
-      "messages",
-      "tools",
-      "trace"
-    ],
     "roles": [
       "system",
       "user",
@@ -55,11 +45,6 @@
     "toolOrder": "59ae7e4c4c284f5abd81ee8c6659ecf8fc9105b9f5c56046d1d8236d809818cc"
   },
   "/series/claude-code/00/": {
-    "fields": [
-      "messages",
-      "tools",
-      "trace"
-    ],
     "roles": [
       "system",
       "user",
@@ -86,11 +71,6 @@
     "toolOrder": "59ae7e4c4c284f5abd81ee8c6659ecf8fc9105b9f5c56046d1d8236d809818cc"
   },
   "/en/": {
-    "fields": [
-      "messages",
-      "tools",
-      "trace"
-    ],
     "roles": [
       "system",
       "user",
@@ -110,11 +90,6 @@
     "toolOrder": "8b94f25e1e2dc68ac61d290a27d0f786f99219d53e03bc9aee963f8783e8f37d"
   },
   "/en/harness/agent-runtime/": {
-    "fields": [
-      "messages",
-      "tools",
-      "trace"
-    ],
     "roles": [
       "system",
       "user",
@@ -141,11 +116,6 @@
     "toolOrder": "59ae7e4c4c284f5abd81ee8c6659ecf8fc9105b9f5c56046d1d8236d809818cc"
   },
   "/en/series/claude-code/00/": {
-    "fields": [
-      "messages",
-      "tools",
-      "trace"
-    ],
     "roles": [
       "system",
       "user",

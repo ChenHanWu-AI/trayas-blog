@@ -39,6 +39,7 @@ python -B docs/benchmarks/check.py
 node --experimental-strip-types --test scripts/echo/test_run_facts.mjs
 python -B scripts/check_readers.py
 python -B scripts/echo/test_transport.py
+python -B scripts/echo/test_policy.py
 python -B scripts/echo/test_dynamic.py
 python -B scripts/test_starter.py
 ~~~

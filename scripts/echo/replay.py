@@ -16,7 +16,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from request_fingerprint import ROOT, open_browser, preview
+from request_fingerprint import ROOT, open_browser, preview, upstream
 
 POST = '/harness/agent-runtime/'
 SELECT = """selector => {
@@ -24,15 +24,6 @@ SELECT = """selector => {
   el.scrollIntoView({block: 'center', behavior: 'instant'})
   r.selectNodeContents(el); getSelection().removeAllRanges(); getSelection().addRange(r)
 }"""
-
-
-def upstream(body):
-    """Return the messages and tools the provider receives, whichever side assembles them."""
-    if any(m['role'] == 'system' for m in body['messages']):
-        return {'messages': body['messages'], 'tools': body['tools']}
-    from policy import assemble
-    messages, tools = assemble(body)
-    return {'messages': messages, 'tools': tools}
 
 
 def call(name, **args):

@@ -1,6 +1,7 @@
 """Optional Echo sidecar for one local development origin. No files are served."""
 import argparse
 from hotwords import Vocabulary, nano_paths, merge_hints
+import policy
 import getpass
 import http.client
 import json
@@ -74,11 +75,16 @@ def load_voice(asr, r4, vocabulary):
 
 def decide(key, data):
     body = json.loads(data)
+    try:
+        messages, tools = policy.assemble(body)
+    except policy.PolicyError as error:
+        print(json.dumps({"stage": "policy", "reason": str(error)}), file=sys.stderr, flush=True)
+        return {"error": "Echo request rejected"}
     # Match the response reserve in context.ts. Tool availability only controls actions.
     request = dict(model="deepseek-flash", temperature=0, thinking={"type": "disabled"},
-                   max_tokens=1024, messages=body["messages"])
-    if body.get("tools"):
-        request["tools"] = body["tools"]
+                   max_tokens=1024, messages=messages)
+    if tools:
+        request["tools"] = tools
     payload = json.dumps(request).encode()
     trace = body.get("trace")
     stats = {"trace": trace if isinstance(trace, str) and re.fullmatch(

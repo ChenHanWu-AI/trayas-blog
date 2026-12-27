@@ -4,6 +4,7 @@ import os
 PORT = int(os.getenv("PUBLIC_ECHO_PORT", "48773"))
 if not 1025 <= PORT <= 65535: raise ValueError("Invalid Echo port")
 from playwright.sync_api import sync_playwright, expect
+from policy import assemble
 
 BASE = "http://127.0.0.1:" + str(PORT)
 API = "http://127.0.0.1:" + str(PORT-1)
@@ -13,6 +14,12 @@ POST = "/harness/agent-runtime/"
 def action(name, **args):
     return {"tool_calls": [{"id": "call-" + name, "type": "function",
                             "function": {"name": name, "arguments": json.dumps(args)}}]}
+
+
+def received(body):
+    """What the model gets. Rejects any browser request the server would refuse."""
+    messages, tools = assemble(body)
+    return {**body, "messages": messages, "tools": tools}
 
 
 def assert_turn(request, text, *, edit, resumed=False, summary=False):
@@ -55,7 +62,7 @@ def exercise(browser, width):
         if request.url != API + "/turn" or not replies:
             errors.append("Unexpected sidecar request")
             return route.abort()
-        requests.append(request.post_data_json)
+        requests.append(received(request.post_data_json))
         route.fulfill(headers=headers, json=replies.pop(0))
 
     page.route(API + "/**", fixture)
@@ -88,7 +95,7 @@ def exercise(browser, width):
         page.locator("#echo-local [data-demo]").last.click()
         page.wait_for_url(BASE + target)
         expect(output).to_contain_text(message)
-        assert not page.evaluate("sessionStorage.getItem('trayas.echo.pending.v2')")
+        assert not page.evaluate("sessionStorage.getItem('trayas.echo.pending.v3')")
         visit(prefix)
         page.locator('[data-demo="search"]').click()
         page.wait_for_url(BASE + prefix + "harness/agent-runtime/**")
@@ -248,7 +255,7 @@ def exercise(browser, width):
     series=data['directory']['items'][0]
     assert 0 < series['publishedChapterCount'] <= series['plannedChapterCount']
     # Manual page change and an expired continuation must not issue any model request.
-    key = "trayas.echo.pending.v2"
+    key = "trayas.echo.pending.v3"
     for path, expected, lifetime in (("/about/", "/tags/", 15000), ("/tags/", "/tags/", -1000)):
         requests.clear()
         page.evaluate("""([key, href, lifetime]) => sessionStorage.setItem(key, JSON.stringify({

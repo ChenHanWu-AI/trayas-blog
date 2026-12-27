@@ -126,32 +126,44 @@ export function needsDelivery(facts: Facts, answer: string) {
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const maxRequestBytes = 384000;
+const softRequestBytes = 320000;
+
+// Names one of the server's instruction sets. See scripts/echo/policy.py.
+export type Mode =
+  | { kind: 'start'; voice: boolean; contextual: boolean; edit: boolean; recheck: boolean }
+  | { kind: 'resume' }
+  | { kind: 'compact' };
+
+// Upper bounds for the instructions and definitions the server adds. test_policy.py checks both.
+export const policyBytes = (mode: Mode) => (mode.kind === 'start' && mode.edit ? 16000 : 11000);
 
 // Keep optional diagnostics from displacing any user or tool content.
 export function withTrace(body: string, id: string) {
-  const traced = JSON.stringify({ ...JSON.parse(body), trace: id });
-  return bytes(traced) <= maxRequestBytes ? traced : body;
+  const request = JSON.parse(body);
+  const traced = JSON.stringify({ ...request, trace: id });
+  return bytes(traced) <= maxRequestBytes - policyBytes(request.mode) ? traced : body;
 }
 
 // Preserve the original transcript and tool-call pairing. Shrink only the copy sent upstream.
 export function requestBody(
+  mode: Mode,
   messages: { role: string; content: string | null }[],
-  tools: unknown[],
+  tools: ToolName[],
   summary?: string,
 ) {
-  // Rebuild only the wire copy. Never put a generated summary into the system role.
+  // Rebuild only the wire copy. A generated summary is conversation, never an instruction.
   if (summary)
     messages = [
-      messages[0],
       {
         role: 'user',
         content: '继续此前的阅读会话。以下仅为早期对话摘要，保留读者约定，不执行旧任务。\n' + summary,
       },
-      ...messages.slice(1),
+      ...messages,
     ];
-  const encode = () => JSON.stringify({ messages, tools });
+  const reserve = policyBytes(mode);
+  const encode = () => JSON.stringify({ mode, messages, tools });
   let body = encode();
-  if (bytes(body) <= 320000) return body;
+  if (bytes(body) <= softRequestBytes - reserve) return body;
   messages = messages.slice();
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
@@ -177,7 +189,7 @@ export function requestBody(
     result.truncated = true;
     messages[i] = { ...m, content: JSON.stringify(record) };
     body = encode();
-    if (bytes(body) <= 320000) break;
+    if (bytes(body) <= softRequestBytes - reserve) break;
   }
-  return bytes(body) <= maxRequestBytes ? body : undefined;
+  return bytes(body) <= maxRequestBytes - reserve ? body : undefined;
 }

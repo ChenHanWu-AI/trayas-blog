@@ -32,13 +32,9 @@ const choices = {
   textDecoration: ['underline', 'none'],
   display: ['none', 'revert'],
 };
-const properties = {
-  gridColumns: {
-    type: 'integer',
-    minimum: 1,
-    maximum: 4,
-    description: 'Responsive equal columns on groups marked grid.',
-  },
+// The values accepted here must equal the style schema in scripts/echo/tools.json.
+export const styleRules = {
+  gridColumns: { type: 'integer', minimum: 1, maximum: 4 },
   ...Object.fromEntries(colors.map((k) => [k, { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' }])),
   ...Object.fromEntries(
     Object.entries(ranges).map(([k, [minimum, maximum]]) => [k, { type: 'number', minimum, maximum }]),
@@ -48,89 +44,6 @@ const properties = {
 const tags =
   'b strong i em small mark u s sub sup ruby rt rp br code pre p ul ol li blockquote table thead tbody tr td th';
 const allowedTags = new Set(tags.split(' '));
-export const editSchema = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['revision'],
-  properties: {
-    revision: { type: 'integer', description: 'Copy view.revision from the latest observation.' },
-    undo: { type: 'string', enum: ['last', 'all', 'turn'] },
-    changeId: {
-      type: 'integer',
-      minimum: 1,
-      description:
-        'Required for undo last or turn. Copy the latest matching confirmed batch ID. Never guess or substitute a different change.',
-    },
-    target: {
-      type: 'string',
-      description: 'Only with undo:last. Undo the latest isolated change on this block or note.',
-    },
-    changes: {
-      type: 'array',
-      minItems: 1,
-      maxItems: 8,
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['target'],
-        description:
-          'Style a target, or supply one text operation on a paragraph: replace OR after. Use plain text or paired tags without attributes: ' +
-          tags +
-          '. Optional diagram: <svg viewBox="0 0 400 150"> with rect,circle,line,text only, double quoted numeric coordinates, fill/stroke #rrggbb, none or currentColor. Include labels.',
-        properties: {
-          target: {
-            type: 'string',
-            description:
-              'Observed ID. page for theme, article for body, b… for paragraphs, n… for separate notes.',
-          },
-          ranges: {
-            type: 'array',
-            minItems: 1,
-            maxItems: 12,
-            description:
-              'Omit to edit the selection. Otherwise give exact text. For repeats use occurrence (1-based inside selection). Never guess UTF-16 offsets.',
-            items: {
-              type: 'object',
-              additionalProperties: false,
-              required: ['exact'],
-              properties: {
-                exact: { type: 'string', minLength: 1, maxLength: 1200 },
-                occurrence: { type: 'integer', minimum: 1 },
-                start: {
-                  type: 'integer',
-                  minimum: 0,
-                  description: 'Only copy a verified block offset. Omit when using occurrence.',
-                },
-              },
-            },
-          },
-          style: {
-            type: 'object',
-            additionalProperties: false,
-            properties,
-            description:
-              'For appearance only, send target + style. Applies to the displayed block, including a previous edit. Never embed CSS or resend text. Choose #rrggbb text with contrast >= 4.5 against the background.',
-          },
-          replace: {
-            type: 'string',
-            minLength: 1,
-            maxLength: 4000,
-            description:
-              'With ranges, only the replacement fragment as plain text. Otherwise supply the whole rewritten paragraph. Unavailable on appendOnly blocks.',
-          },
-          after: {
-            type: 'string',
-            minLength: 1,
-            maxLength: 4000,
-            description:
-              'Append a new note after the current block and its existing notes. Retains all previous edits.',
-          },
-        },
-      },
-    },
-  },
-};
-
 function requireValid(ok: unknown, message = 'Invalid edit'): asserts ok {
   if (!ok) throw Error(message);
 }
@@ -272,7 +185,7 @@ function applyStyle(node: HTMLElement, style: Record<string, any>, id: string, u
         node.matches('section,.layer-index,.page-body'),
         'gridColumns requires a grid-capable region',
       );
-      const { minimum, maximum } = properties.gridColumns;
+      const { minimum, maximum } = styleRules.gridColumns;
       checkValue(
         Number.isInteger(value) && value >= minimum && value <= maximum,
         'gridColumns must be an integer from ' + minimum + ' to ' + maximum,
@@ -365,10 +278,10 @@ export type Correction = { revision: number; target: string } & (
   | { field: 'replace' | 'after' }
 );
 function styleCorrection(property: string, raw: unknown) {
-  if (!Object.hasOwn(properties, property)) return;
+  if (!Object.hasOwn(styleRules, property)) return;
   const field = 'style' as const;
   const rule = (
-    properties as Record<string, { type: string; minimum?: number; maximum?: number; enum?: string[] }>
+    styleRules as Record<string, { type: string; minimum?: number; maximum?: number; enum?: string[] }>
   )[property];
   const numericChoice = rule.enum?.every((v) => /^\d+$/.test(v));
   if ((rule.minimum !== undefined || numericChoice) && /\d/.test(String(raw))) {
@@ -829,7 +742,7 @@ export function createView(article: Element | null, onHistory: (count: number) =
         keys(change, ['target', 'style', 'replace', 'after', 'ranges']);
         const { target: id, style } = change;
         if (style !== undefined) {
-          keys(style, Object.keys(properties));
+          keys(style, Object.keys(styleRules));
           const values = Object.values(style);
           requireValid(values.length && values.every((v) => typeof v === 'string' || typeof v === 'number'));
         }

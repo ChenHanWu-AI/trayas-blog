@@ -2,7 +2,7 @@
 import os
 import json
 from playwright.sync_api import expect, sync_playwright
-from test_browser import BASE, API, POST, action, assert_turn
+from test_browser import BASE, API, POST, action, assert_turn, received
 
 
 def exercise(browser):
@@ -23,7 +23,7 @@ def exercise(browser):
         if r.request.url == API + '/status':
             return r.fulfill(json={"model":True,"voice":False},headers=headers)
         assert r.request.url == API + '/turn' and queue
-        requests.append(r.request.post_data_json)
+        requests.append(received(r.request.post_data_json))
         item = queue.pop(0)
         if item == 'disconnect':
             return r.abort()

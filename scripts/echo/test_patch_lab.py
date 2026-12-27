@@ -2,7 +2,7 @@
 import json
 import os
 from playwright.sync_api import expect, sync_playwright
-from test_browser import action, BASE, API, assert_turn
+from test_browser import action, BASE, API, assert_turn, received
 
 
 def check_text_corrections(page):
@@ -40,7 +40,7 @@ def check(browser, width, prefix):
         if req.url != API + '/turn' or not replies:
             errors.append('Unexpected request')
             return r.abort()
-        calls.append(req.post_data_json)
+        calls.append(received(req.post_data_json))
         r.fulfill(json=replies.pop(0), headers=headers)
 
     page.route(API+'/**', route)

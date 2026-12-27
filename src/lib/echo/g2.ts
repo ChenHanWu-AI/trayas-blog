@@ -2,27 +2,29 @@ import { headingId, readingSection } from '../reading-position';
 import { provideTools } from '../webmcp';
 import { bodyText, directoryFor } from '../webmcp-content';
 import type { PageMemory } from './context';
-import { type Correction, createView, editSchema, withinCorrection } from './editor';
-import { recheckPrompt, resumePrompt, startPrompt } from './prompt';
+import { type Correction, createView, withinCorrection } from './editor';
 import { type Anchor, captureRange } from './ranges';
 import {
   type Call,
   decodeReply,
   effects,
   type Facts,
+  type Mode,
   needsDelivery,
   notifyView,
   permitted,
   requestBody,
+  policyBytes,
   type ToolName,
   withTrace,
 } from './run-facts';
-import { definition, editDescription, type Tool, toolHelp } from './tools';
+import type { Tool } from './tools';
 
 export const lang = document.documentElement.lang === 'en' ? 'en' : 'zh';
 export const tr = (zh: string, en: string) => (lang === 'en' ? en : zh);
 export const article = document.querySelector('article.post');
-const pendingKey = 'trayas.echo.pending.v2';
+const pendingKey = 'trayas.echo.pending.v3';
+const oldPendingKeys = ['trayas.echo.pending.v1', 'trayas.echo.pending.v2'];
 type Turn = { role: string; content: string | null; tool_calls?: Call[]; tool_call_id?: string };
 type Trace = { id: string; stage: string; confirmed?: string; unverified?: boolean };
 export const newTrace = (): Trace => ({ id: crypto.randomUUID(), stage: 'prepare' });
@@ -31,6 +33,7 @@ type Run = {
   deadline: number;
   allowIgnore: boolean;
   facts: Facts;
+  mode: Mode;
   messages: Turn[];
   seen: string[];
   step: number;
@@ -259,8 +262,6 @@ export function agent(
   // Internal only: do not expose editing to document.modelContext.
   registry.set('edit_view', {
     name: 'edit_view',
-    description: editDescription,
-    inputSchema: editSchema,
     execute: async (args) => {
       const current = currentSelection();
       const lost = !!origin && !current && origin === lastSelection() && window.getSelection()?.isCollapsed;
@@ -269,7 +270,7 @@ export function agent(
       return view.edit(args, !!lost);
     },
   });
-  const tools = [...registry.values()].map(definition);
+  const tools = [...registry.keys()];
   let directory: ReturnType<typeof directoryFor> | undefined;
   const catalog = () =>
     (directory ??= directoryFor(lang).catch((e) => {
@@ -413,7 +414,7 @@ export function agent(
   async function loop(run: Run, signal: AbortSignal, canEdit = false) {
     const revisionBefore = view.revision;
     const pages = (await catalog()).pages;
-    const available = canEdit ? tools : tools.filter((t) => t.function.name !== 'edit_view');
+    const available = canEdit ? tools : tools.filter((name) => name !== 'edit_view');
     let recheckingAccess = false;
     let readError: string | undefined;
     let correction: { scope: Correction; previous: unknown; href: string; reason: string } | undefined;
@@ -433,11 +434,12 @@ export function agent(
         : run.messages;
       const before = location.href;
       const body = requestBody(
+        run.mode,
         messages,
         last
           ? []
           : correction || recheckingAccess
-            ? available.filter((t) => t.function.name === 'edit_view')
+            ? available.filter((name) => name === 'edit_view')
             : available,
         run.summary,
       );
@@ -509,10 +511,7 @@ export function agent(
               ),
             };
           recheckingAccess = true;
-          run.messages[0] = {
-            role: 'system',
-            content: recheckPrompt(run.messages[0].content!),
-          };
+          run.mode = { ...run.mode, recheck: true } as Mode;
           continue;
         }
         if (!run.demo && needsDelivery(run.facts, answer)) {
@@ -547,8 +546,7 @@ export function agent(
       )
         return rejected(correction.reason);
       const tool = registry.get(name);
-      if (!tool || !Object.hasOwn(toolHelp, name))
-        throw Error(tr('此页不支持该操作', 'Unavailable on this page'));
+      if (!tool) throw Error(tr('此页不支持该操作', 'Unavailable on this page'));
       // Carry only the user request explicitly linked by this navigation, never a past grant.
       if ((name === 'navigate_page' || name === 'open_article') && Object.hasOwn(args, 'continuesPrevious')) {
         if (typeof args.continuesPrevious !== 'boolean') {
@@ -558,7 +556,7 @@ export function agent(
             answer: tr('续接参数无效，未跳转。', 'Invalid continuation flag. Navigation stopped.'),
           };
         }
-        const input = JSON.parse(run.messages[1].content!);
+        const input = JSON.parse(run.messages[0].content!);
         if (args.continuesPrevious === true && !input.selection && !run.priorRequest)
           run.priorRequest = input.history?.at(-1)?.text;
         delete args.continuesPrevious;
@@ -741,7 +739,7 @@ export function agent(
         if (language !== 'zh' && language !== 'en') throw Error('Language unavailable');
         if (url.pathname !== location.pathname) {
           // A continued navigation only needs the original request, not the old editable document.
-          const first = run.messages[1];
+          const first = run.messages[0];
           first.content = JSON.stringify({ priorRequest: run.priorRequest, selection: '', history: [] });
           delete run.summary;
           run.facts.hasSelection = false;
@@ -859,20 +857,17 @@ export function agent(
         previous.summary ||
         previous.earlierRequests
       );
-      const prompt = startPrompt({ voice: ordinaryVoice, contextual, edit: canEdit });
+      // The server turns this into instructions. It never receives instruction text from the page.
+      const mode: Mode = { kind: 'start', voice: ordinaryVoice, contextual, edit: canEdit, recheck: false };
       let page = await observePage();
       const context = demo
         ? { history: [], summary: undefined, historyTruncated: false }
         : await memory.prepare(
-            {
-              prompt,
-              page,
-              question,
-              tools: canEdit ? tools : tools.filter((t) => t.function.name !== 'edit_view'),
-            },
+            { page, question },
             (body, abort) =>
               request(trace, 'compact', body, AbortSignal.any([abort, AbortSignal.timeout(10000)])),
             signal,
+            policyBytes(mode),
           );
       signal.throwIfAborted();
       if (context.summary || context.historyTruncated) page = await observePage();
@@ -885,13 +880,13 @@ export function agent(
           deadline,
           allowIgnore: ordinaryVoice,
           facts: { events: [], hasSelection: !!selection },
+          mode,
           question,
           demo,
           summary,
           seen: [],
           step: 0,
           messages: [
-            { role: 'system', content: prompt },
             { role: 'user', content: JSON.stringify(observation) },
             { role: 'user', content: JSON.stringify({ text: question }) },
           ],
@@ -901,7 +896,7 @@ export function agent(
       );
     },
     async resume(signal: AbortSignal, trace = newTrace()) {
-      sessionStorage.removeItem('trayas.echo.pending.v1');
+      for (const key of oldPendingKeys) sessionStorage.removeItem(key);
       const raw = sessionStorage.getItem(pendingKey);
       sessionStorage.removeItem(pendingKey);
       if (!raw) return;
@@ -933,11 +928,8 @@ export function agent(
       // Only a new document supplies an independent set of article candidates.
       delete pending.run.facts.emptySearch;
       await observe(pending.run, pending.call, { path: location.pathname, lang });
-      pending.run.messages[0] = {
-        role: 'system',
-        content: resumePrompt(),
-      };
-      pending.run.messages[1].content = JSON.stringify({
+      pending.run.mode = { kind: 'resume' };
+      pending.run.messages[0].content = JSON.stringify({
         priorRequest: pending.run.priorRequest,
         selection: '',
         history: [],
@@ -952,6 +944,6 @@ export function agent(
     cancelPending: () => sessionStorage.removeItem(pendingKey),
     pending: () =>
       sessionStorage.getItem(pendingKey) !== null ||
-      sessionStorage.getItem('trayas.echo.pending.v1') !== null,
+      oldPendingKeys.some((key) => sessionStorage.getItem(key) !== null),
   };
 }

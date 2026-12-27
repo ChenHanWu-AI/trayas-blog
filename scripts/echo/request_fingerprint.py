@@ -21,6 +21,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from policy import assemble
+
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / 'scripts/fixtures/echo-request.json'
 # One page per tool set: directory, article and series chapter.
@@ -30,6 +32,12 @@ PAGES = ('/', '/harness/agent-runtime/', '/series/claude-code/00/')
 def digest(value):
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+def upstream(body):
+    """Messages and tools as the model receives them, after the server adds its instructions."""
+    messages, tools = assemble(body)
+    return {'messages': messages, 'tools': tools}
 
 
 def free_port():
@@ -79,11 +87,11 @@ def capture(browser, base, api, path):
     page.close()
     if errors or len(requests) != 1:
         raise RuntimeError(f'{path}: expected one request, saw {len(requests)}. {errors}')
-    body = requests[0]
+    body = upstream(requests[0])
     system = [m['content'] for m in body['messages'] if m['role'] == 'system']
     if len(system) != 1:
         raise RuntimeError(path + ': expected one system message')
-    return {'fields': sorted(body), 'roles': [m['role'] for m in body['messages']], 'system': digest(system[0]),
+    return {'roles': [m['role'] for m in body['messages']], 'system': digest(system[0]),
             'tools': {t['function']['name']: digest(t) for t in body['tools']},
             'toolOrder': digest([t['function']['name'] for t in body['tools']])}
 
@@ -133,7 +141,7 @@ def collect():
 def differences(old, new):
     for path in sorted(old.keys() | new.keys()):
         a, b = old.get(path, {}), new.get(path, {})
-        for key in ('fields', 'roles', 'system', 'toolOrder'):
+        for key in ('roles', 'system', 'toolOrder'):
             if a.get(key) != b.get(key):
                 yield f'{path} {key}'
         left, right = a.get('tools', {}), b.get('tools', {})

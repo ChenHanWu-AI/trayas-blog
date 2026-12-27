@@ -22,6 +22,8 @@ score = idf × tf / (tf + 1.2 × (0.25 + 0.75 × length / averageLength))
 
 ## 构建与检查 / Build and checks
 
+检索结果中的 `chunk` 只保证 `text`、`anchor`、`path`。原始 Markdown 的 `start/end` 与展示正文中的 `from/to` 分别指向不同文本。渲染链接用锚点，取原文位置时使用原始分块。类型约束由 `scripts/test_search_types.ts` 校验，混合分块回归位于 `scripts/test_bm25s.mjs`。
+
 `src/lib/bm25s.mjs` 是算法入口。`src/lib/search-data.ts` 构建中英文的 `search-index.json` 和 `search-bm25.json`。发布时连同 `mcp-index.json` 一起更新。浏览器只在首次搜索时请求当前语言的两份文件。MCP 从已校验的文章目录恢复输入，不向客户端暴露检索矩阵。撤稿后完整构建并刷新静态缓存。
 
 The saved checksum covers the ordered input fields and scores. If the optional score file is missing, invalid or stale, the client rebuilds postings from current rows in memory. Browsers without Web Crypto do the same. This is a consistency check, not authentication. A broken primary catalog still fails closed. Reload an open tab after publishing. Index size grows with vocabulary and article length.

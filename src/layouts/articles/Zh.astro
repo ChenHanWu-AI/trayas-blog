@@ -43,7 +43,7 @@ const reading = {
 };
 const topic = undefined as string | undefined;
 
-const crumb = reader ? [
+const crumb = reader && seriesTitle ? [
   { label: '首页', href: '/' },
   { label: seriesTitle, href: seriesHref },
   { label: String(order).padStart(2, '0') },

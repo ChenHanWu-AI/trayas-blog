@@ -1,4 +1,11 @@
+// @ts-check
 // Use your production origin (no subdirectory). Keep the trailing slash off.
+/**
+ * @type {{
+ *   url: string, name: string, author: string, authorEn?: string, organization?: string,
+ *   logo: string, zh: string, en: string, webmcp?: boolean, analytics?: boolean, comments: boolean
+ * }}
+ */
 export const config = {
   url: 'https://example.com',
   name: 'Trayas AI',

@@ -2,7 +2,7 @@
 
 Keep article, translation and catalog checks in `src/lib/content-rules.mjs`. 中英文的 `relatedChapters` 和 `solutions` 必须包含相同的成员，顺序可不同，不能重复。章节编号必须存在于系列大纲中。修改站点地址、栏目或系列大纲后，重新构建并重启 MCP。仅修改文章时重新构建即可。
 
-For browser tools read [docs/webmcp.md](docs/webmcp.md). Keep navigation scoped to published routes in webmcp.json. Keep body markers around Markdown only. Verify all 14 tools. Run python scripts/test_webmcp.py against a fresh example build in a compatible browser after search, TOC or navigation changes.
+For browser tools read [docs/webmcp.md](docs/webmcp.md). Keep navigation scoped to published routes in webmcp.json. Keep body markers around Markdown only. Run `python -B scripts/test_starter.py` with a compatible browser to verify all 14 tools and Echo against isolated examples. Use `python -B scripts/check_readers.py` on the current build to check actual chapters.
 
 For MCP changes read [docs/mcp.md](docs/mcp.md). Keep the service optional and read-only. Preserve src/lib/article-id.mjs and update packages/mcp-server/schema.mjs and the client tests when changing the catalog format. Never fall back to cached data on read or validation failure. Rebuild with npm run check, run npm run test:skills and use npm --prefix packages/mcp-server ci followed by npm --prefix packages/mcp-server test. Verify /mcp-index.json contains published pairs only. Never expose a local listener publicly.
 
@@ -39,7 +39,7 @@ Read [docs/local-admin.md](docs/local-admin.md) before editing the dashboard. Ke
 
 ## Core workflow / 核心维护
 
-修改代码先看 [工程质量基线](docs/quality.md)。在开源仓库根目录执行 `npm ci` 和 `npm run quality`，再运行 `npm run check`。前者检查严格类型、格式与命名，后者构建并验证内容与检索。保留协议字段和文章标识，格式化单独提交。改动检查或工作流时同步更新 `docs/core-release.md` 与贡献指南。
+修改代码先看 [工程质量基线](docs/quality.md)。在开源仓库根目录执行 `npm ci` 和 `npm run quality`，再运行 `npm run check`。质量检查包含 tsc、Astro 模板、格式与命名。构建验证实际内容与检索。不要让固定场景测试依赖作者文章、评论键或已发布篇数。保留协议字段和文章标识，格式化单独提交。改动检查或工作流时同步更新 `docs/core-release.md` 与贡献指南。
 
 [Shared core, private profiles and release checks / 统一核心、私有内容和版本验收](docs/core-release.md)
 

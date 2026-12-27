@@ -2,4 +2,5 @@ src/**/*.ts text eol=lf
 src/**/*.mjs text eol=lf
 astro.config.mjs text eol=lf
 scripts/**/*.mjs text eol=lf
+scripts/**/*.ts text eol=lf
 packages/mcp-server/*.mjs text eol=lf

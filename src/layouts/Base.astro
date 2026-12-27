@@ -20,7 +20,6 @@ interface Props {
   altHref?: string;
   canonicalPath?: string;
   languageSwitch?: string;
-  translationStale?: string;
 }
 const {
   title = config.name,
@@ -37,7 +36,6 @@ const {
   altHref,
   canonicalPath,
   languageSwitch = altHref,
-  translationStale,
 } = Astro.props;
 
 const isEn = lang === 'en';
@@ -163,7 +161,7 @@ const graph = jsonLd
         <link rel="alternate" hreflang="x-default" href={new URL(isEn ? altHref : canonical.pathname, site).href} />
       </>
     )}
-    <script type="application/ld+json" set:html={JSON.stringify(graph).replaceAll('<', '\\u003c')} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(graph).replaceAll('<', '\\u003c')} />
     <link rel="alternate" type="application/rss+xml" title={config.name} href={isEn ? "/en/rss.xml" : "/rss.xml"} />
   </head>
   <body>

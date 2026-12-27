@@ -103,12 +103,15 @@ export function chunkHits(index, query, accept = () => true) {
   });
 }
 
+// Markdown start/end and display-text from/to are different coordinate systems.
+/** @typedef {Pick<import('./sections.mjs').Passage, 'path' | 'anchor' | 'text'>} SearchPassage */
+
 // Reciprocal rank fusion, one vote per article per list.
 export function searchBoth(index, query, accept = () => true) {
   /**
    * @type {Map<number, {
    *   id: number, score: number, fusion: number, weak: boolean,
-   *   chunk?: import('./sections.mjs').Passage, fragment?: string,
+   *   chunk?: SearchPassage, fragment?: string,
    *   sections: {anchor: string, path: string, weak: boolean}[]
    * }>}
    */

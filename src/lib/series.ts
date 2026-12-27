@@ -5,10 +5,17 @@ import {
   seriesMeta,
   seriesStatusLabel,
   type SeriesChapter,
+  type SeriesModule,
 } from '../data/claude-code-series';
 
 import { seriesDefinitions, chapterOrders } from './series-defs.mjs';
-export const definitions = seriesDefinitions({ ...seriesMeta, chapters, modules });
+type SeriesDefinition = Omit<typeof seriesMeta, 'poster'> & {
+  poster?: string;
+  chapters: SeriesChapter[];
+  modules: SeriesModule[];
+};
+
+export const definitions: SeriesDefinition[] = seriesDefinitions({ ...seriesMeta, chapters, modules });
 export const outlines = chapterOrders(definitions);
 export function getSeries(id: string = seriesMeta.id) {
   const item = definitions.find((s) => s.id === id);
@@ -44,9 +51,7 @@ export type SeriesItem = SeriesChapter & {
   status: 'published' | 'external' | 'building';
 };
 
-function collectionOf(lang: Lang) {
-  return lang === 'en' ? ('blogEn' as const) : ('blog' as const);
-}
+const collections = { zh: 'blog', en: 'blogEn' } as const;
 
 export function readerUrl(lang: Lang, order: number, id: string = seriesMeta.id) {
   return `${lang === 'en' ? '/en' : ''}/series/${id}/${String(order).padStart(2, '0')}/`;
@@ -59,9 +64,9 @@ export function referenceAnchor(headings: { slug: string }[]) {
   return id;
 }
 
-export async function readerPaths(lang: Lang) {
+export async function readerPaths<L extends Lang>(lang: L) {
   const posts = await getCollection(
-    collectionOf(lang),
+    collections[lang],
     ({ data }) => !data.draft && !!data.series && typeof data.order === 'number',
   );
   return posts.map((entry) => ({
@@ -86,7 +91,7 @@ export function seriesCatalog(lang: Lang) {
 }
 
 async function buildCatalog(lang: Lang) {
-  const posts = await getCollection(collectionOf(lang), ({ data }) => !data.draft && !!data.series);
+  const posts = await getCollection(collections[lang], ({ data }) => !data.draft && !!data.series);
   return definitions.map((def) => {
     const items = seriesItems(
       lang,

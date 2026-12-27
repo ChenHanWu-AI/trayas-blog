@@ -1,29 +1,27 @@
 """Exercise the bilingual starter without modifying the author's content or dist."""
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from bs4 import BeautifulSoup
 
-ROOT = Path(__file__).resolve().parents[1]
+from test_starter import ROOT, prepare, write_article
 
 
 def exercise(stage):
-    def run(*args):
+    def run(*args, expected_error=None):
         proc = subprocess.run(args, cwd=stage, capture_output=True, encoding='utf8', timeout=150,
                               env={**os.environ, 'ASTRO_TELEMETRY_DISABLED': '1'})
+        if expected_error:
+            if proc.returncode and expected_error in proc.stdout + proc.stderr:
+                return
+            raise AssertionError(f'Expected a build failure containing {expected_error!r}')
         if proc.returncode:
             raise RuntimeError(proc.stdout[-900:] + proc.stderr[-1200:])
 
-    for name in ('src', 'public', 'scripts'):
-        shutil.copytree(ROOT/name, stage/name, ignore=shutil.ignore_patterns('__pycache__'))
-    for name in ('package.json', 'tsconfig.json', 'astro.config.mjs', 'site.config.mjs'):
-        shutil.copyfile(ROOT/name, stage/name)
-    for name in ('series', 'solutions'):
-        (stage/'src/data'/name).mkdir(exist_ok=True)
+    prepare(stage)
     (stage/'src/data/series/field-notes.yaml').write_text("""
 title: {zh: 工程笔记, en: Field Notes}
 description: {zh: 测试新章节, en: Test chapters}
@@ -49,17 +47,14 @@ scenario: inspection
 
     for phase in ('publish', 'withdraw', 'restore'):
         live = phase != 'withdraw'
-        for locale in ('', 'en/'):
-            folder = stage/'src/content'/locale/'blog/harness'
-            template = (folder/'agent-runtime.md').read_text('utf8')
+        for lang in ('zh', 'en'):
             for slug, series, order in [('second', 'claude-code', 1), ('other', 'field-notes', 0),
                                         ('single', None, None), ('hidden', 'field-notes', 7)]:
-                draft = slug == 'hidden' or not live
-                head = 'series: ' + series + '\norder: ' + str(order) if series else ''
-                data = template.replace('series: claude-code\norder: 0', head)
-                data = data.replace('commentKey: demo-00', 'commentKey: case-' + slug + '\nsolutions: [field-project]')
-                data = data.replace('draft: false', 'draft: ' + str(draft).lower())
-                (folder/(slug+'.md')).write_text(data + '\nfixture-' + slug + '\n', 'utf8')
+                chapter = dict(series=series, order=order) if series else {}
+                title = ('现场笔记 ' if lang == 'zh' else 'Field note ') + slug
+                write_article(stage, lang, 'harness', slug, title, 'fixture-' + slug,
+                              commentKey='case-' + slug, solutions=['field-project'],
+                              draft=slug == 'hidden' or not live, **chapter)
         run('node', str(ROOT/'node_modules/astro/astro.js'), 'build')
         run('node', 'scripts/check.mjs')
         run('node', 'scripts/check_sitemap.mjs')
@@ -89,13 +84,20 @@ scenario: inspection
                 assert chapter['reader'] == reader
                 # An article title must replace the planned outline label in its own language.
                 assert chapter['title'] == row['title'] == doc(reader).select_one('article.post h1').get_text(strip=True)
-                assert chapter['title'] != ('起点' if lang == 'zh' else 'Start')
+                assert chapter['title'] == ('现场笔记 other' if lang == 'zh' else 'Field note other')
                 info = json.loads(doc(reader).select_one('article.post')['data-reading'])
                 assert info['seriesId'] == 'field-notes' and info['chapter'] == 0
                 assert info['solutions'] == ['field-project']
                 assert doc(reader).select_one('.reader-home')['href'] == base+'series/field-notes/'
                 assert doc(base+'series/claude-code/00/').select_one('a.sn-link.next')['href'] == base+'series/claude-code/01/'
         print('PASS', phase, flush=True)
+
+    # The two locales of each post may share a key. Different posts must not.
+    for lang in ('zh', 'en'):
+        write_article(stage, lang, 'harness', 'duplicate', 'Duplicate key', 'Collision probe',
+                      commentKey='case-other')
+    run('node', str(ROOT/'node_modules/astro/astro.js'), 'build', expected_error='commentKey 与')
+    print('PASS cross-article commentKey collision rejected', flush=True)
 
 
 if __name__ == '__main__':

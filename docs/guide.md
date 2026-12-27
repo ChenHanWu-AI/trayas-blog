@@ -96,7 +96,7 @@ Both translations must list the same distinct chapter and solution IDs, in any o
 
 ## WebMCP 浏览器工具 / Browser tools
 
-修改搜索、目录、语言切换或章节链接后，按[原生工具验收说明](webmcp.md)运行 `python scripts/test_webmcp.py`。Use the bundled examples to verify all 14 tools in both languages. Publish `webmcp.json` with the site.
+修改搜索、目录、语言切换或章节链接后，按[原生工具验收说明](webmcp.md)运行 `python -B scripts/test_starter.py`。The isolated site verifies all 14 tools in both languages even after you replace the sample articles. Publish `webmcp.json` with the site.
 
 ## 搜索回归测试
 

@@ -244,6 +244,20 @@ test('question operators and partial destination badge', async () => {
   assert(hit.weak && hit.sections[0].weak);
 });
 
+test('search handles display offsets and raw Markdown offsets in the same article', async () => {
+  const text = '## One\n\nalpha\n\n## Two\n\n**beta**';
+  const headings = ['one', 'two'].map((slug) => ({ slug, depth: 2 }));
+  const chunks = splitSections(text, headings);
+  const row = packRow({ ...doc('alpha beta'), chunks });
+  const index = await retrieval(unpackRows([row]));
+  const [first] = searchBoth(index, 'alpha');
+  const [second] = searchBoth(index, 'beta');
+  assert.deepEqual(first.chunk, { path: 'One', anchor: 'one', text: 'alpha', from: 0, to: 5 });
+  assert.deepEqual(second.chunk, chunks[1]);
+  assert.equal(text.slice(second.chunk.start, second.chunk.end), '**beta**');
+  assert.deepEqual([first.fragment, second.fragment], ['#one', '#two']);
+});
+
 test('compact search passages round-trip repeated Unicode and inline Markdown', () => {
   const chunks = ['词🌿', '词🌿', '**bold**'].map((text) => ({ text, anchor: 'a', path: 'A' }));
   const row = { ...doc('词🌿 词🌿 bold'), chunks };

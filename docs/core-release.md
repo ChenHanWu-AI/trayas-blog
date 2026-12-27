@@ -37,15 +37,15 @@ npm --prefix packages/mcp-server test
 python -B scripts/test_search.py
 python -B docs/benchmarks/check.py
 node --experimental-strip-types --test scripts/echo/test_run_facts.mjs
-python -B scripts/test_webmcp.py
+python -B scripts/check_readers.py
 python -B scripts/echo/test_transport.py
 python -B scripts/echo/test_dynamic.py
-python -B scripts/echo/test_dashboard.py
+python -B scripts/test_starter.py
 ~~~
 
-`test_dashboard.py` 启动临时服务，依次运行后台、模拟语音、配置、浏览器行为、回执交付和编辑撤销测试。可设置 `PUBLIC_ECHO_PORT` 选择一对空闲端口，后端使用前一个端口。WebMCP 验收使用 `BROWSER_CHANNEL=chrome`。不设置 `ECHO_DIAGNOSTIC`，以免替换正常浏览器回归。
+`check_readers.py` 读取当前构建。`test_series.py` 与 `test_starter.py` 各自创建临时站点，独立生成测试文章和 dist。前者覆盖发布、撤稿、恢复和重复评论键。后者构建样稿并运行 WebMCP 和 Echo 后台、模拟语音、回执交付与编辑恢复。可设置 `PUBLIC_ECHO_PORT` 选择一对空闲端口，后端使用前一个端口。WebMCP 验收使用 `BROWSER_CHANNEL=chrome`，需预先安装支持该 API 的浏览器。
 
-最后一项使用示例配置，需空闲的 48772、48773 端口和隔离数据库。不要中断正在使用的服务。guard 检查工作树、暂存快照和静态包，匹配常见凭据、私有数据文件及本机路径。不能替代人工检查历史、文章授权与图片内容。CI 只跑示例，绝不读取真实站点。浏览器版本需支持实验性 WebMCP。
+Echo 测试使用隔离数据库，默认占用 48772、48773。端口被占用时换一对空闲端口，不要中断正在使用的服务。guard 检查工作树、暂存快照和静态包，匹配常见凭据、私有数据文件及本机路径。仍需人工检查历史、文章授权与图片内容。CI 中的站点检查针对当前检出的内容，交互测试使用本地示例，不连接线上站点。
 
 ~~~text
 npm run build:profile -- ../trayas-private ../trayas-runtime/NEW_BUILD

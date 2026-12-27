@@ -96,7 +96,7 @@ const breadcrumbLd = {
   image={`/og/${entry.data.column}.jpg`}
   publishedTime={iso}
   modifiedTime={modifiedIso}
-  breadcrumb={reader ? [{ label: 'Home', href: '/en/' }, {label: seriesTitle, href:seriesHref}, {label: String(order).padStart(2,'0')}] : [{ label: 'Home', href: '/en/' }, { label: col ? `L${col.no} ${colName}` : colName }, { label: entry.data.title }]}
+  breadcrumb={reader && seriesTitle ? [{ label: 'Home', href: '/en/' }, {label: seriesTitle, href:seriesHref}, {label: String(order).padStart(2,'0')}] : [{ label: 'Home', href: '/en/' }, { label: col ? `L${col.no} ${colName}` : colName }, { label: entry.data.title }]}
   jsonLd={[articleLd, breadcrumbLd]}
 >
   <ArticleFrame lang="en" {reader} {toc} {order} items={seriesItems} articleHref={`/en/${entry.id}/`}

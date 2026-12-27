@@ -35,11 +35,9 @@ jobs:
       - run: python scripts/test_search.py
       - run: python docs/benchmarks/check.py
       - run: node --experimental-strip-types --test scripts/echo/test_run_facts.mjs
-      - run: python scripts/test_webmcp.py
-        env:
-          BROWSER_CHANNEL: chrome
+      - run: python -B scripts/check_readers.py
       - run: python -B scripts/echo/test_transport.py
       - run: python -B scripts/echo/test_dynamic.py
-      - run: python -B scripts/echo/test_dashboard.py
+      - run: python -B scripts/test_starter.py
         env:
           BROWSER_CHANNEL: chrome

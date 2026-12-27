@@ -5,6 +5,7 @@
       "src/**/*.ts",
       "src/**/*.mjs",
       "scripts/**/*.mjs",
+      "scripts/**/*.ts",
       "!scripts/fixtures/**",
       "packages/mcp-server/*.mjs",
       "astro.config.mjs"

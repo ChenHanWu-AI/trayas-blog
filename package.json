@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "setup": "node scripts/setup.mjs",
-    "typecheck": "astro sync && tsc --noEmit",
+    "typecheck": "astro sync && tsc --noEmit && astro check --noSync",
     "format": "biome format --write src scripts packages/mcp-server astro.config.mjs",
     "format:check": "biome format src scripts packages/mcp-server astro.config.mjs",
     "lint": "biome lint src scripts packages/mcp-server astro.config.mjs",
@@ -34,7 +34,11 @@
     "remark-parse": "11.0.0",
     "unified": "11.0.5"
   },
+  "overrides": {
+    "@astrojs/check": { "@astrojs/language-server": "2.16.3" }
+  },
   "devDependencies": {
+    "@astrojs/check": "0.9.6",
     "@biomejs/biome": "2.3.11",
     "@types/js-yaml": "4.0.9",
     "typescript": "5.9.3"

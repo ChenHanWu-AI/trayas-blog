@@ -65,9 +65,11 @@ For each language round trip, verify the actual context ID and title after scrol
 ```powershell
 npm run check
 $env:BROWSER_CHANNEL = 'msedge'
-python scripts/test_webmcp.py
+python -B scripts/test_starter.py
 python scripts/test_search.py
 ```
+
+`test_starter.py` 创建临时示例站，依次运行 `test_webmcp.py` 和 Echo 后台浏览器测试。仅在保留示例文章、目录及默认功能开关的构建上单独运行 `test_webmcp.py`。实际站点用 `scripts/check_readers.py` 检查阅读链接，并按自己的文章标题抽查搜索和语言切换。
 
 原生工具测试覆盖中英文、1440 和 390 像素宽、搜索键盘操作、阅读器、末节定位、双语跳转和首尾边界。另测目录导航、搜索打开文章、正文边界和来源。非空方案列表与示例引用由测试临时提供。样例只有一章，前后章成功路径使用临时 DOM 链接。The suite uses native tool calls, with in-memory adjacent links and an empty translation map for fallback cases. It does not verify model choice or every browser. The separate search suite runs without experimental flags.
 

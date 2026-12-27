@@ -1,5 +1,43 @@
 # Trayas Blog · Releases
 
+<a id="echo-reliability"></a>
+
+## main · Echo reliability and engineering checks
+
+**连续修改，更容易确认哪一步生效了。** 假设你先让 Echo 把字号调到 19px，再调到 23px。第二次的编辑请求如果损坏，页面会保持 19px。此时模型尝试撤销失败的那一步，也不会误撤第一次修改。你仍然可以用面板按钮手动恢复。
+
+**Echo keeps your last successful edit.** If you change the font size to 19px and the next request for 23px is malformed, the page stays at 19px. Echo prevents an automatic undo from removing the earlier change. You can still undo it manually.
+
+### 读者与站长 / For readers and site owners
+
+| 范围 | 变化 | What changed |
+| --- | --- | --- |
+| 编辑与撤销 · Edits | 工具调用先校验编号、类型和参数。文字与样式一同提交，样式无效时整批回滚。 | Echo checks each call before dispatch. Text and styling changes succeed or roll back together. |
+| 回执与显示 · Feedback | 已确认的操作独立保存回执。后续回复断线或回答区域重建时，仍能看到结果。按 Esc 关闭从 Echo 打开的搜索框后，焦点回到原输入框。 | Verified actions remain visible if the final reply drops or the answer area is rebuilt. Closing search returns focus to the input that opened it. |
+| 导航与记忆 · Context | 跨页续接标记必须为布尔值。压缩回复格式错误时保留原对话，当前请求使用能容纳的近期记录。 | Invalid continuation flags stop navigation. A malformed summary leaves the original history intact and the request uses the recent turns that fit. |
+| 管理后台 · Admin | 修复生产后台加载时绑定本地热词表单导致的脚本异常。本地仍可管理模型和热词，生产适配器保留统计、评论和报表。 | The production dashboard no longer tries to bind local-only controls. Model and vocabulary settings stay in local preview. Statistics, comments and reports remain available through the production adapter. |
+
+### 开发与升级 / For maintainers
+
+- **工程检查** · 新增 `npm run quality`，在 CI 中执行严格 TypeScript、Astro 模板检查、Biome 排版与命名检查。修复类型错误，明确原文与压缩搜索结果共有的字段。
+- **Regression tests** · CI now checks TypeScript, Astro templates and Biome conventions. Browser tests use isolated bilingual fixtures so you can replace the sample posts. Reader checks still run against your own build. Search types distinguish fields shared by full and compact results.
+- **升级** · 保留自己的文章、资源和 `site.config.mjs` 配置。合并后用 Node 22 运行 `npm ci`、`npm run quality`、`npm run check` 和 `npm run guard`。如使用生产后台，模板与适配器应一起更新。
+- **Upgrade** · Keep your content, assets and site settings. After merging, use Node 22 to run the four commands above. Update the admin template and adapter together if you use them. Static hosting still needs only `dist/`.
+
+### 本地验证 / Local verification
+
+| 检查 / Check | 结果 / Result |
+| --- | --- |
+| 示例站点 / Example site | 45 pages built · 24 sitemap URLs |
+| 检索 / Search | 20 unit tests · 115 browser cases |
+| Echo | 11 state and context tests · 9 browser boundary tests |
+| WebMCP / MCP | 14 browser tools in both languages on desktop and mobile · HTTP and stdio integration tests |
+| 模型输入 / Model inputs | 14 matching records across six synthetic scenarios, comparing system and tool fingerprints, message roles and top-level input fields |
+
+本轮使用模拟回复和固定转写。既有模型基准成绩未更新。These checks used simulated replies and fixed transcripts. They do not measure live model accuracy or speech recognition.
+
+[工程验收 / Engineering checks](docs/quality.md) · [Echo 回归 / Echo tests](docs/echo/patch-lab.md) · [后台 / Dashboard](docs/local-admin.md) · [完整命令 / Verification commands](docs/core-release.md)
+
 ## v2.0.0 — Echo
 
 **A bilingual static blog with an optional reading agent.** Select a passage, ask a follow-up, make a temporary edit and undo it. The static site still runs without a model or database.

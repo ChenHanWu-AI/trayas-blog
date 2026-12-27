@@ -18,6 +18,8 @@ Publish technical notes in English and Chinese, then turn related posts into a b
 
 In local preview, select a passage and ask **Echo** to rewrite it, add a note or change its style. Use text or voice, then undo any change. The original post and other readers’ views stay intact.
 
+**[What's new](CHANGELOG.md#echo-reliability)** · If a second edit fails, Echo keeps your first edit. If the connection drops before the final reply, you can still see which changes took effect. [Engineering checks](docs/quality.md)
+
 ## Echo, your AI reading assistant
 
 > The illustrations show interaction concepts. Custom requests use DeepSeek. Voice input also requires local models.

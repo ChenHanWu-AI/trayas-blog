@@ -1,8 +1,10 @@
 // Page-local equivalents of autoCompact, sessionMemoryCompact and buildPostCompactMessages.
 // The transport's 320 KB soft limit sets an upper bound, not a provider context claim.
+import { decodeReply } from './run-facts.ts';
+
 type Turn = { text: string; answer: string; outcome?: string };
 type Snapshot = { history: Turn[]; earlierRequests?: string[]; summary?: string; historyTruncated?: boolean };
-type Summarize = (body: string, signal: AbortSignal) => Promise<{ content?: string; tool_calls?: unknown[] }>;
+type Summarize = (body: string, signal: AbortSignal) => Promise<unknown>;
 const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
 const estimate = (value: unknown) => Math.ceil(bytes(value) / 3); // 4 bytes/token, 4/3 margin
 const defaults = {
@@ -78,13 +80,9 @@ export function pageMemory(options: Partial<typeof defaults> = {}) {
         const reply = await send(JSON.stringify(request), signal);
         signal.throwIfAborted();
         if (epoch !== version) throw new DOMException('Context changed', 'AbortError');
-        const text = reply.content?.trim();
-        if (
-          !text ||
-          reply.tool_calls?.length ||
-          bytes(text) >= bytes(prefix) ||
-          estimate({ summary: text, history: kept }) > room
-        )
+        const decision = decodeReply(reply);
+        const text = decision.kind === 'text' ? decision.answer : '';
+        if (!text || bytes(text) >= bytes(prefix) || estimate({ summary: text, history: kept }) > room)
           throw Error('Unusable summary');
         // Commit the new boundary only after validating the replacement.
         history = kept;

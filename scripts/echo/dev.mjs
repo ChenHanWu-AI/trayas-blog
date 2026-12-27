@@ -25,7 +25,10 @@ const dashboard = {
       }
       const html = readFileSync(new URL('./admin.html', import.meta.url), 'utf8');
       const placeholder = '__TRAYAS_NONCE__';
-      if (html.split(placeholder).length !== 2 || !/<script\b[^>]*\snonce\s*=\s*"__TRAYAS_NONCE__"/i.test(html)) {
+      if (
+        html.split(placeholder).length !== 2 ||
+        !/<script\b[^>]*\snonce\s*=\s*"__TRAYAS_NONCE__"/i.test(html)
+      ) {
         res.writeHead(503).end();
         return;
       }

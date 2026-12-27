@@ -135,6 +135,17 @@ test('compact only on pressure, keep tail and replace history atomically', async
   assert.equal(m.read().summary, undefined);
   assert.equal(calls, 1);
 });
+test('malformed summary calls cannot replace the local history', async () => {
+  const m = pressure();
+  const saved = m.read();
+  const result = await m.prepare(
+    {},
+    async () => ({ content: 'bad', tool_calls: { type: 'function' } }),
+    new AbortController().signal,
+  );
+  assert.equal(result.historyTruncated, true);
+  assert.deepEqual(m.read(), saved);
+});
 test('summary failure preserves source, stops after three failures, rejects tool output and stale work', async () => {
   const m = pressure(),
     s = new AbortController().signal,

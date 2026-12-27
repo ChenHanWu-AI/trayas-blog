@@ -91,6 +91,46 @@ class Boundaries(unittest.TestCase):
                 self.panel.locator('.echo-restore button').first.click()
                 expect(self.article).not_to_have_css('font-size', '19px')
 
+    def test_optional_fields(self):
+        for operation in ('replace', 'after'):
+            for value in (False, None, ''):
+                with self.subTest(operation=operation, value=value):
+                    self.visit()
+                    self.ask(change(0, 19), dict(content='ok'))
+                    self.article.locator('template[data-body-start] ~ p').first.evaluate(
+                        "el => el.scrollIntoView({block:'center', behavior:'instant'})")
+                    self.ask(dict(content='inspect'))
+                    target = json.loads(self.requests[0]['messages'][1]['content'])['view']['blocks'][0]['id']
+                    invalid = {'target': target, operation: 'Not applied', 'style': value}
+                    self.ask(action('edit_view', revision=1, changes=[invalid]))
+                    expect(self.panel.locator('.echo-edit-state')).to_have_attribute('data-state', 'rejected')
+                    expect(self.article.locator('[data-echo-patch]')).to_have_count(0)
+                    self.ask(dict(content='next'))
+                    view = json.loads(self.requests[0]['messages'][1]['content'])['view']
+                    self.assertEqual((view['revision'], view['undoDepth'], view['failedEdit']), (1, 1, True))
+                    self.ask(action('edit_view', revision=1, changes=[{'target': target, operation: 'valid'}]),
+                             dict(content='ok'))
+                    expect(self.article.locator('[data-echo-patch]')).to_have_text('valid')
+
+    def test_signature(self):
+        self.visit()
+        self.ask(change(0, 19), dict(content='ok'))
+        self.ask(action('edit_view', revision=1, changes=[dict(target='article', toString='invalid')]))
+        self.assertNotIn('TypeError', self.output.inner_text())
+        self.ask(action('edit_view', revision=1, undo='last', changeId=1))
+        expect(self.article).to_have_css('font-size', '19px')
+
+    def test_continuation(self):
+        for name, args in [('navigate_page', {'page': 'about'}), ('open_article', {'url': '/compute/latency/'})]:
+            with self.subTest(name=name):
+                self.visit()
+                self.ask(change(0, 19), dict(content='ok'))
+                self.ask(action(name, continuesPrevious='false', **args))
+                self.assertEqual(self.page.url, BASE + POST)
+                expect(self.article).to_have_css('font-size', '19px')
+                self.ask(action('edit_view', revision=1, undo='last', changeId=1), dict(content='undo ok'))
+                expect(self.article).not_to_have_css('font-size', '19px')
+
     def test_read_failure(self):
         self.visit('/en')
         self.ask(change(0, 19), dict(content='ok'))
@@ -183,9 +223,9 @@ class Boundaries(unittest.TestCase):
                 self.assertEqual(prior['view']['undoDepth'], 1)
                 self.assertEqual(json.dumps(prior['history']).count('OverlayProbe7342'), 1)
                 expect(self.panel).to_have_js_property('inert', True)
+                expect(self.page.locator('#search-input')).to_be_focused()
                 self.page.keyboard.press('Escape')
                 expect(self.panel).to_have_js_property('inert', False)
-                self.panel.locator('input').focus()
                 expect(self.panel.locator('input')).to_be_focused()
                 self.panel.locator('.echo-restore button').first.click()
                 expect(self.article).not_to_have_css('font-size', '19px')

@@ -253,8 +253,6 @@ function appearance(node: HTMLElement) {
   };
 }
 function applyStyle(node: HTMLElement, style: Record<string, any>, id: string, undo: Undo[]) {
-  keys(style, Object.keys(properties));
-  requireValid(Object.keys(style).length);
   const page = id === 'page';
   // toggleAttribute checks presence first, synchronizing lazy CSSOM writes in Chromium.
   if (!node.hasAttribute('style'))
@@ -432,13 +430,16 @@ export function withinCorrection(scope: Correction, previous: any, next: any) {
   )
     return false;
   const value = change[scope.field];
-  if (scope.field === 'style')
+  if (scope.field === 'style') {
+    const corrected = value?.[scope.property];
     return (
       !!value &&
       Object.keys(value).length === 1 &&
       Object.hasOwn(value, scope.property) &&
-      (scope.exactNumber === undefined || String(value[scope.property]) === String(scope.exactNumber))
+      (typeof corrected === 'string' || typeof corrected === 'number') &&
+      (scope.exactNumber === undefined || String(corrected) === String(scope.exactNumber))
     );
+  }
   return (
     typeof value === 'string' &&
     value.length <= 4000 &&
@@ -827,6 +828,11 @@ export function createView(article: Element | null, onHistory: (count: number) =
       for (const change of changes) {
         keys(change, ['target', 'style', 'replace', 'after', 'ranges']);
         const { target: id, style } = change;
+        if (style !== undefined) {
+          keys(style, Object.keys(properties));
+          const values = Object.values(style);
+          requireValid(values.length && values.every((v) => typeof v === 'string' || typeof v === 'number'));
+        }
         const replace = Object.hasOwn(change, 'replace');
         requireValid(!replace || !Object.hasOwn(change, 'after'), 'Conflicting paragraph edits');
         const content = replace ? change.replace : change.after;

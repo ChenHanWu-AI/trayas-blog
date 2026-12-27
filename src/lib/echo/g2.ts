@@ -629,14 +629,21 @@ export function agent(
       const tool = registry.get(name);
       if (!tool || !Object.hasOwn(help, name))
         throw Error(tr('此页不支持该操作', 'Unavailable on this page'));
-      run.messages.push({ role: 'assistant', content: decision.content, tool_calls: [call] });
       // Carry only the user request explicitly linked by this navigation, never a past grant.
       if ((name === 'navigate_page' || name === 'open_article') && Object.hasOwn(args, 'continuesPrevious')) {
+        if (typeof args.continuesPrevious !== 'boolean') {
+          run.trace.unverified = true;
+          return {
+            question: run.question,
+            answer: tr('续接参数无效，未跳转。', 'Invalid continuation flag. Navigation stopped.'),
+          };
+        }
         const input = JSON.parse(run.messages[1].content!);
         if (args.continuesPrevious === true && !input.selection && !run.priorRequest)
           run.priorRequest = input.history?.at(-1)?.text;
         delete args.continuesPrevious;
       }
+      run.messages.push({ role: 'assistant', content: decision.content, tool_calls: [call] });
       // The catalog exposes both the tool key and its exact localized path.
       if (name === 'navigate_page' && typeof args.page === 'string')
         args.page = Object.keys(pages).find((key) => pages[key] === args.page) ?? args.page;
@@ -652,7 +659,13 @@ export function agent(
           );
       }
       const effect = effects[name];
-      const signature = JSON.stringify([name, Object.entries(args).sort()]);
+      // Compare keys only. Values are untrusted JSON and need not support string conversion.
+      const signature = JSON.stringify([
+        name,
+        Object.keys(args)
+          .sort()
+          .map((key) => [key, args[key]]),
+      ]);
       const sig = JSON.stringify([await current(), view.revision, signature]);
       const articleTarget =
         name === 'open_article' ||

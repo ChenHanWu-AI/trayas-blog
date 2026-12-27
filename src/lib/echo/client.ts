@@ -1,7 +1,82 @@
-import { agent, newTrace, lang, post, sameAnchor, selectedQuote, type Quote, tr } from './g2';
+import { agent, lang, newTrace, post, type Quote, sameAnchor, selectedQuote, tr } from './g2';
 import { addressed, gate, listen } from './voice';
 import './local.css';
 import { pageMemory } from './context';
+import { notifyView } from './run-facts';
+
+// The DOM is a replaceable view. Never use its labels to decide what happened.
+function presentation(root: HTMLElement) {
+  const labels = {
+    ready: tr('可临时编辑', 'Local edits available'),
+    unused: tr('本句已授权，未调用编辑', 'Editing enabled · no edit called'),
+    ordinary: tr('本句未识别到 Echo，未授权编辑', 'No Echo prefix detected · editing off'),
+    resumed: tr('跨页后编辑授权已结束', 'Page changed · editing off'),
+    applied: tr('已临时编辑', 'Local edit applied'),
+    restored: tr('已撤销', 'Edit undone'),
+    partial: tr('仅部分生效', 'Partially applied'),
+    rejected: tr('编辑未应用', 'Edit not applied'),
+  };
+  type State = keyof typeof labels;
+  let state: State = 'ready',
+    receipt = '',
+    text = '',
+    path: string | undefined;
+  const slots = 'output, .echo-edit-state, .echo-receipt';
+  function paint(node: HTMLElement) {
+    if (node.matches('output')) {
+      node.textContent = text;
+      if (path) {
+        const link = document.createElement('a');
+        link.href = path;
+        link.textContent = tr('打开 ', 'Open ') + path;
+        node.append(document.createElement('br'), link);
+      }
+    } else if (node.matches('.echo-edit-state')) {
+      node.dataset.state = state;
+      node.textContent = ' · ' + labels[state];
+    } else node.textContent = receipt;
+  }
+  function render(selector: string) {
+    const node = root.querySelector<HTMLElement>(selector);
+    if (node) notifyView(paint, node);
+  }
+  // Watch only the local assistant. Replacing a slot never restarts a request.
+  new MutationObserver((changes) => {
+    for (const change of changes)
+      for (const node of change.addedNodes) {
+        if (!(node instanceof HTMLElement) || !root.contains(node)) continue;
+        if (node.matches(slots)) notifyView(paint, node);
+        else node.querySelectorAll<HTMLElement>(slots).forEach((part) => notifyView(paint, part));
+      }
+  }).observe(root, { childList: true, subtree: true });
+  function setState(next: State) {
+    state = next;
+    render('.echo-edit-state');
+  }
+  function setReceipt(value: string) {
+    receipt = value;
+    render('.echo-receipt');
+  }
+  return {
+    get state() {
+      return state;
+    },
+    setState,
+    clearReceipt: () => setReceipt(''),
+    edit(next: 'applied' | 'restored' | 'rejected') {
+      if (next === 'restored') setReceipt('');
+      setState(next === 'rejected' && (state === 'applied' || state === 'restored') ? 'partial' : next);
+    },
+    appendReceipt(value: string) {
+      setReceipt([receipt, value].filter(Boolean).join(' · '));
+    },
+    show(value: string, continuePath?: string) {
+      text = value;
+      path = continuePath;
+      render('output');
+    },
+  };
+}
 
 // Presentation only. Never derive edit permissions or tool calls from assistant prose.
 function claimsEdit(answer: string) {
@@ -24,6 +99,9 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
   const actions = document.createElement('div');
   actions.className = 'echo-restore';
   actions.hidden = true;
+  const root = document.createElement('aside');
+  const display = presentation(root);
+  const { show, setState: setEditState } = display;
   const echo = agent(
     search,
     close,
@@ -40,16 +118,9 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
     },
     () => readingQuote,
     () => lastQuote,
-    (state) => {
-      const prev = editState.dataset.state;
-      setEditState(state === 'rejected' && (prev === 'applied' || prev === 'restored') ? 'partial' : state);
-      if (state === 'restored') facts.textContent = '';
-    },
-    (receipt) => {
-      facts.textContent = [facts.textContent, receipt].filter(Boolean).join(' · ');
-    },
+    display.edit,
+    display.appendReceipt,
   );
-  const root = document.createElement('aside');
   root.id = 'echo-local';
   root.setAttribute('aria-label', 'Trayas Echo');
   root.innerHTML = `
@@ -95,7 +166,7 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
       task?.abort();
       queue.length = 0;
       echo.restore(all);
-      facts.textContent = '';
+      display.clearReceipt();
       setEditState('restored');
       memory.changeFocus();
       last = 0;
@@ -122,27 +193,10 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
   const info = root.querySelector('.echo-mode')!;
   const editState = document.createElement('span');
   editState.className = 'echo-edit-state';
-  const editLabels = {
-    ready: tr('可临时编辑', 'Local edits available'),
-    unused: tr('本句已授权，未调用编辑', 'Editing enabled · no edit called'),
-    ordinary: tr('本句未识别到 Echo，未授权编辑', 'No Echo prefix detected · editing off'),
-    resumed: tr('跨页后编辑授权已结束', 'Page changed · editing off'),
-    applied: tr('已临时编辑', 'Local edit applied'),
-    restored: tr('已撤销', 'Edit undone'),
-    partial: tr('仅部分生效', 'Partially applied'),
-    rejected: tr('编辑未应用', 'Edit not applied'),
-  };
-  function setEditState(state: keyof typeof editLabels) {
-    editState.dataset.state = state;
-    editState.textContent = ' · ' + editLabels[state];
-  }
   const quote = root.querySelector<HTMLElement>('.echo-quote')!;
   const form = root.querySelector('form')!;
   const input = form.querySelector('input')!;
   const demos = root.querySelector<HTMLElement>('.echo-demos')!;
-  const show = (text: string) => {
-    output.textContent = text;
-  };
   const memory = pageMemory();
   let last = 0,
     selected = '',
@@ -166,7 +220,6 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
           x.model ? 'DeepSeek' : tr('无云端 · 固定步骤试跑', 'Offline · preset actions'),
         ].join('  /  ');
         if (x.model) {
-          setEditState('ready');
           info.append(editState);
         }
       })
@@ -249,7 +302,8 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
     task = undefined;
     toggle.setAttribute('aria-expanded', 'false');
     panel.hidden = true;
-    facts.textContent = '';
+    setEditState('ready');
+    display.clearReceipt();
     show('');
     input.value = '';
   }
@@ -273,7 +327,7 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
     const signal = micSignal ? AbortSignal.any([ctrl.signal, micSignal]) : ctrl.signal;
     open();
     setEditState('ready');
-    facts.textContent = '';
+    display.clearReceipt();
     show(tr('处理中…', 'Working…'));
     try {
       const result = resume
@@ -294,7 +348,7 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
         return;
       }
       if (trace.unverified) outcome = 'failed';
-      if (editState.dataset.state === 'ready') {
+      if (display.state === 'ready') {
         setEditState(resume ? 'resumed' : canEdit ? 'unused' : 'ordinary');
         if (result.answer && claimsEdit(result.answer)) {
           show(
@@ -311,25 +365,22 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
           return;
         }
       }
-      if (editState.dataset.state === 'partial') {
+      if (display.state === 'partial') {
         show(tr('后续修改失败，已执行的操作仍然生效。', 'A later edit failed. Earlier actions still stand.'));
         return;
       }
-      show(result.answer || tr('已忽略', 'Ignored'));
-      if ('continuePath' in result && typeof result.continuePath === 'string') {
-        const link = document.createElement('a');
-        link.href = result.continuePath;
-        link.textContent = tr('打开 ', 'Open ') + result.continuePath;
-        output.append(document.createElement('br'), link);
-      }
+      show(
+        result.answer || tr('已忽略', 'Ignored'),
+        'continuePath' in result && typeof result.continuePath === 'string' ? result.continuePath : undefined,
+      );
       if (
         result.answer &&
         !demo &&
         (!selection ||
           snapshot === readingQuote ||
-          (!readingQuote && snapshot === lastQuote && editState.dataset.state === 'applied'))
+          (!readingQuote && snapshot === lastQuote && display.state === 'applied'))
       ) {
-        const state = editState.dataset.state;
+        const state = display.state;
         if (state === 'restored') memory.changeFocus();
         if (!trace.unverified && state !== 'rejected')
           memory.remember(
@@ -353,8 +404,8 @@ export async function mount(search: (query: string) => Promise<unknown>, close: 
       }
       // A verified effect survives loss of the final reply. Never replay an uncertain write.
       if (task === ctrl && trace.confirmed) {
-        if (editState.dataset.state === 'restored') memory.changeFocus();
-        if (resume && editState.dataset.state === 'ready') setEditState('resumed');
+        if (display.state === 'restored') memory.changeFocus();
+        if (resume && display.state === 'ready') setEditState('resumed');
         show(
           trace.confirmed +
             tr('。后续回复中断，其余步骤未确认。', '. Reply interrupted. Remaining steps unconfirmed.'),

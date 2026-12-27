@@ -144,6 +144,54 @@ class Boundaries(unittest.TestCase):
         self.assertIn('19px', result[0])
         expect(self.article).to_have_css('font-size', '19px')
 
+    def test_remount(self):
+        for width in (1440, 390):
+            with self.subTest(width=width):
+                self.page.set_viewport_size(dict(width=width, height=850))
+                self.visit('/en')
+                self.ask(change(0, 19), dict(content='OverlayProbe7342'))
+                expect(self.output).to_have_text('OverlayProbe7342')
+                # Simulate an answer beside the reading position without inserting it in the article.
+                observed = self.panel.evaluate("""async root => {
+                  const {bodyText} = await import('/src/lib/webmcp-content.ts')
+                  const {createView} = await import('/src/lib/echo/editor.ts')
+                  const article = document.querySelector('article.post')
+                  const range = document.createRange()
+                  range.selectNodeContents(article.querySelector('p'))
+                  const answer = root.querySelector('output')
+                  const anchor = range.getBoundingClientRect()
+                  const note = document.createElement('div')
+                  note.style.cssText = 'position:fixed;left:8px;top:' + Math.max(0,anchor.bottom) + 'px'
+                  root.querySelector('section').append(note)
+                  note.append(answer)
+                  const moved = answer.innerText
+                  for (const el of root.querySelectorAll('output,.echo-receipt,.echo-edit-state'))
+                    el.replaceWith(el.cloneNode(false))
+                  await Promise.resolve()
+                  return [moved, root.closest('main') === null,
+                    [bodyText(article).text,bodyText(article,undefined,true).text,
+                     JSON.stringify(createView(article).snapshot().blocks)]
+                      .some(text=>text.includes('OverlayProbe7342'))]
+                }""")
+                self.assertEqual(observed, ['OverlayProbe7342', True, False])
+                expect(self.output).to_have_text('OverlayProbe7342')
+                expect(self.panel.locator('.echo-receipt')).to_contain_text('19px')
+                expect(self.panel.locator('.echo-edit-state')).to_have_attribute('data-state', 'applied')
+                self.assertEqual(len(self.requests), 2)
+                self.ask(action('open_search', query='Harness'), dict(content='done'))
+                prior = json.loads(self.requests[0]['messages'][1]['content'])
+                self.assertEqual(prior['view']['undoDepth'], 1)
+                self.assertEqual(json.dumps(prior['history']).count('OverlayProbe7342'), 1)
+                expect(self.panel).to_have_js_property('inert', True)
+                self.page.keyboard.press('Escape')
+                expect(self.panel).to_have_js_property('inert', False)
+                self.panel.locator('input').focus()
+                expect(self.panel.locator('input')).to_be_focused()
+                self.panel.locator('.echo-restore button').first.click()
+                expect(self.article).not_to_have_css('font-size', '19px')
+                expect(self.output).to_have_text('Undo')
+                expect(self.panel.locator('.echo-receipt')).to_be_empty()
+
     def test_presentation(self):
         for width in (1440, 390):
             with self.subTest(width=width):

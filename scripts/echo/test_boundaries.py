@@ -1,0 +1,156 @@
+"""Synthetic messages, real local editor and DOM. No microphone or external service."""
+import json
+import os
+import re
+import unittest
+
+from playwright.sync_api import expect, sync_playwright
+from test_browser import API, BASE, POST, action
+
+
+def change(rev, size):
+    return action('edit_view', revision=rev, changes=[dict(target='article', style=dict(fontSize=size))])
+
+
+class Boundaries(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pw = sync_playwright().start()
+        cls.addClassCleanup(pw.stop)
+        cls.browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL') or None)
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.page = self.browser.new_page()
+        self.addCleanup(self.page.close)
+        self.page.set_default_timeout(8000)
+        self.page.route(API + '/**', self.route)
+        self.panel = self.page.locator('#echo-local')
+        self.output = self.panel.locator('output')
+        self.article = self.page.locator('article.post')
+        self.requests = []
+        self.replies = []
+
+    def route(self, route):
+        headers = {'Access-Control-Allow-Origin': BASE, 'Access-Control-Allow-Headers': 'content-type',
+                   'Access-Control-Allow-Methods': 'POST'}
+        if route.request.method == 'OPTIONS':
+            return route.fulfill(status=204, headers=headers)
+        if route.request.url == API + '/status':
+            return route.fulfill(json=dict(model=True, voice=False), headers=headers)
+        if route.request.url != API + '/turn' or not self.replies:
+            return route.abort()
+        self.requests.append(route.request.post_data_json)
+        route.fulfill(json=self.replies.pop(0), headers=headers)
+
+    def visit(self, prefix=''):
+        self.page.goto(BASE + prefix + POST)
+        expect(self.panel.locator('.echo-mode')).not_to_be_empty()
+        self.panel.locator('.echo-toggle').click()
+
+    def ask(self, *items):
+        self.requests.clear()
+        self.replies = list(items)
+        field = self.panel.locator('input')
+        field.fill('Fixture')
+        field.press('Enter')
+        expect(self.output).not_to_have_text(re.compile(r'^(处理中…|Working…)?$'))
+        self.assertEqual(len(self.requests), len(items))
+        self.assertFalse(self.replies)
+
+    def test_call(self):
+        for fault in ('missing_id', 'bad_type', 'missing_function', 'bad_json', 'array', 'multiple', 'non_list'):
+            with self.subTest(fault=fault):
+                self.visit()
+                self.ask(change(0, 19), dict(content='ok'))
+                first = json.loads(self.requests[-1]['messages'][-1]['content'])['result']['changeId']
+                msg = change(1, 23)
+                call = msg['tool_calls'][0]
+                if fault == 'missing_id':
+                    del call['id']
+                elif fault == 'bad_type':
+                    call['type'] = 'unknown'
+                elif fault == 'missing_function':
+                    del call['function']
+                elif fault == 'multiple':
+                    msg['tool_calls'].append(action('open_search', query='Harness')['tool_calls'][0])
+                elif fault == 'non_list':
+                    msg['tool_calls'] = {'0': call, 'length': 1}
+                else:
+                    call['function']['arguments'] = '{' if fault == 'bad_json' else '[]'
+                self.ask(msg)
+                self.assertNotIn('Error', self.output.inner_text())
+                self.assertEqual(self.article.evaluate('el=>getComputedStyle(el).fontSize'), '19px')
+                self.ask(action('edit_view', revision=1, undo='last', changeId=first))
+                view = json.loads(self.requests[0]['messages'][1]['content'])['view']
+                self.assertTrue(view['failedEdit'])
+                self.assertEqual(view['undoDepth'], 1)
+                expect(self.article).to_have_css('font-size', '19px')
+                self.panel.locator('.echo-restore button').first.click()
+                expect(self.article).not_to_have_css('font-size', '19px')
+
+    def test_read_failure(self):
+        self.visit('/en')
+        self.ask(change(0, 19), dict(content='ok'))
+        msg = action('get_current_article')
+        msg['tool_calls'][0]['function']['arguments'] = '{'
+        self.ask(msg)
+        self.assertNotIn('Error', self.output.inner_text())
+        self.ask(action('edit_view', revision=1, undo='last', changeId=1), dict(content='ok'))
+        expect(self.article).not_to_have_css('font-size', '19px')
+
+    def test_transaction(self):
+        self.visit()
+        for fault in (1, 0):
+            with self.subTest(fault=fault):
+                result = self.page.evaluate("""async fault => {
+                  const {createView} = await import('/src/lib/echo/editor.ts')
+                  const view = createView(document.querySelector('article'), depth => {
+                    if (depth === fault) throw Error('detached UI')
+                  })
+                  const read = () => {
+                    const s = view.snapshot()
+                    return [s.revision, s.undoDepth, s.recentEdits.flat().map(e=>e.changeId), s.background]
+                  }
+                  view.begin()
+                  const initial = read()
+                  const a = view.edit({revision:0,changes:[{target:'page',style:{backgroundColor:'#14212a'}}]})
+                  const after = read()
+                  const b = view.edit({revision:1,undo:'last',changeId:1})
+                  return [initial, a.changeId, after, b.restored, read()]
+                }""", fault)
+                initial, change_id, after, restored, final = result
+                self.assertEqual((change_id, restored), (1, True))
+                self.assertEqual(after, [1, 1, [1], 'rgb(20, 33, 42)'])
+                self.assertEqual(final, [2, 0, [], initial[-1]])
+
+    def test_presentation(self):
+        for width in (1440, 390):
+            with self.subTest(width=width):
+                self.page.set_viewport_size(dict(width=width, height=850))
+                self.visit()
+                self.panel.evaluate("""root => {
+                  const label = root.querySelector('.echo-edit-state')
+                  const observer = new MutationObserver(() => {
+                    if (label.dataset.state !== 'applied') return
+                    observer.disconnect()
+                    label.removeAttribute('data-state')
+                    for (const el of [label,root.querySelector('output'),root.querySelector('.echo-receipt')])
+                      el.replaceWith(el.cloneNode(false))
+                  })
+                  observer.observe(label,{attributes:true,attributeFilter:['data-state']})
+                }""")
+                self.ask(change(0, 19), change(0, 23))
+                expect(self.panel.locator('.echo-edit-state')).to_have_attribute('data-state', 'partial')
+                expect(self.output).to_contain_text('仍然生效')
+                expect(self.panel.locator('.echo-receipt')).to_contain_text('19px')
+                expect(self.article).to_have_css('font-size', '19px')
+                self.ask(dict(content='next'))
+                observation = json.loads(self.requests[0]['messages'][1]['content'])
+                self.assertFalse(observation['history'])
+                self.assertEqual(observation['view']['undoDepth'], 1)
+                expect(self.output).to_have_text('next')
+
+
+if __name__ == '__main__':
+    unittest.main()

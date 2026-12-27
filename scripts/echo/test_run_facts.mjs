@@ -1,7 +1,41 @@
 import test from 'node:test';
 import { pageMemory } from '../../src/lib/echo/context.ts';
 import assert from 'node:assert/strict';
-import { effects, permitted, needsDelivery, requestBody, withTrace } from '../../src/lib/echo/run-facts.ts';
+import {
+  decodeReply,
+  effects,
+  permitted,
+  needsDelivery,
+  requestBody,
+  withTrace,
+} from '../../src/lib/echo/run-facts.ts';
+
+test('tool envelope is checked before dispatch without changing the arguments sent back', () => {
+  const call = {
+    id: 'c1',
+    type: 'function',
+    function: { name: 'navigate_page', arguments: '{ "page": "home" }' },
+  };
+  assert.deepEqual(decodeReply({ tool_calls: [call] }), {
+    kind: 'call',
+    call,
+    args: { page: 'home' },
+    content: null,
+  });
+  for (const value of [
+    null,
+    5,
+    { content: 5 },
+    { tool_calls: [], content: [] },
+    { tool_calls: [null] },
+    { tool_calls: [call, call] },
+    { tool_calls: [{ ...call, id: '  ' }] },
+    { tool_calls: [{ ...call, function: { ...call.function, name: 'constructor' } }] },
+  ])
+    assert.equal(decodeReply(value).kind, 'invalid');
+  for (const toolCalls of [null, [], undefined])
+    assert.deepEqual(decodeReply({ content: ' ok ', tool_calls: toolCalls }), { kind: 'text', answer: 'ok' });
+});
 
 test('all effects on either language follow observed state, independent of phrasing', () => {
   assert.equal(Object.keys(effects).length, 15);

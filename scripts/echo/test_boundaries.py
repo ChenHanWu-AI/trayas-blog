@@ -59,7 +59,7 @@ class Boundaries(unittest.TestCase):
         self.assertFalse(self.replies)
 
     def test_call(self):
-        for fault in ('missing_id', 'bad_type', 'missing_function', 'bad_json', 'array', 'multiple', 'non_list'):
+        for fault in ('missing_id', 'bad_type', 'missing_function', 'bad_json', 'array', 'multiple', 'non_list', 'empty'):
             with self.subTest(fault=fault):
                 self.visit()
                 self.ask(change(0, 19), dict(content='ok'))
@@ -76,6 +76,8 @@ class Boundaries(unittest.TestCase):
                     msg['tool_calls'].append(action('open_search', query='Harness')['tool_calls'][0])
                 elif fault == 'non_list':
                     msg['tool_calls'] = {'0': call, 'length': 1}
+                elif fault == 'empty':
+                    call['function']['arguments'] = '{}'
                 else:
                     call['function']['arguments'] = '{' if fault == 'bad_json' else '[]'
                 self.ask(msg)

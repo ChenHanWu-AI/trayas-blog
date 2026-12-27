@@ -18,6 +18,58 @@ export const effects = {
 } as const;
 
 export type Effect = (typeof effects)[keyof typeof effects];
+export type ToolName = keyof typeof effects;
+export type Call = { id: string; type: 'function'; function: { name: ToolName; arguments: string } };
+type Decision =
+  | { kind: 'text'; answer: string }
+  | { kind: 'call'; call: Call; args: Record<string, unknown>; content: string | null }
+  | { kind: 'invalid'; possibleEdit: boolean };
+
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function knownTool(value: unknown): value is ToolName {
+  return typeof value === 'string' && Object.hasOwn(effects, value);
+}
+
+// Validate the wire envelope before any dispatch. Individual tools still validate their own parameters.
+export function decodeReply(value: unknown): Decision {
+  if (!record(value)) return { kind: 'invalid', possibleEdit: true };
+  const { content, tool_calls: calls } = value;
+  const invalid = (): Decision => ({
+    kind: 'invalid',
+    possibleEdit:
+      !Array.isArray(calls) ||
+      calls.some((call: unknown) => {
+        const name = record(call) && record(call.function) && call.function.name;
+        return !knownTool(name) || effects[name] === 'edit';
+      }),
+  });
+  if (content != null && typeof content !== 'string') return invalid();
+  if (calls == null || (Array.isArray(calls) && !calls.length))
+    return { kind: 'text', answer: content?.trim() ?? '' };
+  if (!Array.isArray(calls) || calls.length !== 1) return invalid();
+  const call: unknown = calls[0];
+  if (!record(call) || !record(call.function) || call.type !== 'function') return invalid();
+  const { id } = call;
+  const { name, arguments: raw } = call.function;
+  if (typeof id !== 'string' || !id.trim() || !knownTool(name) || typeof raw !== 'string') return invalid();
+  let args: unknown;
+  try {
+    args = JSON.parse(raw);
+  } catch {
+    return invalid();
+  }
+  if (!record(args)) return invalid();
+  return {
+    kind: 'call',
+    call: { id, type: 'function', function: { name, arguments: raw } },
+    args,
+    content: content || null,
+  };
+}
+
 export type Facts = {
   landing?: string;
   failure?: { signature: string; href: string; retryable: boolean; reason?: string };

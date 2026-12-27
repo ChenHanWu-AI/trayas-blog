@@ -68,8 +68,8 @@ Only the second command is needed on subsequent runs. For custom vocabulary, ins
 
 | Result | Scope |
 |---|---|
-| **139 / 150** | [Echo text tasks, 27/30 held out](docs/benchmarks/README.md) |
-| **1.52 s** | Median across those 150 scenarios using the pre-restart backend |
+| **424 / 450** | [Echo text benchmark](docs/echo/stage3-regression.md#live) · 150 scenarios run three times, automatically scored. Baseline 426 / 450. |
+| **1.56 s** | Median scenario time after refactoring. Both versions shared a local DeepSeek connection. [Earlier results](docs/benchmarks/README.md) |
 | **440.9 → 103.1 s** | [Local build with 3,000 synthetic bilingual pairs](docs/capacity-test.md) |
 
 <a id="deploy"></a>

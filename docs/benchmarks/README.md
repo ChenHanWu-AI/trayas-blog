@@ -1,5 +1,7 @@
 # Echo · 150 scenarios / 文字链路实测
 
+下文保留早期快照成绩。第三阶段另做了[同题三轮对照 / Stage 3 results](../echo/stage3-regression.md#live)，两次实验的评分口径有差异。
+
 [问题与预期](plan.csv) · [320 次运行](runs.csv) · [分类成绩](summary.csv) · [配对](pairs.csv) · [改善与回退](changes.csv)
 
 ![Task outcomes](results.svg)

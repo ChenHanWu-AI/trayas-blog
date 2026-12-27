@@ -10,9 +10,9 @@
 
 - **信任边界** · 系统提示词和工具定义移到本机服务，页面只提交模式、工具名和对话记录。伪造的系统消息、工具定义和越权工具会被拒绝。
 - **模型连接** · 后台可改用 OpenAI 或其他兼容接口，默认仍为 DeepSeek。更换地址须重新填写密钥，密钥不回显、不写入磁盘。见 [说明](docs/local-admin.md#echo-模型连接)。
-- **升级** · 页面与 Echo 服务须一起更新并刷新。真实模型效果尚未复测，见 [回归方案](docs/echo/stage3-regression.md)。
+- **第三阶段冻结** · 页面与 Echo 服务须一起更新并刷新。旧后台只提交密钥的保存请求已停用。[900 次文字对照](docs/echo/stage3-regression.md#live) · [遗留问题](docs/echo/stage3-issues.md)
 - **Trust boundary** · The local service now owns instructions and tool definitions. The page sends a mode, tool names and conversation records.
-- **Model connection** · Administrators can select OpenAI or another compatible endpoint. DeepSeek remains the default. Update the page and the service together. Live model quality has not been measured again.
+- **Model connection** · Administrators can select OpenAI or another compatible endpoint. DeepSeek remains the default. Update the page and service together. Legacy key-only saves are rejected. [Stage 3 results](docs/echo/stage3-regression.md#live)
 
 <a id="echo-reliability"></a>
 

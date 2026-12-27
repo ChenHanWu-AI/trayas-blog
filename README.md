@@ -68,8 +68,8 @@ npm run echo:start
 
 | 成绩 | 测试范围 |
 |---|---|
-| **139 / 150** | [Echo 文字任务首跑，留出题 27/30](docs/benchmarks/README.md) |
-| **1.52 s** | 上述 150 个场景的耗时中位数，使用重启前的本地后端 |
+| **424 / 450** | [Echo 重构版文字场景自动评分](docs/echo/stage3-regression.md#live)，150 题各跑三次，原版 426 / 450 |
+| **1.56 s** | 重构版场景耗时中位数，两版共用本地 DeepSeek 通道。[历史实验](docs/benchmarks/README.md) |
 | **440.9 → 103.1 s** | [3,000 对合成双语文章，本地单机构建](docs/capacity-test.md) |
 
 <a id="deploy"></a>

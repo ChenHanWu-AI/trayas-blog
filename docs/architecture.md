@@ -95,6 +95,14 @@ flowchart LR
 
 Echo 的系统提示词和工具清单只存在于 [服务端](../scripts/echo/policy.py)。浏览器只能提交模式、工具名和对话记录。系统消息、自带的工具定义、未知工具、当前模式不允许的工具，以及不成对的工具结果都会被拒绝，不会发给模型。
 
-服务端不能证明浏览器所述内容属实。页面正文、历史和工具结果仍是不可信数据，编辑模式也由页面根据本句是否获得授权来声明。实际的编辑范围仍由页面执行前校验，改动只影响当前页面显示。执行循环及其纠错提示目前留在浏览器，迁移到服务端是独立的后续工作。
+| 目前由服务端保证 | 目前仍依赖浏览器 |
+| --- | --- |
+| 请求协议：字段、模式、消息角色、工具调用与结果成对 | 本句是否获得编辑授权。页面声明编辑模式，服务端无法核实 |
+| 工具范围：只接受已知工具，非编辑模式不提供 edit_view | 编辑目标、选区和取值的校验，以及实际执行 |
+| 系统提示词与工具定义的内容 | 页面正文、历史和工具结果是否属实 |
+
+因此服务端校验不等于访客权限控制。能直接调用本机服务的页面可以自行声明编辑模式。当前服务只绑定本机，并限定来源为本地预览页，编辑也只影响当前页面显示。完整的访客身份与权限隔离留到第五阶段，在此之前不要向公众开放 Echo 服务。
+
+The service validates the request protocol and tool scope. Edit authorization still partly depends on the browser. Full visitor isolation is planned for stage five. Do not expose the service publicly before then.
 
 在可信单用户电脑初始化 [本机后台](local-admin.md)。请勿公开预览端口。静态托管不包含后台、Echo 服务、语音权重或管理员密码。自托管前先核对 [deployment guide](deploy.md)。

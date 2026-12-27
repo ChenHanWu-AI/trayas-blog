@@ -21,6 +21,21 @@ def connect(page, home, sidecar):
     page.locator("#save").click()
     expect(page.locator("#notice")).to_contain_text("重新填写密钥")
     assert (sidecar.config, sidecar.key) == old
+    # A pending key belongs to the address shown when it was typed. Other fields keep it.
+    page.locator("#key").fill("pending-token")
+    page.locator("#model-name").fill("vendor/model-1")
+    expect(page.locator("#key")).to_have_value("pending-token")
+    page.locator("#base-url").press("End")
+    expect(page.locator("#key")).to_have_value("pending-token")
+    page.locator("#base-url").press("Backspace")
+    expect(page.locator("#key")).to_have_value("")
+    expect(page.locator("#notice")).to_contain_text("地址已修改")
+    page.locator("#key").fill("pending-token")
+    page.locator("#provider").select_option("openai")
+    expect(page.locator("#key")).to_have_value("")
+    page.locator("#provider").select_option("compatible")
+    page.locator("#model-name").fill("vendor/model-1")
+    assert (sidecar.config, sidecar.key) == old
     page.locator("#base-url").fill("http://models.example.com/v1")
     page.locator("#key").fill("other-token")
     page.locator("#save").click()

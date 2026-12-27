@@ -992,6 +992,12 @@ $('provider').onchange = () => {
   clearKey();
   showModel(savedModel?.provider === provider ? savedModel : {provider,baseUrl,model});
 };
+// A key typed for one address must not be submitted to another.
+$('base-url').oninput = () => {
+  if (!$('key').value) return;
+  clearKey();
+  $('notice').textContent = '接口地址已修改，请重新填写密钥。';
+};
 async function loadModel() {
   try {
     const res = await fetch('/admin/settings',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',

@@ -1,0 +1,174 @@
+{
+  "/": {
+    "fields": [
+      "messages",
+      "tools",
+      "trace"
+    ],
+    "roles": [
+      "system",
+      "user",
+      "user"
+    ],
+    "system": "ebfbabcc56d87a6941c94ad4171c32e08efafad5350b9eecc716fd87be09e59e",
+    "tools": {
+      "open_search": "80f1fef7caeffbed18f6b97a3f23dbe7f2fe0243b9d449fba35884092891bf41",
+      "switch_language": "d5565d3fdecc48eaf36ec5e56a8ed86d21ea27f47589efd4140818789530acc2",
+      "navigate_page": "fe12ec081e7b57438f972ee159b3e6c29c67f647c345451da161aa09ce0340d0",
+      "open_article": "beeb7d97a41d9136b53ad2c2deb4e2fe41b1437502642e3aaadffc25e5c97cb7",
+      "list_solutions": "e04f07f157c2d3c0862c0b0ec0f9b537bbc2824ca56e80c21da9bd91cac11f35",
+      "list_series": "3c16d98e3683d7bd00f31ba483e28a4b63f1ea76cb69abc2ed412e2dbbd013c7",
+      "list_columns": "7a7e9bc843cd22fb99608bb520d7ff0a76318894faeeb03b5a5ea71f3271dc13",
+      "edit_view": "c55206c6eb7e7897ab9a1f6e1426b679255b181c1d61a71e5bfc4266557d8198"
+    },
+    "toolOrder": "8b94f25e1e2dc68ac61d290a27d0f786f99219d53e03bc9aee963f8783e8f37d"
+  },
+  "/harness/agent-runtime/": {
+    "fields": [
+      "messages",
+      "tools",
+      "trace"
+    ],
+    "roles": [
+      "system",
+      "user",
+      "user"
+    ],
+    "system": "ebfbabcc56d87a6941c94ad4171c32e08efafad5350b9eecc716fd87be09e59e",
+    "tools": {
+      "open_search": "80f1fef7caeffbed18f6b97a3f23dbe7f2fe0243b9d449fba35884092891bf41",
+      "switch_language": "d5565d3fdecc48eaf36ec5e56a8ed86d21ea27f47589efd4140818789530acc2",
+      "navigate_page": "fe12ec081e7b57438f972ee159b3e6c29c67f647c345451da161aa09ce0340d0",
+      "open_article": "beeb7d97a41d9136b53ad2c2deb4e2fe41b1437502642e3aaadffc25e5c97cb7",
+      "list_solutions": "e04f07f157c2d3c0862c0b0ec0f9b537bbc2824ca56e80c21da9bd91cac11f35",
+      "list_series": "3c16d98e3683d7bd00f31ba483e28a4b63f1ea76cb69abc2ed412e2dbbd013c7",
+      "list_columns": "7a7e9bc843cd22fb99608bb520d7ff0a76318894faeeb03b5a5ea71f3271dc13",
+      "get_article_content": "62f275d2f57c62905e2281844b131be01ac52f1d8c3ef857c2e54ad1d5aa423a",
+      "get_section_content": "c361b10b2e017c6c1d4d37256bd19308b6ca6f6f32f7f923e49f4cd391b0b858",
+      "get_sources": "06535fa663e69eea3ae7d62cc8bc9a40d0ca9e5507db8f8b134e1561520919ea",
+      "get_current_article": "a5367be4202d6d698d4604555ff06731befb24728148f656426093966d6d0c2b",
+      "get_reading_context": "ccd401c420169d48f10b12af89004de0a4e19e5f22274867f5414e2639203574",
+      "jump_to_section": "34fb455192c9fc56f793ba014984df0db6c55fff48ff9e1d5ea9153a4843e025",
+      "navigate_chapter": "984371fa48aa19958faf3a0f114ef9fea772fca84949d07d9b897d4bf9cbc660",
+      "edit_view": "c55206c6eb7e7897ab9a1f6e1426b679255b181c1d61a71e5bfc4266557d8198"
+    },
+    "toolOrder": "59ae7e4c4c284f5abd81ee8c6659ecf8fc9105b9f5c56046d1d8236d809818cc"
+  },
+  "/series/claude-code/00/": {
+    "fields": [
+      "messages",
+      "tools",
+      "trace"
+    ],
+    "roles": [
+      "system",
+      "user",
+      "user"
+    ],
+    "system": "ebfbabcc56d87a6941c94ad4171c32e08efafad5350b9eecc716fd87be09e59e",
+    "tools": {
+      "open_search": "80f1fef7caeffbed18f6b97a3f23dbe7f2fe0243b9d449fba35884092891bf41",
+      "switch_language": "d5565d3fdecc48eaf36ec5e56a8ed86d21ea27f47589efd4140818789530acc2",
+      "navigate_page": "fe12ec081e7b57438f972ee159b3e6c29c67f647c345451da161aa09ce0340d0",
+      "open_article": "beeb7d97a41d9136b53ad2c2deb4e2fe41b1437502642e3aaadffc25e5c97cb7",
+      "list_solutions": "e04f07f157c2d3c0862c0b0ec0f9b537bbc2824ca56e80c21da9bd91cac11f35",
+      "list_series": "3c16d98e3683d7bd00f31ba483e28a4b63f1ea76cb69abc2ed412e2dbbd013c7",
+      "list_columns": "7a7e9bc843cd22fb99608bb520d7ff0a76318894faeeb03b5a5ea71f3271dc13",
+      "get_article_content": "62f275d2f57c62905e2281844b131be01ac52f1d8c3ef857c2e54ad1d5aa423a",
+      "get_section_content": "c361b10b2e017c6c1d4d37256bd19308b6ca6f6f32f7f923e49f4cd391b0b858",
+      "get_sources": "06535fa663e69eea3ae7d62cc8bc9a40d0ca9e5507db8f8b134e1561520919ea",
+      "get_current_article": "a5367be4202d6d698d4604555ff06731befb24728148f656426093966d6d0c2b",
+      "get_reading_context": "ccd401c420169d48f10b12af89004de0a4e19e5f22274867f5414e2639203574",
+      "jump_to_section": "34fb455192c9fc56f793ba014984df0db6c55fff48ff9e1d5ea9153a4843e025",
+      "navigate_chapter": "984371fa48aa19958faf3a0f114ef9fea772fca84949d07d9b897d4bf9cbc660",
+      "edit_view": "c55206c6eb7e7897ab9a1f6e1426b679255b181c1d61a71e5bfc4266557d8198"
+    },
+    "toolOrder": "59ae7e4c4c284f5abd81ee8c6659ecf8fc9105b9f5c56046d1d8236d809818cc"
+  },
+  "/en/": {
+    "fields": [
+      "messages",
+      "tools",
+      "trace"
+    ],
+    "roles": [
+      "system",
+      "user",
+      "user"
+    ],
+    "system": "ebfbabcc56d87a6941c94ad4171c32e08efafad5350b9eecc716fd87be09e59e",
+    "tools": {
+      "open_search": "80f1fef7caeffbed18f6b97a3f23dbe7f2fe0243b9d449fba35884092891bf41",
+      "switch_language": "d5565d3fdecc48eaf36ec5e56a8ed86d21ea27f47589efd4140818789530acc2",
+      "navigate_page": "fe12ec081e7b57438f972ee159b3e6c29c67f647c345451da161aa09ce0340d0",
+      "open_article": "beeb7d97a41d9136b53ad2c2deb4e2fe41b1437502642e3aaadffc25e5c97cb7",
+      "list_solutions": "e04f07f157c2d3c0862c0b0ec0f9b537bbc2824ca56e80c21da9bd91cac11f35",
+      "list_series": "3c16d98e3683d7bd00f31ba483e28a4b63f1ea76cb69abc2ed412e2dbbd013c7",
+      "list_columns": "7a7e9bc843cd22fb99608bb520d7ff0a76318894faeeb03b5a5ea71f3271dc13",
+      "edit_view": "c55206c6eb7e7897ab9a1f6e1426b679255b181c1d61a71e5bfc4266557d8198"
+    },
+    "toolOrder": "8b94f25e1e2dc68ac61d290a27d0f786f99219d53e03bc9aee963f8783e8f37d"
+  },
+  "/en/harness/agent-runtime/": {
+    "fields": [
+      "messages",
+      "tools",
+      "trace"
+    ],
+    "roles": [
+      "system",
+      "user",
+      "user"
+    ],
+    "system": "ebfbabcc56d87a6941c94ad4171c32e08efafad5350b9eecc716fd87be09e59e",
+    "tools": {
+      "open_search": "80f1fef7caeffbed18f6b97a3f23dbe7f2fe0243b9d449fba35884092891bf41",
+      "switch_language": "d5565d3fdecc48eaf36ec5e56a8ed86d21ea27f47589efd4140818789530acc2",
+      "navigate_page": "fe12ec081e7b57438f972ee159b3e6c29c67f647c345451da161aa09ce0340d0",
+      "open_article": "beeb7d97a41d9136b53ad2c2deb4e2fe41b1437502642e3aaadffc25e5c97cb7",
+      "list_solutions": "e04f07f157c2d3c0862c0b0ec0f9b537bbc2824ca56e80c21da9bd91cac11f35",
+      "list_series": "3c16d98e3683d7bd00f31ba483e28a4b63f1ea76cb69abc2ed412e2dbbd013c7",
+      "list_columns": "7a7e9bc843cd22fb99608bb520d7ff0a76318894faeeb03b5a5ea71f3271dc13",
+      "get_article_content": "62f275d2f57c62905e2281844b131be01ac52f1d8c3ef857c2e54ad1d5aa423a",
+      "get_section_content": "c361b10b2e017c6c1d4d37256bd19308b6ca6f6f32f7f923e49f4cd391b0b858",
+      "get_sources": "06535fa663e69eea3ae7d62cc8bc9a40d0ca9e5507db8f8b134e1561520919ea",
+      "get_current_article": "a5367be4202d6d698d4604555ff06731befb24728148f656426093966d6d0c2b",
+      "get_reading_context": "ccd401c420169d48f10b12af89004de0a4e19e5f22274867f5414e2639203574",
+      "jump_to_section": "34fb455192c9fc56f793ba014984df0db6c55fff48ff9e1d5ea9153a4843e025",
+      "navigate_chapter": "984371fa48aa19958faf3a0f114ef9fea772fca84949d07d9b897d4bf9cbc660",
+      "edit_view": "c55206c6eb7e7897ab9a1f6e1426b679255b181c1d61a71e5bfc4266557d8198"
+    },
+    "toolOrder": "59ae7e4c4c284f5abd81ee8c6659ecf8fc9105b9f5c56046d1d8236d809818cc"
+  },
+  "/en/series/claude-code/00/": {
+    "fields": [
+      "messages",
+      "tools",
+      "trace"
+    ],
+    "roles": [
+      "system",
+      "user",
+      "user"
+    ],
+    "system": "ebfbabcc56d87a6941c94ad4171c32e08efafad5350b9eecc716fd87be09e59e",
+    "tools": {
+      "open_search": "80f1fef7caeffbed18f6b97a3f23dbe7f2fe0243b9d449fba35884092891bf41",
+      "switch_language": "d5565d3fdecc48eaf36ec5e56a8ed86d21ea27f47589efd4140818789530acc2",
+      "navigate_page": "fe12ec081e7b57438f972ee159b3e6c29c67f647c345451da161aa09ce0340d0",
+      "open_article": "beeb7d97a41d9136b53ad2c2deb4e2fe41b1437502642e3aaadffc25e5c97cb7",
+      "list_solutions": "e04f07f157c2d3c0862c0b0ec0f9b537bbc2824ca56e80c21da9bd91cac11f35",
+      "list_series": "3c16d98e3683d7bd00f31ba483e28a4b63f1ea76cb69abc2ed412e2dbbd013c7",
+      "list_columns": "7a7e9bc843cd22fb99608bb520d7ff0a76318894faeeb03b5a5ea71f3271dc13",
+      "get_article_content": "62f275d2f57c62905e2281844b131be01ac52f1d8c3ef857c2e54ad1d5aa423a",
+      "get_section_content": "c361b10b2e017c6c1d4d37256bd19308b6ca6f6f32f7f923e49f4cd391b0b858",
+      "get_sources": "06535fa663e69eea3ae7d62cc8bc9a40d0ca9e5507db8f8b134e1561520919ea",
+      "get_current_article": "a5367be4202d6d698d4604555ff06731befb24728148f656426093966d6d0c2b",
+      "get_reading_context": "ccd401c420169d48f10b12af89004de0a4e19e5f22274867f5414e2639203574",
+      "jump_to_section": "34fb455192c9fc56f793ba014984df0db6c55fff48ff9e1d5ea9153a4843e025",
+      "navigate_chapter": "984371fa48aa19958faf3a0f114ef9fea772fca84949d07d9b897d4bf9cbc660",
+      "edit_view": "c55206c6eb7e7897ab9a1f6e1426b679255b181c1d61a71e5bfc4266557d8198"
+    },
+    "toolOrder": "59ae7e4c4c284f5abd81ee8c6659ecf8fc9105b9f5c56046d1d8236d809818cc"
+  }
+}

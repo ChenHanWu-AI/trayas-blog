@@ -47,4 +47,4 @@ Click **Undo** to reverse one change. **Restore page** clears temporary edits on
 - **Only two buttons?** Check model settings and re-enter your key after restarting the service.
 - **Prefer voice?** See the [local model requirements](README.md). Press Ctrl+C to stop the preview.
 
-[How edits work](patch-lab.md) · [Benchmarks](../benchmarks/README.md)
+[How edits work](editing.md) · [Benchmarks](../benchmarks/README.md)

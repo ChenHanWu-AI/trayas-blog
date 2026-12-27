@@ -58,4 +58,4 @@ plan.csv 的 > 分隔各轮，+ 表示新增内容，开头的单引号用于表
 
 These historical suites used different labels, scopes and builds. Do not join them into one accuracy curve. G4 improved total passes while increasing wrong navigations.
 
-[Routing](../echo/routing/README.md) · [Experiment notes](../echo/G4.md) · [Editing](../echo/patch-lab.md) · [Build capacity](../capacity-test.md)
+[Routing](../echo/routing/README.md) · [Experiment notes](../echo/G4.md) · [Editing](../echo/editing.md) · [Build capacity](../capacity-test.md)

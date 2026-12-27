@@ -18,6 +18,16 @@ export const effects = {
 } as const;
 
 export type Effect = (typeof effects)[keyof typeof effects];
+
+// UI notifications are synchronous observers. Their failure cannot change a committed action.
+export function notifyView<T>(observer: (value: T) => void, value: T) {
+  try {
+    observer(value);
+  } catch {
+    console.warn('Echo display update failed');
+  }
+}
+
 export type ToolName = keyof typeof effects;
 export type Call = { id: string; type: 'function'; function: { name: ToolName; arguments: string } };
 type Decision =

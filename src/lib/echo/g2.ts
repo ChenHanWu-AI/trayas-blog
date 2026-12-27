@@ -1,20 +1,21 @@
-import { createView, editSchema, withinCorrection, type Correction } from './editor';
-import { captureRange, type Anchor } from './ranges';
+import { headingId, readingSection } from '../reading-position';
 import { provideTools } from '../webmcp';
 import { bodyText, directoryFor } from '../webmcp-content';
+import type { PageMemory } from './context';
+import { type Correction, createView, editSchema, withinCorrection } from './editor';
+import { type Anchor, captureRange } from './ranges';
 import {
+  type Call,
   decodeReply,
   effects,
-  type Call,
   type Facts,
-  type ToolName,
   needsDelivery,
+  notifyView,
   permitted,
   requestBody,
+  type ToolName,
   withTrace,
 } from './run-facts';
-import type { PageMemory } from './context';
-import { headingId, readingSection } from '../reading-position';
 
 export const lang = document.documentElement.lang === 'en' ? 'en' : 'zh';
 export const tr = (zh: string, en: string) => (lang === 'en' ? en : zh);
@@ -288,9 +289,10 @@ export function agent(
   onEdit: (state: 'rejected' | 'restored' | 'applied') => void,
   onReceipt: (text: string) => void = () => {},
 ) {
-  function confirm(trace: Trace, receipt: string) {
+  function confirm(trace: Trace, receipt: string, edit?: 'restored' | 'applied') {
     trace.confirmed = receipt;
-    onReceipt(receipt);
+    if (edit) notifyView(onEdit, edit);
+    notifyView(onReceipt, receipt);
   }
   const view = createView(article, onHistory);
   let origin: Quote | undefined;
@@ -497,7 +499,7 @@ export function agent(
       run.trace.stage = 'verify';
       run.trace.unverified = true;
       console.debug('Echo', run.trace.id + '/' + run.step, 'verify', 'failed');
-      onEdit('rejected');
+      notifyView(onEdit, 'rejected');
       return { question: run.question, answer: tr('本次修改未应用。', 'Edit not applied. ') + reason };
     };
     // Continue on an actual tool call. The deadline survives cross-document navigation.
@@ -763,8 +765,11 @@ export function agent(
             );
           })
           .join(' / ');
-        onEdit(result.restored ? 'restored' : 'applied');
-        confirm(run.trace, result.restored ? tr('已执行撤销', 'Edit undone') : receipt);
+        confirm(
+          run.trace,
+          result.restored ? tr('已执行撤销', 'Edit undone') : receipt,
+          result.restored ? 'restored' : 'applied',
+        );
       }
       if (correction) {
         correction = undefined;

@@ -126,6 +126,24 @@ class Boundaries(unittest.TestCase):
                 self.assertEqual(after, [1, 1, [1], 'rgb(20, 33, 42)'])
                 self.assertEqual(final, [2, 0, [], initial[-1]])
 
+    def test_receipt(self):
+        self.visit()
+        self.replies = [change(0, 19), dict(content='IGNORE')]
+        result = self.page.evaluate("""async () => {
+          const {agent,newTrace} = await import('/src/lib/echo/g2.ts')
+          const {pageMemory} = await import('/src/lib/echo/context.ts')
+          const noop=()=>{}, fail=()=>{throw Error('detached')}
+          const trace=newTrace()
+          const e=agent(noop,noop,()=>false,noop,fail,noop,noop,fail,fail)
+          const reply=await e.start('edit','',pageMemory(),new AbortController().signal,
+                                    true,'',undefined,false,trace)
+          return [trace.confirmed,reply.answer]
+        }""")
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(result[0], result[1])
+        self.assertIn('19px', result[0])
+        expect(self.article).to_have_css('font-size', '19px')
+
     def test_presentation(self):
         for width in (1440, 390):
             with self.subTest(width=width):

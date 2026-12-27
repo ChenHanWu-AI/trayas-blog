@@ -1,6 +1,9 @@
 // Local Echo only. The model never supplies a selector, CSS rule or executable HTML.
 type Undo = () => void;
-import { resolveRanges, spliceRanges, type Anchor, type Slice } from './ranges';
+
+import { type Anchor, resolveRanges, type Slice, spliceRanges } from './ranges';
+import { notifyView } from './run-facts';
+
 type Target = {
   node: HTMLElement;
   text: string;
@@ -726,7 +729,7 @@ export function createView(article: Element | null, onHistory: (count: number) =
     };
   }
 
-  function restore(all: boolean | 'turn', target?: string, changeId?: number) {
+  function undoBatches(all: boolean | 'turn', target?: string, changeId?: number) {
     const latest = history.at(-1);
     if (!latest) return;
     let index = history.length - 1;
@@ -760,9 +763,8 @@ export function createView(article: Element | null, onHistory: (count: number) =
       recent = undefined;
     if (lastTarget.startsWith('n') && ![...notes.keys()].some((p) => idOf(p) === lastTarget)) lastTarget = '';
     revision++;
-    onHistory(history.length);
   }
-  function edit(args: any, lostSelection = false) {
+  function applyBatch(args: any, lostSelection: boolean) {
     const undo: Undo[] = [];
     try {
       keys(args, ['revision', 'changes', 'undo', 'target', 'changeId']);
@@ -793,7 +795,7 @@ export function createView(article: Element | null, onHistory: (count: number) =
           args.undo === 'all' || failedAt !== revision,
           'No confirmed change from the failed request. Use the local undo button for an earlier change.',
         );
-        restore(args.undo === 'turn' ? 'turn' : args.undo === 'all', args.target, args.changeId);
+        undoBatches(args.undo === 'turn' ? 'turn' : args.undo === 'all', args.target, args.changeId);
         return { restored: true, revision, undone: args.changeId };
       }
       const changes = args.changes;
@@ -1008,7 +1010,6 @@ export function createView(article: Element | null, onHistory: (count: number) =
         effects,
       });
       revision++;
-      onHistory(history.length);
       return { changeId, applied: affected, outcomes, revision, undoDepth: history.length };
     } catch (e) {
       undo.reverse().forEach((fn) => fn());
@@ -1019,6 +1020,16 @@ export function createView(article: Element | null, onHistory: (count: number) =
       }
       return { error };
     }
+  }
+  // Finish the transaction before notifying UI, including on manual undo.
+  function edit(args: unknown, lostSelection = false) {
+    const result = applyBatch(args, lostSelection);
+    if (!('error' in result)) notifyView(onHistory, history.length);
+    return result;
+  }
+  function restore(...args: Parameters<typeof undoBatches>) {
+    undoBatches(...args);
+    notifyView(onHistory, history.length);
   }
   window.addEventListener('pagehide', () => restore(true));
   return {

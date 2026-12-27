@@ -5,6 +5,8 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
+    "echo:setup": "python -B scripts/echo/voice_setup.py setup",
+    "echo:start": "python -B scripts/echo/voice_setup.py start",
     "build": "astro build",
     "preview": "astro preview",
     "setup": "node scripts/setup.mjs",

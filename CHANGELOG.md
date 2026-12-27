@@ -1,5 +1,11 @@
 # Trayas Blog · Releases
 
+## Echo R4 · Voice setup
+
+[R4 模型与许可 / Model and license](https://github.com/ChenHanWu-AI/trayas-blog/releases/tag/echo-r4-v1) · [安装说明 / Installation](docs/echo/README.md#voice-setup)
+
+在 main 分支运行 `npm run echo:setup` 安装本地 R4 和 SenseVoice，再运行 `npm run echo:start`。静态博客仍可独立使用。Use Python 3.11 for the voice installer. Add `-- --hotwords` to the setup command for optional Fun-ASR Nano support.
+
 <a id="echo-reliability"></a>
 
 ## main · Echo reliability and engineering checks

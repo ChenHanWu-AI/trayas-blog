@@ -13,6 +13,7 @@ __pycache__/
 *.sqlite*
 *.db
 *.safetensors
+trayas-r4-*.zip
 *.onnx
 /trayas-private/
 /trayas-runtime/

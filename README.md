@@ -45,7 +45,18 @@ python -B scripts/echo/preview.py
 
 立即[设置本机管理员密码](http://127.0.0.1:48773/admin/)，再打开[本地首页](http://127.0.0.1:48773/)，点击左下角 **Echo**。试试「搜索并打开 Harness」或「标签页 → English」。这两条预设路径不调用模型。
 
-自由问答和编辑需要自己的 DeepSeek 密钥，语音还需本地模型。 **[开始编辑 →](docs/echo/tour.md)**
+自由问答和编辑需要自己的 DeepSeek 密钥。**[开始编辑 →](docs/echo/tour.md)**
+
+### 开启语音 · R4
+
+使用 64 位 Python 3.11。完成 `npm ci` 后，先关闭普通预览，再运行下面两条命令。首次安装会从[本仓库 Release](https://github.com/ChenHanWu-AI/trayas-blog/releases/tag/echo-r4-v1)下载 R4，从 Hugging Face 下载 SenseVoice，并安装独立的 Python 环境。
+
+~~~sh
+npm run echo:setup
+npm run echo:start
+~~~
+
+以后只需运行第二条。需要自定义热词时用 `npm run echo:setup -- --hotwords` 加装 Fun-ASR Nano，约 1 GB。[配置与本地缓存](docs/echo/README.md#voice-setup)
 
 ## 未来设想 · 如果整页都能重排
 

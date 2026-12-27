@@ -45,7 +45,18 @@ python -B scripts/echo/preview.py
 
 Immediately [set a local admin password](http://127.0.0.1:48773/admin/). Open the [English home page](http://127.0.0.1:48773/en/) and click **Echo**. Try “Find & open Harness” or “Tags → 中文”. These two preset actions make no model calls.
 
-Free-form requests require your own DeepSeek key. Voice also needs local models. **[Make your first edit →](docs/echo/tour.en.md)**
+Free-form requests require your own DeepSeek key. **[Make your first edit →](docs/echo/tour.en.md)**
+
+### Enable voice with R4
+
+Use 64-bit Python 3.11. After `npm ci`, stop the text preview and run the commands below. Setup downloads R4 from [this repository's releases](https://github.com/ChenHanWu-AI/trayas-blog/releases/tag/echo-r4-v1), fetches SenseVoice from Hugging Face and installs Python dependencies in a dedicated environment.
+
+~~~sh
+npm run echo:setup
+npm run echo:start
+~~~
+
+Only the second command is needed on subsequent runs. For custom vocabulary, install Fun-ASR Nano with `npm run echo:setup -- --hotwords` (about 1 GB extra). [Setup and cache](docs/echo/README.md#voice-setup)
 
 ## A future idea · What if the whole page could change shape?
 

@@ -10,7 +10,17 @@
 
 ## Windows 本地语音启动
 
-在仓库根目录运行 `./scripts/echo/start-local.ps1`。默认网页 http://127.0.0.1:49583/ ，后台 /admin/#echo，语音端口 49582。可用 -Port、-Python、-Asr、-R4 覆盖路径和端口。启动前关闭同端口旧实例。使用同级 echo-training-r1/venv 的 Python 运行 R4 权重，已验证 torch 2.6.0+cu118 和 transformers 4.49.0。系统 Python 若报 c10_cuda.dll 加载失败，请先核对解释器。密钥只在后台填写，服务重启后需要重新配置。
+<a id="voice-setup"></a>
+
+### 从 GitHub 下载后启动 / Voice setup
+
+1. 在仓库根目录用 Node 22 和 64 位 Python 3.11 运行 `npm ci` 与 `npm run echo:setup`。首次安装需联网，预留约 5 GB。R4 判断语音是否面向助手，SenseVoice 把音频转成文字。两者都在本机运行。
+2. 需要热词时执行 `npm run echo:setup -- --hotwords`。准备好后运行 `npm run echo:start`。打开 http://127.0.0.1:48773/admin/ 设置本机密码和 DeepSeek 密钥，回到首页点 Echo 授权麦克风。按 Ctrl+C 停止。自由问答需要联网并可能产生费用。
+3. 默认缓存位于用户目录的 `.trayas/voice-v1`。可用 `TRAYAS_VOICE_DIR` 指定仓库外的专用目录，安装与启动保持一致。下载失败可将 [R4 压缩包](https://github.com/ChenHanWu-AI/trayas-blog/releases/download/echo-r4-v1/trayas-r4-v1.zip) 原名放在缓存根目录，将 [SenseVoice](https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17) 的 model.int8.onnx 和 tokens.txt 放入 asr 子目录，再运行安装命令。安装会核验文件 SHA-256。Python 依赖仍须可安装。
+
+The installer caches models under `~/.trayas/voice-v1`. Set `TRAYAS_VOICE_DIR` consistently to use another private directory. R4 is a fine-tuned [MacBERT](https://huggingface.co/hfl/chinese-macbert-base) classifier distributed with its Apache 2.0 license. Speech models are separate upstream downloads. Review their terms before use. Local recognition works without a cloud key. Free-form requests use DeepSeek.
+
+已有独立训练环境的维护者仍可运行 `./scripts/echo/start-local.ps1`。默认网页 http://127.0.0.1:49583/ ，后台 /admin/#echo，语音端口 49582。可用 -Port、-Python、-Asr、-R4 覆盖路径和端口。启动前关闭同端口旧实例。密钥只在后台填写，服务重启后需要重新配置。
 
 ## 本机语音热词
 

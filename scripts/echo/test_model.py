@@ -1,13 +1,16 @@
 """Provider requests against a disposable loopback service. No external network."""
 import io
 import json
+import os
 import unittest
 from contextlib import redirect_stderr
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 from unittest.mock import patch
 
 import model
+import server
 
 MESSAGES = [{'role': 'system', 'content': 'rules'}, {'role': 'user', 'content': 'private question'}]
 TOOLS = [{'type': 'function', 'function': {'name': 'list_series', 'description': '', 'parameters': {}}}]
@@ -125,6 +128,41 @@ class ModelTest(unittest.TestCase):
         for config, key in ((model.DEFAULT, 'ollama'), (model.DEFAULT, 'sk-' + 'a' * 20 + '\n'), (self.config, ''),
                             (self.config, 'a b'), (self.config, 'a\r\nX: y'), (self.config, None), (self.config, 'a' * 257)):
             self.assertFalse(model.valid_key(config, key))
+
+
+    def test_key_always_names_its_address(self):
+        """Settings over HTTP. An older dashboard sent a key without saying which service it was for."""
+        sidecar = server.ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+        self.addCleanup(sidecar.server_close)
+        host = f'127.0.0.1:{sidecar.server_port}'
+        sidecar.voice, sidecar.config, sidecar.key = None, model.DEFAULT, ''
+
+        def post(path, data):
+            conn = HTTPConnection(host, timeout=5)
+            try:
+                conn.request('POST', path, json.dumps(data), {
+                    'Origin': server.ORIGIN, 'Content-Type': 'application/json', 'Authorization': 'Bearer bridge'})
+                response = conn.getresponse()
+                self.assertEqual(response.status, 200)
+                return json.loads(response.read())
+            finally:
+                conn.close()
+
+        old = {'action': 'set', 'key': 'sk-' + 'a' * 20}
+        with patch.object(server, 'HOST', host), patch.dict(os.environ, TRAYAS_BRIDGE='bridge'), \
+                redirect_stderr(io.StringIO()):
+            Thread(target=sidecar.serve_forever, daemon=True).start()
+            self.addCleanup(sidecar.shutdown)
+            self.assertEqual(post('/settings', old), {'error': 'invalid'})
+            self.assertEqual(sidecar.key, '')
+            saved = post('/settings', {'action': 'configure', 'provider': 'compatible', 'baseUrl': self.base,
+                                       'model': 'local', 'key': KEY})
+            self.assertEqual(saved, {'voice': False, 'model': True, 'provider': 'compatible'})
+            self.assertEqual(post('/settings', old), {'error': 'invalid'})
+            self.assertEqual((sidecar.config.base, sidecar.key), (self.base, KEY))
+            mode = {'kind': 'start', 'voice': False, 'contextual': False, 'edit': False, 'recheck': False}
+            post('/turn', {'mode': mode, 'messages': MESSAGES[1:], 'tools': []})
+        self.assertEqual([auth for _, auth, _ in self.service.seen], ['Bearer ' + KEY])
 
 
 if __name__ == '__main__':

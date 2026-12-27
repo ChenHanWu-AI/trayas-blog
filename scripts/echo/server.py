@@ -152,10 +152,7 @@ class Handler(BaseHTTPRequestHandler):
                         model=server.config.model, configured=bool(server.key))
         if data == {"action": "clear"}:
             server.key = ""
-        elif action == "set" and set(data) == {"action", "key"}:
-            if not model.valid_key(server.config, data["key"]):
-                return {"error": "invalid"}
-            server.key = data["key"]
+        # A key is only accepted together with the provider and address it belongs to.
         elif action == "configure" and set(data) == {"action", "provider", "baseUrl", "model", "key"}:
             try:
                 config = model.configure(data["provider"], data["baseUrl"], data["model"])
